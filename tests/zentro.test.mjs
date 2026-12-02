@@ -428,3 +428,35 @@ test("home.html: animateCounters uses a custom data-label and falls back to the 
   assert.equal(counters[1].innerText, "99");
   assert.equal(counters[2].innerText, "24/7");
 });
+
+test("home.html: increaseQuantity and decreaseQuantity ignore missing products and leave cart unchanged", () => {
+  const { document, localStorage, context } = loadHtmlApp("home.html");
+
+  context.addToCart("iPhone 16", 79999);
+  const before = localStorage.getItem("cart");
+
+  assert.doesNotThrow(() => {
+    context.increaseQuantity("Missing");
+    context.decreaseQuantity("Missing");
+  });
+
+  assert.equal(localStorage.getItem("cart"), before);
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹79,999");
+});
+
+test("home.html: proceedToCheckout and quantity handlers guard against null cart entries", () => {
+  const { document, window, context } = loadHtmlApp("home.html", {
+    cart: "[null]",
+  });
+
+  assert.doesNotThrow(() => {
+    context.increaseQuantity("Missing");
+    context.decreaseQuantity("Missing");
+    context.proceedToCheckout();
+  });
+
+  assert.equal(window.location.href, "home.html");
+  assert.equal(document.getElementById("toast").innerText, "Your cart is empty! Add an item first.");
+  assert.equal(document.getElementById("toast").classList.contains("show"), true);
+});
