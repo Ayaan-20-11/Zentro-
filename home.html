@@ -752,6 +752,8 @@ totalPrice = 0;
 
 cart.forEach(item => {
 
+if (!item) return;
+
 cartCount += item.quantity;
 
 totalPrice +=
@@ -877,7 +879,7 @@ function proceedToCheckout(){
 
     let hasItems =
     cart.some(
-    item => item.quantity > 0
+    item => item && item.quantity > 0
     );
 
     if(!hasItems){
@@ -926,8 +928,10 @@ function increaseQuantity(productName){
 
 let product =
 cart.find(
-item => item.name === productName
+item => item && item.name === productName
 );
+
+if (!product) return;
 
 product.quantity++;
 
@@ -939,8 +943,10 @@ function decreaseQuantity(productName){
 
 let product =
 cart.find(
-item => item.name === productName
+item => item && item.name === productName
 );
+
+if (!product) return;
 
 product.quantity--;
 
@@ -948,7 +954,7 @@ if(product.quantity <= 0){
 
 cart =
 cart.filter(
-item => item.name !== productName
+item => item && item.name !== productName
 );
 
 }
