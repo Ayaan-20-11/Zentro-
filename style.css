@@ -175,6 +175,17 @@ background:#00c2ff;
 
 color:white;
 }
+.popup-quantity button:disabled,
+.popup-quantity button:disabled:hover{
+
+background:transparent;
+
+color:#00c2ff;
+
+opacity:0.4;
+
+cursor:not-allowed;
+}
 #popup-qty-value{
 
 min-width:32px;

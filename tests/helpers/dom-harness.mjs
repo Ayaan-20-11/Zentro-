@@ -32,14 +32,64 @@ function createClassList() {
   };
 }
 
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+// Serialize nodes built with createElement the way a browser does: their
+// text is escaped, so a "<img ...>" name never comes back as a tag.
+function serialized(node) {
+  if (node._fragment) return node._children.map(serialized).join("");
+  const inner = node._children.length
+    ? node._children.map(serialized).join("")
+    : escapeHtml(node.textContent ?? "");
+  const tag = String(node.tagName || "div").toLowerCase();
+  return `<${tag}>${inner}</${tag}>`;
+}
+
 function createElement(id = "", tagName = "div") {
   return {
     id,
     tagName: tagName.toUpperCase(),
     value: "",
     innerText: "",
-    textContent: "",
-    innerHTML: "",
+    _text: "",
+    _html: "",
+    _parent: null,
+    _fragment: false,
+    get textContent() {
+      return this._children.length ? this._children.map((c) => c.textContent).join("") : this._text;
+    },
+    set textContent(value) {
+      this._children.length = 0;
+      this._text = String(value);
+    },
+    // A string set here is kept as is (e.g. "<p>No items yet</p>"); nodes
+    // appended with appendChild are serialized with their text escaped.
+    get innerHTML() {
+      return this._children.length ? this._children.map(serialized).join("") : this._html;
+    },
+    set innerHTML(value) {
+      this._children.length = 0;
+      this._html = String(value);
+    },
+    appendChild(child) {
+      if (child._fragment) {
+        for (const node of child._children.splice(0)) this.appendChild(node);
+        return child;
+      }
+      if (child._parent) {
+        const siblings = child._parent._children;
+        siblings.splice(siblings.indexOf(child), 1);
+      }
+      child._parent = this;
+      this._children.push(child);
+      return child;
+    },
     src: "",
     style: {},
     classList: createClassList(),
@@ -61,6 +111,13 @@ function createElement(id = "", tagName = "div") {
     },
     querySelector(selector) {
       return this._children.find((c) => c._matches === selector) || null;
+    },
+    _attributes: new Map(),
+    setAttribute(name, value) {
+      this._attributes.set(name, String(value));
+    },
+    getAttribute(name) {
+      return this._attributes.has(name) ? this._attributes.get(name) : null;
     },
   };
 }
@@ -105,9 +162,13 @@ export function loadHtmlApp(htmlFile, initialStorage = {}) {
   const productCards = parseProductCards(html);
   const statsEl = createElement("", "section");
   const glowEl = createElement("", "div");
-  const counters = [...html.matchAll(/class="counter" data-target="(\d+)"/g)].map((c) => {
+  const counters = [...html.matchAll(/class="counter" data-target="(\d+)"(?: data-label="([^"]*)")?/g)].map((c) => {
     const el = createElement("", "h2");
-    el.getAttribute = (attr) => (attr === "data-target" ? c[1] : null);
+    el.getAttribute = (attr) => {
+      if (attr === "data-target") return c[1];
+      if (attr === "data-label") return c[2] ?? null;
+      return null;
+    };
     return el;
   });
 
@@ -116,6 +177,14 @@ export function loadHtmlApp(htmlFile, initialStorage = {}) {
   const alerts = [];
 
   const document = {
+    createElement(tag) {
+      return createElement("", tag);
+    },
+    createDocumentFragment() {
+      const fragment = createElement("", "documentfragment");
+      fragment._fragment = true;
+      return fragment;
+    },
     getElementById(id) {
       if (!elementsById.has(id)) elementsById.set(id, createElement(id));
       return elementsById.get(id);
@@ -154,6 +223,7 @@ export function loadHtmlApp(htmlFile, initialStorage = {}) {
 
   const timers = [];
   let nextTimerId = 1;
+  const frames = [];
 
   const context = vm.createContext({
     window: windowObj,
@@ -170,6 +240,10 @@ export function loadHtmlApp(htmlFile, initialStorage = {}) {
       const id = nextTimerId++;
       timers.push({ id, fn, ms });
       return id;
+    },
+    requestAnimationFrame(fn) {
+      frames.push(fn);
+      return frames.length;
     },
     clearTimeout(id) {
       const index = timers.findIndex((timer) => timer.id === id);
@@ -201,5 +275,6 @@ export function loadHtmlApp(htmlFile, initialStorage = {}) {
     alerts,
     productCards,
     timers,
+    frames,
   };
 }

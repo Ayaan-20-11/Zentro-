@@ -458,7 +458,7 @@ onkeyup="searchProducts()">
 🛍️ <span id="cart-count">0</span>
 </button>
 
-<button onclick="clearCart()">
+<button type="button" onclick="clearCart()">
 Reset
 </button>
 
@@ -481,7 +481,7 @@ Premium Shopping Experience For Everyone
 
 <div>
 
-<h2 class="counter" data-target="10000">0</h2>
+<h2 class="counter" data-target="10000" data-label="10K+">0</h2>
 
 <p>Happy Customers</p>
 
@@ -489,7 +489,7 @@ Premium Shopping Experience For Everyone
 
 <div>
 
-<h2 class="counter" data-target="500">0</h2>
+<h2 class="counter" data-target="500" data-label="500+">0</h2>
 
 <p>Products</p>
 
@@ -497,7 +497,7 @@ Premium Shopping Experience For Everyone
 
 <div>
 
-<h2 class="counter" data-target="24">0</h2>
+<h2 class="counter" data-target="24" data-label="24/7">0</h2>
 
 <p>Support</p>
 
@@ -688,7 +688,7 @@ Premium Shopping Experience For Everyone
 <script src="storage.js"></script>
 <script>
 
-let cart = safeParseStorage("cart");
+let cart = safeParseStorage("cart").filter(item => item && typeof item === "object");
 
 let cartCount = 0;
 let totalPrice = 0;
@@ -696,7 +696,7 @@ document.getElementById("cart-count")
 .innerText = cartCount;
 function saveCart(){
 
-localStorage.setItem(
+safeSetStorage(
 "cart",
 JSON.stringify(cart)
 );
@@ -727,11 +727,17 @@ function updateShippingProgress(total){
 
 const progress = getShippingProgress(total);
 
-document.getElementById("shipping-status")
-.innerText = progress.message;
+const status = document.getElementById("shipping-status");
+if(status){
+status.innerText = progress.message;
+}
 
 const bar = document.getElementById("shipping-progress-bar");
+if(!bar){
+return;
+}
 bar.style.width = progress.percent + "%";
+bar.setAttribute("aria-valuenow", String(progress.percent));
 
 if(progress.unlocked){
 bar.classList.add("unlocked");
@@ -743,12 +749,15 @@ bar.classList.remove("unlocked");
 
 function loadCart(){
 
-document.getElementById(
-"cart-items"
-).innerHTML = "";
+const cartItems = document.getElementById("cart-items");
+cartItems.innerHTML = "";
 
 cartCount = 0;
 totalPrice = 0;
+
+// Build each item from DOM nodes: names come from localStorage and must
+// never be parsed as HTML or spliced into an inline handler.
+const fragment = document.createDocumentFragment();
 
 cart.forEach(item => {
 
@@ -757,35 +766,40 @@ cartCount += item.quantity;
 totalPrice +=
 item.price * item.quantity;
 
-document.getElementById(
-"cart-items"
-).innerHTML += `
-<div>
+const row = document.createElement("div");
 
-<p>
-✅ ${item.name}
-</p>
+const name = document.createElement("p");
+name.textContent = "✅ " + item.name;
 
-<button onclick="decreaseQuantity('${item.name}')">
--
-</button>
+const minus = document.createElement("button");
+minus.type = "button";
+minus.textContent = "-";
+minus.setAttribute("aria-label", "Decrease quantity of " + item.name);
+minus.addEventListener("click", () => decreaseQuantity(item.name));
 
-<span>
-${item.quantity}
-</span>
+const qty = document.createElement("span");
+qty.textContent = String(item.quantity);
 
-<button onclick="increaseQuantity('${item.name}')">
-+
-</button>
+const plus = document.createElement("button");
+plus.type = "button";
+plus.textContent = "+";
+plus.setAttribute("aria-label", "Increase quantity of " + item.name);
+plus.addEventListener("click", () => increaseQuantity(item.name));
 
-<p>
-₹${item.price}
-</p>
+const price = document.createElement("p");
+price.textContent = "₹" + item.price;
 
-</div>
-`;
+row.appendChild(name);
+row.appendChild(minus);
+row.appendChild(qty);
+row.appendChild(plus);
+row.appendChild(price);
+
+fragment.appendChild(row);
 
 });
+
+cartItems.appendChild(fragment);
 
 document.getElementById(
 "cart-count"
@@ -803,10 +817,14 @@ updateShippingProgress(totalPrice);
 
 
 function addToCart(productName, price, qty = 1){
+    const unitPrice = Number(price);
+    if(!productName || !Number.isFinite(unitPrice) || unitPrice < 0){
+        return;
+    }
     qty = Math.max(1, Math.floor(Number(qty) || 1));
     let existingProduct =
 cart.find(
-item => item.name === productName
+item => item && item.name === productName
 );
 if(existingProduct){
 
@@ -827,7 +845,7 @@ return;
 cart.push({
 
 name: productName,
-price: price,
+price: unitPrice,
 quantity: qty
 
 });
@@ -900,9 +918,9 @@ function clearCart(){
 
     cart = [];
 
-localStorage.removeItem("cart");
+safeRemoveStorage("cart");
 
-localStorage.setItem(
+safeSetStorage(
 "cartCount",
 0
 );
@@ -993,6 +1011,14 @@ let popupQuantity = 1;
 const POPUP_QUANTITY_MAX = 99;
 function updatePopupQuantity(){
 document.getElementById("popup-qty-value").innerText = popupQuantity;
+const minus = document.getElementById("popup-qty-minus");
+const plus = document.getElementById("popup-qty-plus");
+if(minus){
+minus.disabled = popupQuantity <= 1;
+}
+if(plus){
+plus.disabled = popupQuantity >= POPUP_QUANTITY_MAX;
+}
 }
 function changePopupQuantity(delta){
 popupQuantity = Math.min(POPUP_QUANTITY_MAX, Math.max(1, popupQuantity + delta));
@@ -1016,6 +1042,9 @@ price.replace("₹","")
 let image =
 card.querySelector("img").src;
 
+let imageAlt =
+card.querySelector("img").alt || title;
+
 document.getElementById(
 "popup-title"
 ).innerText = title;
@@ -1024,9 +1053,13 @@ document.getElementById(
 "popup-price"
 ).innerText = price;
 
+let popupImage =
 document.getElementById(
 "popup-image"
-).src = image;
+);
+
+popupImage.src = image;
+popupImage.alt = imageAlt;
 
 popupQuantity = 1;
 updatePopupQuantity();
@@ -1055,55 +1088,57 @@ document.getElementById(
 "product-popup"
 ).style.display = "none";
 
+document.getElementById(
+"popup-image"
+).alt = "";
+
 }
 function animateCounters(){
 
 const counters =
 document.querySelectorAll(".counter");
 
+const duration = 2000;
+
 counters.forEach(counter => {
 
 const target =
 +counter.getAttribute("data-target");
 
-let count = 0;
+const label =
+counter.getAttribute("data-label") || String(target);
 
-const updateCounter = () => {
+let startTime = null;
 
-const increment = target / 100;
+const step = (timestamp) => {
 
-if(count < target){
+if(startTime === null){
 
-count += increment;
+startTime = timestamp;
+
+}
+
+const progress =
+Math.min((timestamp - startTime) / duration, 1);
+
+if(progress < 1){
+
+const eased = 1 - Math.pow(1 - progress, 3);
 
 counter.innerText =
-Math.ceil(count);
+Math.floor(eased * target);
 
-setTimeout(updateCounter,20);
+requestAnimationFrame(step);
 
 }else{
 
-if(target === 10000){
-
-counter.innerText = "10K+";
-
-}
-else if(target === 500){
-
-counter.innerText = "500+";
-
-}
-else{
-
-counter.innerText = "24/7";
-
-}
+counter.innerText = label;
 
 }
 
 };
 
-updateCounter();
+requestAnimationFrame(step);
 
 });
 
@@ -1140,7 +1175,7 @@ observer.observe(statsSection);
 <div id="shipping-progress">
 <p id="shipping-status">Add ₹5,000 more for Free Delivery 🚚</p>
 <div id="shipping-track">
-<div id="shipping-progress-bar"></div>
+<div id="shipping-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="shipping-status"></div>
 </div>
 </div>
 
@@ -1152,10 +1187,10 @@ observer.observe(statsSection);
 <div id="cart-total">
 Total: ₹0
 </div>
-<button onclick="proceedToCheckout()">
+<button type="button" onclick="proceedToCheckout()">
 Proceed To Checkout 💳
 </button>
-<button onclick="closeCart()">
+<button type="button" onclick="closeCart()">
 Close
 </button>
 
@@ -1169,7 +1204,7 @@ onclick="closePopup()" aria-label="Close">✖</button>
 
 <h2 id="popup-title"></h2>
 
-<img id="popup-image">
+<img id="popup-image" alt="">
 
 <h3 id="popup-price"></h3>
 <div class="popup-quantity">
@@ -1177,7 +1212,7 @@ onclick="closePopup()" aria-label="Close">✖</button>
 <span id="popup-qty-value">1</span>
 <button type="button" id="popup-qty-plus" onclick="changePopupQuantity(1)" aria-label="Increase quantity">+</button>
 </div>
-<button id="popup-cart-btn">
+<button type="button" id="popup-cart-btn">
 Add To Cart 🛒
 </button>
 </div>

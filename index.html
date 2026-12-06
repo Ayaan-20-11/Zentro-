@@ -529,7 +529,7 @@ oninput="this.value=this.value.replace(/[^0-9]/g,'')">
 
 </div>
 
-<button onclick="enterWorld()">
+<button type="button" onclick="enterWorld()">
 Enter The Shopping World 🚀
 </button>
 
@@ -542,6 +542,7 @@ Secure Login Powered by Zentro
 
 </div>
 
+<script src="storage.js"></script>
 <script>
 
 function enterWorld(){
@@ -560,13 +561,13 @@ function enterWorld(){
         return;
     }
 
-    if(phone.length !== 10){
+    if(!/^\d{10}$/.test(phone)){
         alert("Please enter a valid 10-digit mobile number");
         return;
     }
 
-    localStorage.setItem("userPhone", phone);
-    localStorage.setItem("userName", fullName);
+    safeSetStorage("userPhone", phone);
+    safeSetStorage("userName", fullName);
 
     window.location.href = "home.html";
 }
