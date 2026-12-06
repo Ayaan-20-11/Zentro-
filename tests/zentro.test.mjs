@@ -1,6 +1,7 @@
 import test from "node:test";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import { loadHtmlApp } from "./helpers/dom-harness.mjs";
 
@@ -25,6 +26,23 @@ test("index.html: enterWorld validates empty name, empty phone, and phone length
   assert.equal(alerts.at(-1), "Please enter a valid 10-digit mobile number");
   assert.equal(localStorage.getItem("userName"), null);
   assert.equal(window.location.href, "index.html");
+});
+
+test("index.html: enterWorld rejects non-digit and formatted phone numbers", () => {
+  const app = loadHtmlApp("index.html");
+  const { document, window, localStorage, alerts, context } = app;
+
+  document.getElementById("nameInput").value = "Demo Shopper";
+
+  for (const phone of ["abcdefghij", "98765-4321", "98765 4321"]) {
+    document.getElementById("phoneInput").value = phone;
+    context.enterWorld();
+
+    assert.equal(alerts.at(-1), "Please enter a valid 10-digit mobile number");
+    assert.equal(localStorage.getItem("userName"), null);
+    assert.equal(localStorage.getItem("userPhone"), null);
+    assert.equal(window.location.href, "index.html");
+  }
 });
 
 test("index.html: enterWorld stores user details and redirects to home.html on valid input", () => {
@@ -89,6 +107,45 @@ test("home.html: cart add, repeat add, quantity controls, persistence, and reset
   assert.equal(reloaded.document.getElementById("cart-items").innerHTML, "<p>No items yet</p>");
 });
 
+test("home.html: a tampered cart name is text and an apostrophe still decrements", () => {
+  const payload = "<img src=x onerror=alert(1)>";
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: payload, price: 10, quantity: 2 },
+      { name: "O'Brien", price: 5, quantity: 2 },
+    ]),
+  });
+  const items = app.document.getElementById("cart-items");
+
+  assert.match(items.innerHTML, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(items.innerHTML, /<img\b/);
+  assert.equal(app.document.getElementById("cart-count").innerText, 4);
+
+  const row = items._children.find((node) => node.textContent.includes("O'Brien"));
+  assert.ok(row, "the O'Brien cart row is rendered as a node");
+  const minus = row._children.find((node) => node.textContent === "-");
+  assert.equal(minus.type, "button");
+  minus.dispatchEvent({ type: "click" });
+  assert.equal(app.document.getElementById("cart-count").innerText, 3);
+});
+
+test("home.html: each cart quantity button names the product it changes", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "iPhone 16", price: 10, quantity: 1 },
+      { name: "O'Brien", price: 5, quantity: 2 },
+    ]),
+  });
+  const rows = app.document.getElementById("cart-items")._children;
+  assert.equal(rows.length, 2);
+  for (const [row, name] of [[rows[0], "iPhone 16"], [rows[1], "O'Brien"]]) {
+    const minus = row._children.find((node) => node.textContent === "-");
+    const plus = row._children.find((node) => node.textContent === "+");
+    assert.equal(minus.getAttribute("aria-label"), "Decrease quantity of " + name);
+    assert.equal(plus.getAttribute("aria-label"), "Increase quantity of " + name);
+  }
+});
+
 test("home.html: searchProducts filters cards by title and quick-view modal adds selected item", () => {
   const app = loadHtmlApp("home.html");
   const { document, context, productCards } = app;
@@ -143,6 +200,50 @@ test("home.html: quick-view modal quantity selector resets, caps at 1, and adds 
   assert.equal(document.getElementById("cart-count").innerText, 4);
 });
 
+test("home.html: quick-view stepper buttons are disabled at 1 and at 99", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const minus = document.getElementById("popup-qty-minus");
+  const plus = document.getElementById("popup-qty-plus");
+
+  context.showProduct(productCards[0]);
+  assert.equal(minus.disabled, true);
+  assert.equal(plus.disabled, false);
+
+  context.changePopupQuantity(1);
+  assert.equal(minus.disabled, false);
+  assert.equal(plus.disabled, false);
+
+  context.changePopupQuantity(-1);
+  assert.equal(minus.disabled, true);
+
+  context.changePopupQuantity(98);
+  assert.equal(document.getElementById("popup-qty-value").innerText, 99);
+  assert.equal(plus.disabled, true);
+  assert.equal(minus.disabled, false);
+
+  context.changePopupQuantity(-1);
+  assert.equal(plus.disabled, false);
+
+  context.showProduct(productCards[1]);
+  assert.equal(minus.disabled, true);
+  assert.equal(plus.disabled, false);
+});
+
+test("home.html: disabled quick-view stepper buttons look disabled", () => {
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  const rule = css.match(/\.popup-quantity button:disabled[^{]*\{([^}]*)\}/);
+  assert.ok(rule, "a .popup-quantity button:disabled rule exists");
+  assert.match(rule[1], /opacity\s*:\s*0\.4/);
+  assert.match(rule[1], /cursor\s*:\s*not-allowed/);
+});
+
+test("home.html: updatePopupQuantity skips missing stepper buttons", () => {
+  const { document, context } = loadHtmlApp("home.html");
+  const getElementById = document.getElementById.bind(document);
+  document.getElementById = (id) => (id === "popup-qty-minus" || id === "popup-qty-plus" ? null : getElementById(id));
+  assert.doesNotThrow(() => context.changePopupQuantity(1));
+});
+
 test("checkout.html and success.html: mock checkout moves cart to lastOrder and confirmation renders it", () => {
   const cartPayload = JSON.stringify([{ name: "Smart Watch", price: 4999, quantity: 2 }]);
   const checkout = loadHtmlApp("checkout.html", { cart: cartPayload });
@@ -178,6 +279,27 @@ test("home.html: handles malformed cart data without crashing", () => {
   assert.equal(app.document.getElementById("cart-total").innerText, "Total: ₹0");
 });
 
+test("home.html: addToCart skips null cart entries and refuses a bad name or price", () => {
+  const app = loadHtmlApp("home.html", { cart: "[null]" });
+  const { document, localStorage, context } = app;
+
+  assert.doesNotThrow(() => context.addToCart("iPhone 16", 79999));
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), [{ name: "iPhone 16", price: 79999, quantity: 1 }]);
+
+  const total = document.getElementById("cart-total").innerText;
+  for (const [name, price] of [["Broken", NaN], ["Broken", -100], ["Broken", "invalid"], ["", 100]]) {
+    context.addToCart(name, price);
+    assert.equal(document.getElementById("cart-count").innerText, 1, `${name} at ${price}`);
+    assert.equal(document.getElementById("cart-total").innerText, total, `${name} at ${price}`);
+  }
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), [{ name: "iPhone 16", price: 79999, quantity: 1 }]);
+
+  context.addToCart("AirPods", "24900", 2);
+  assert.equal(document.getElementById("cart-count").innerText, 3);
+  assert.equal(JSON.parse(localStorage.getItem("cart"))[1].price, 24900);
+});
+
 
 test("success.html: handles malformed lastOrder data without crashing", () => {
   assert.doesNotThrow(() => {
@@ -205,6 +327,16 @@ test("success.html: handles valid JSON that is not an array", () => {
   });
 
   assert.equal(app.document.getElementById("order-items").innerHTML, "");
+});
+
+test("success.html: a tampered order name is text", () => {
+  const payload = "<img src=x onerror=alert(1)>";
+  const app = loadHtmlApp("success.html", {
+    lastOrder: JSON.stringify([{ name: payload, price: 10, quantity: 2 }]),
+  });
+  const items = app.document.getElementById("order-items");
+  assert.match(items.innerHTML, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(items.innerHTML, /<img\b/);
 });
 
 test("home.html: proceedToCheckout blocks an empty cart and navigates once an item is added", () => {
@@ -250,6 +382,61 @@ test("home.html: a second toast cancels the first timer and keeps its full 2 sec
   assert.equal(toast.classList.contains("show"), false);
 });
 
+// Storage that throws on every write, as a full quota or a private mode does.
+function breakStorageWrites(localStorage, name = "QuotaExceededError") {
+  const fail = () => {
+    const error = new Error("storage write refused");
+    error.name = name;
+    throw error;
+  };
+  localStorage.setItem = fail;
+  localStorage.removeItem = fail;
+}
+
+test("storage.js: safeSetStorage and safeRemoveStorage report whether the write worked", () => {
+  const { context, localStorage } = loadHtmlApp("home.html");
+  assert.equal(context.safeSetStorage("k", "v"), true);
+  assert.equal(localStorage.getItem("k"), "v");
+  assert.equal(context.safeRemoveStorage("k"), true);
+  assert.equal(localStorage.getItem("k"), null);
+
+  breakStorageWrites(localStorage, "SecurityError");
+  assert.equal(context.safeSetStorage("k", "v"), false);
+  assert.equal(context.safeRemoveStorage("k"), false);
+});
+
+test("home.html: addToCart and clearCart keep the cart UI working when storage throws", () => {
+  const app = loadHtmlApp("home.html");
+  const { document, localStorage, context } = app;
+  context.addToCart("Smart Watch", 4999);
+  const total = document.getElementById("cart-total").innerText;
+  breakStorageWrites(localStorage);
+
+  assert.doesNotThrow(() => context.addToCart("Smart Watch", 4999));
+  assert.equal(document.getElementById("cart-count").innerText, 2);
+  assert.notEqual(document.getElementById("cart-total").innerText, total);
+  assert.equal(document.getElementById("toast").classList.contains("show"), true);
+
+  assert.doesNotThrow(() => context.clearCart());
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹0");
+});
+
+test("index.html and checkout.html: login and checkout still move on when storage throws", () => {
+  const index = loadHtmlApp("index.html");
+  breakStorageWrites(index.localStorage);
+  index.document.getElementById("nameInput").value = "Demo Shopper";
+  index.document.getElementById("phoneInput").value = "9876543210";
+  assert.doesNotThrow(() => index.context.enterWorld());
+  assert.equal(index.window.location.href, "home.html");
+
+  const checkout = loadHtmlApp("checkout.html", { cart: JSON.stringify([{ name: "Smart Watch", price: 4999, quantity: 1 }]) });
+  breakStorageWrites(checkout.localStorage);
+  checkout.document.getElementById("name").value = "Demo Shopper";
+  assert.doesNotThrow(() => checkout.context.placeOrder());
+  assert.equal(checkout.window.location.href, "success.html");
+});
+
 test("home.html and index.html: cart trigger, close icon and product cards use keyboard-reachable buttons", () => {
   const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
   const index = fs.readFileSync(path.join(process.cwd(), "index.html"), "utf8");
@@ -265,6 +452,16 @@ test("home.html and index.html: cart trigger, close icon and product cards use k
   const { productCards } = loadHtmlApp("home.html");
   assert.equal(productCards.length, 16);
   assert.equal(productCards[0]._children[1].innerText, "iPhone 16");
+});
+
+test("index.html, home.html and checkout.html: every button declares a type", () => {
+  for (const file of ["index.html", "home.html", "checkout.html"]) {
+    const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    const tags = html.match(/<button\b[^>]*>/g) ?? [];
+    assert.ok(tags.length > 0, `${file} has no <button> tags`);
+    const missing = tags.filter((tag) => !/\stype\s*=/.test(tag));
+    assert.deepEqual(missing, [], `${file} has <button> tags without a type attribute`);
+  }
 });
 
 test("home.html: getShippingProgress covers empty, partial, exact, over-threshold and invalid totals", () => {
@@ -327,4 +524,176 @@ test("home.html: free shipping bar reflects a cart restored from localStorage", 
 
   assert.equal(document.getElementById("shipping-status").innerText, "Add ₹1 more for Free Delivery 🚚");
   assert.equal(document.getElementById("shipping-progress-bar").style.width, "99%");
+});
+
+test("home.html: the free shipping bar is a progressbar that announces its percent", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.match(
+    home,
+    /<div id="shipping-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="shipping-status"><\/div>/
+  );
+
+  const { document, context } = loadHtmlApp("home.html");
+  const bar = document.getElementById("shipping-progress-bar");
+  assert.equal(bar.getAttribute("aria-valuenow"), "0");
+  context.addToCart("Headphones", 2999);
+  assert.equal(bar.getAttribute("aria-valuenow"), "60");
+  context.addToCart("Headphones", 2999);
+  assert.equal(bar.getAttribute("aria-valuenow"), "100");
+  context.clearCart();
+  assert.equal(bar.getAttribute("aria-valuenow"), "0");
+
+  const restored = loadHtmlApp("home.html", { cart: JSON.stringify([{ name: "Smart Watch", price: 4999, quantity: 1 }]) });
+  assert.equal(restored.document.getElementById("shipping-progress-bar").getAttribute("aria-valuenow"), "99");
+});
+
+test("home.html: updateShippingProgress skips a missing status or bar", () => {
+  for (const missing of ["shipping-status", "shipping-progress-bar"]) {
+    const { document, context } = loadHtmlApp("home.html");
+    const getElementById = document.getElementById.bind(document);
+    document.getElementById = (id) => (id === missing ? null : getElementById(id));
+    assert.doesNotThrow(() => context.updateShippingProgress(2999), missing);
+  }
+});
+
+test("home.html: popup image has a default empty alt in markup", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.match(home, /<img id="popup-image" alt="">/);
+});
+
+test("home.html: showProduct sets #popup-image alt to the selected product and updates on every open", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const popupImage = document.getElementById("popup-image");
+
+  context.showProduct(productCards[0]);
+  assert.equal(popupImage.alt, "iPhone 16");
+
+  context.showProduct(productCards[1]);
+  assert.equal(popupImage.alt, "Smart Watch");
+
+  context.showProduct(productCards[2]);
+  assert.equal(popupImage.alt, "Headphones");
+});
+
+test("home.html: showProduct prefers the card image's own alt and closePopup clears the popup alt", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const popupImage = document.getElementById("popup-image");
+
+  productCards[0]._children[0].alt = "Black iPhone 16 front view";
+  context.showProduct(productCards[0]);
+  assert.equal(popupImage.alt, "Black iPhone 16 front view");
+
+  context.closePopup();
+  assert.equal(popupImage.alt, "");
+});
+
+function runFrame(frames, timestamp) {
+  frames.splice(0).forEach((fn) => fn(timestamp));
+}
+
+test("home.html: stats counters declare data-label and JS has no hardcoded counter targets", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+
+  assert.match(home, /class="counter" data-target="10000" data-label="10K\+"/);
+  assert.match(home, /class="counter" data-target="500" data-label="500\+"/);
+  assert.match(home, /class="counter" data-target="24" data-label="24\/7"/);
+  assert.doesNotMatch(home, /target\s*===\s*\d+/);
+});
+
+test("home.html: animateCounters animates smoothly and finishes on each data-label", () => {
+  const { context, document, frames } = loadHtmlApp("home.html");
+  const counters = document.querySelectorAll(".counter");
+
+  context.animateCounters();
+  assert.equal(frames.length, 3);
+
+  runFrame(frames, 0);
+  assert.deepEqual(counters.map((c) => c.innerText), [0, 0, 0]);
+
+  runFrame(frames, 1000);
+  const targets = [10000, 500, 24];
+  counters.forEach((c, i) => {
+    assert.equal(typeof c.innerText, "number");
+    assert.ok(c.innerText > 0 && c.innerText < targets[i]);
+  });
+  assert.equal(frames.length, 3);
+
+  runFrame(frames, 2000);
+  assert.deepEqual(counters.map((c) => c.innerText), ["10K+", "500+", "24/7"]);
+  assert.equal(frames.length, 0);
+});
+
+test("home.html: animateCounters uses a custom data-label and falls back to the target number", () => {
+  const { context, document, frames } = loadHtmlApp("home.html");
+  const counters = document.querySelectorAll(".counter");
+
+  counters[0].getAttribute = (attr) => ({ "data-target": "99", "data-label": "99%" })[attr] ?? null;
+  counters[1].getAttribute = (attr) => ({ "data-target": "99" })[attr] ?? null;
+
+  context.animateCounters();
+  runFrame(frames, 0);
+  runFrame(frames, 2000);
+
+  assert.equal(counters[0].innerText, "99%");
+  assert.equal(counters[1].innerText, "99");
+  assert.equal(counters[2].innerText, "24/7");
+});
+
+function runScriptJs({ userName = null, elements = {} } = {}) {
+  const context = vm.createContext({
+    localStorage: { getItem: (key) => (key === "userName" ? userName : null) },
+    document: {
+      getElementById: (id) => elements[id] ?? null,
+      querySelectorAll: () => [],
+    },
+    window: { innerHeight: 900, addEventListener() {}, dispatchEvent() {} },
+    Event: class Event {},
+  });
+  const source = fs.readFileSync(path.join(process.cwd(), "script.js"), "utf8");
+  vm.runInContext(source, context, { filename: "script.js" });
+  return context;
+}
+
+function fakeElement() {
+  const classes = new Set();
+  return {
+    innerText: "",
+    classList: {
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name),
+      contains: (name) => classes.has(name),
+    },
+  };
+}
+
+test("script.js: greeting trims leading and trailing whitespace from userName", () => {
+  const { document } = loadHtmlApp("home.html", { userName: "  Ayaan  " });
+  assert.equal(document.getElementById("welcome-user").innerText, "Welcome, Ayaan 👋");
+});
+
+test("script.js: whitespace-only or missing userName leaves #welcome-user empty", () => {
+  for (const initial of [{ userName: "   " }, { userName: "" }, {}]) {
+    const { document } = loadHtmlApp("home.html", initial);
+    assert.equal(document.getElementById("welcome-user").innerText, "");
+  }
+});
+
+test("script.js: does not throw when #welcome-user is missing from the page", () => {
+  assert.doesNotThrow(() => runScriptJs({ userName: "Ayaan", elements: {} }));
+});
+
+test("script.js: openCart and closeCart return safely when #cart-sidebar is missing", () => {
+  const context = runScriptJs({ elements: {} });
+  assert.doesNotThrow(() => context.openCart());
+  assert.doesNotThrow(() => context.closeCart());
+});
+
+test("script.js: openCart and closeCart still toggle #cart-sidebar when it exists", () => {
+  const sidebar = fakeElement();
+  const context = runScriptJs({ elements: { "cart-sidebar": sidebar } });
+
+  context.openCart();
+  assert.equal(sidebar.classList.contains("active"), true);
+  context.closeCart();
+  assert.equal(sidebar.classList.contains("active"), false);
 });
