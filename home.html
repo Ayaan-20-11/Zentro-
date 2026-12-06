@@ -153,6 +153,23 @@ gap:25px;
 padding:20px 60px 60px;
 }
 
+#no-results{
+    grid-column:1 / -1;
+    padding:24px;
+    text-align:center;
+    overflow-wrap:anywhere;
+}
+
+/* Keep the live region available to assistive technology when empty. */
+#no-results:empty{
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    overflow:hidden;
+    clip-path:inset(50%);
+}
+
 .card{
 
 background:#1e293b;
@@ -443,10 +460,11 @@ outline-offset:2px;
 <div class="search-box">
 
 <input
-type="text"
+type="search"
 id="searchInput"
+aria-label="Search products"
 placeholder="Search products..."
-onkeyup="searchProducts()">
+oninput="searchProducts()">
 
 </div>
 <div id="welcome-user"></div>
@@ -684,6 +702,7 @@ Premium Shopping Experience For Everyone
 <button type="button" onclick="addToCart('Luxury Watch',12999)">Add To Cart</button>
 </div>
 </div>
+<p id="no-results" role="status"></p>
 </div>
 <script src="storage.js"></script>
 <script>
@@ -976,34 +995,21 @@ loadCart();
 
 }
 function searchProducts(){
-
-    let input =
-    document.getElementById(
-    "searchInput"
-    ).value.toLowerCase();
-
-    let products =
-    document.querySelectorAll(
-    ".product-card"
-    );
+    const query = document.getElementById("searchInput").value.trim();
+    const input = query.toLowerCase();
+    const products = document.querySelectorAll(".product-card");
+    let matches = 0;
 
     products.forEach(function(product){
-
-        let name =
-        product.querySelector("h3")
-        .innerText.toLowerCase();
-
-        if(name.includes(input)){
-
-            product.style.display = "block";
-
-        }else{
-
-            product.style.display = "none";
-        }
-
+        const name = product.querySelector("h3").innerText.toLowerCase();
+        const visible = name.includes(input);
+        product.style.display = visible ? "block" : "none";
+        if(visible) matches++;
     });
 
+    document.getElementById("no-results").textContent = matches === 0
+        ? `No products found matching "${query}".`
+        : "";
 }
 let selectedProductName = "";
 let selectedProductPrice = 0;
