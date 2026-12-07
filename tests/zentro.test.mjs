@@ -168,6 +168,56 @@ test("home.html: searchProducts filters cards by title and quick-view modal adds
   assert.equal(document.getElementById("product-popup").style.display, "none");
 });
 
+test("home.html: product search trims whitespace, ignores case and restores all cards when cleared (#21)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const input = document.getElementById("searchInput");
+  const status = document.getElementById("no-results");
+  const visibleNames = () => productCards
+    .filter((card) => card.style.display !== "none")
+    .map((card) => card.querySelector("h3").innerText);
+
+  for (const query of [" watch ", " WATCH ", "watch "]) {
+    input.value = query;
+    context.searchProducts();
+    assert.deepEqual(visibleNames(), ["Smart Watch", "Apple Watch", "Luxury Watch"]);
+    assert.equal(status.textContent, "");
+  }
+
+  input.value = "tablet";
+  context.searchProducts();
+  assert.equal(visibleNames().length, 0);
+  assert.equal(status.textContent, 'No products found matching "tablet".');
+
+  for (const query of ["", "   "]) {
+    input.value = "nonexistent";
+    context.searchProducts();
+    input.value = query;
+    context.searchProducts();
+    assert.equal(visibleNames().length, 16);
+    assert.equal(status.textContent, "");
+  }
+});
+
+test("home.html: product search displays an accessible empty state as plain text (#21)", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.match(home, /<input\b[^>]*type="search"[^>]*id="searchInput"[^>]*aria-label="Search products"[^>]*oninput="searchProducts\(\)"[^>]*>/);
+  assert.match(home, /<p id="no-results" role="status"><\/p>/);
+
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const payload = '<img src=x onerror=alert(1)>';
+  document.getElementById("searchInput").value = payload;
+  context.searchProducts();
+  const status = document.getElementById("no-results");
+  assert.equal(status.textContent, `No products found matching "${payload}".`);
+  assert.equal(status.innerHTML, "");
+  assert.ok(productCards.every((card) => card.style.display === "none"));
+
+  document.getElementById("searchInput").value = "watch";
+  context.searchProducts();
+  assert.equal(status.textContent, "");
+  assert.equal(productCards.filter((card) => card.style.display !== "none").length, 3);
+});
+
 test("home.html: quick-view modal quantity selector resets, caps at 1, and adds the selected quantity", () => {
   const app = loadHtmlApp("home.html");
   const { document, localStorage, context, productCards } = app;
