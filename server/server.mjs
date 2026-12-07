@@ -108,7 +108,11 @@ function handleApi(req, res, rawPath, searchParams, products) {
 
   if (segments[0] === "products" && segments.length === 2) {
     const id = decodeSegment(segments[1]);
-    const product = id === null ? undefined : products.find((p) => p.id === id);
+    // Malformed percent-encoding is a client syntax error, not a missing id.
+    if (id === null) {
+      return sendJson(res, 400, { error: "Invalid product ID encoding" });
+    }
+    const product = products.find((p) => p.id === id);
     if (!product) {
       return sendJson(res, 404, { error: "Product not found" });
     }
