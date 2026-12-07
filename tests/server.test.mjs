@@ -105,6 +105,62 @@ test("GET /api/products?category= filters by category, case-insensitively", asyn
   assert.equal(mismatch.count, 0);
 });
 
+test("GET /api/products paginates with page and limit", async () => {
+  const page2 = await (
+    await fetch(`${base}/api/products?page=2&limit=5`)
+  ).json();
+  assert.equal(page2.count, 5);
+  assert.equal(page2.total, 16);
+  assert.equal(page2.page, 2);
+  assert.equal(page2.limit, 5);
+  assert.equal(page2.totalPages, 4);
+  assert.deepEqual(
+    page2.products.map((p) => p.id),
+    products.slice(5, 10).map((p) => p.id)
+  );
+
+  const limitOnly = await (await fetch(`${base}/api/products?limit=4`)).json();
+  assert.equal(limitOnly.page, 1);
+  assert.equal(limitOnly.count, 4);
+
+  const pageOnly = await (await fetch(`${base}/api/products?page=2`)).json();
+  assert.equal(pageOnly.limit, 8);
+  assert.equal(pageOnly.count, 8);
+  assert.equal(pageOnly.totalPages, 2);
+
+  const beyond = await (
+    await fetch(`${base}/api/products?page=99&limit=5`)
+  ).json();
+  assert.equal(beyond.count, 0);
+  assert.equal(beyond.total, 16);
+  assert.deepEqual(beyond.products, []);
+
+  const filtered = await (
+    await fetch(`${base}/api/products?q=watch&page=2&limit=2`)
+  ).json();
+  assert.equal(filtered.total, 3);
+  assert.equal(filtered.count, 1);
+  assert.equal(filtered.totalPages, 2);
+
+  const unpaginated = await (await fetch(`${base}/api/products`)).json();
+  assert.deepEqual(Object.keys(unpaginated), ["count", "products"]);
+});
+
+test("invalid page or limit values return 400", async () => {
+  for (const query of [
+    "page=0",
+    "limit=0",
+    "page=-1",
+    "limit=abc",
+    "page=1.5",
+    "limit=2.5",
+  ]) {
+    const res = await fetch(`${base}/api/products?${query}`);
+    assert.equal(res.status, 400, query);
+    assert.ok((await res.json()).error);
+  }
+});
+
 test("GET /api/products/:id returns a product or a 404 JSON error", async () => {
   const ok = await fetch(`${base}/api/products/macbook-air`);
   assert.equal(ok.status, 200);
