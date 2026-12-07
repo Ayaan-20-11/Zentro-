@@ -1,0 +1,229 @@
+// Zero-dependency Node.js server for Zentro.
+//
+//   npm start            -> http://localhost:5501 (override with PORT)
+//
+// It serves the static storefront and a small JSON API:
+//   GET /api/health
+//   GET /api/products[?q=<term>&category=<name>]
+//   GET /api/products/:id
+//
+// The storefront pages keep working without this server (any static file
+// server will do); the server only adds the API.
+
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { products as defaultProducts } from "./products.mjs";
+
+const DEFAULT_PORT = 5501;
+const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+const CONTENT_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+};
+
+// Only these files and folders are public. Everything else in the repository
+// (package.json, tests/, scripts/, server/, .git/, ...) is never served.
+const PUBLIC_FILES = new Set([
+  "index.html",
+  "home.html",
+  "checkout.html",
+  "success.html",
+  "style.css",
+  "script.js",
+  "storage.js",
+  "background.jpg",
+  "hero-bg.jpg",
+]);
+const PUBLIC_DIRS = ["assets", "screenshots"];
+
+function sendJson(res, status, body, extraHeaders = {}) {
+  const payload = JSON.stringify(body);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(payload),
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    ...extraHeaders,
+  });
+  res.end(payload);
+}
+
+function sendText(res, status, text, extraHeaders = {}) {
+  res.writeHead(status, {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Content-Length": Buffer.byteLength(text),
+    "X-Content-Type-Options": "nosniff",
+    ...extraHeaders,
+  });
+  res.end(text);
+}
+
+function decodeSegment(segment) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null; // malformed percent-encoding
+  }
+}
+
+// --- API -------------------------------------------------------------------
+
+function handleApi(req, res, rawPath, searchParams, products) {
+  if (req.method !== "GET") {
+    return sendJson(res, 405, { error: "Method Not Allowed" }, { Allow: "GET" });
+  }
+
+  // "/api/products/" and "/api/products" are the same route.
+  const segments = rawPath.split("/").filter(Boolean).slice(1); // drop "api"
+
+  if (segments.length === 1 && segments[0] === "health") {
+    return sendJson(res, 200, {
+      status: "ok",
+      service: "zentro",
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  if (segments[0] === "products" && segments.length === 1) {
+    const q = (searchParams.get("q") || "").trim().toLowerCase();
+    const category = (searchParams.get("category") || "").trim().toLowerCase();
+
+    const result = products.filter(
+      (p) =>
+        (!q || p.name.toLowerCase().includes(q)) &&
+        (!category || p.category.toLowerCase() === category)
+    );
+    return sendJson(res, 200, { count: result.length, products: result });
+  }
+
+  if (segments[0] === "products" && segments.length === 2) {
+    const id = decodeSegment(segments[1]);
+    const product = id === null ? undefined : products.find((p) => p.id === id);
+    if (!product) {
+      return sendJson(res, 404, { error: "Product not found" });
+    }
+    return sendJson(res, 200, product);
+  }
+
+  return sendJson(res, 404, { error: "Not Found" });
+}
+
+// --- Static files ----------------------------------------------------------
+
+// Turns a request pathname into a safe path relative to the root.
+// Returns { status } when the request must be refused, { relative } otherwise.
+function resolvePublicPath(pathname) {
+  const parts = [];
+  for (const raw of pathname.split("/")) {
+    if (raw === "") continue;
+    const part = decodeSegment(raw);
+    if (part === null) return { status: 400 };
+    // Reject traversal ("..", "%2e%2e", "..%2f"), backslashes and NUL bytes
+    // outright instead of trying to normalise them.
+    if (part === ".." || part.includes("/") || part.includes("\\") || part.includes("\0")) {
+      return { status: 403 };
+    }
+    if (part === ".") continue;
+    parts.push(part);
+  }
+
+  const relative = parts.length === 0 ? "index.html" : parts.join("/");
+  const isPublic =
+    PUBLIC_FILES.has(relative) ||
+    (parts.length > 1 && PUBLIC_DIRS.includes(parts[0]) && CONTENT_TYPES[path.extname(relative).toLowerCase()]);
+
+  return isPublic ? { relative } : { status: 404 };
+}
+
+async function handleStatic(req, res, rawPath, root) {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return sendText(res, 405, "Method Not Allowed", { Allow: "GET, HEAD" });
+  }
+
+  const resolved = resolvePublicPath(rawPath);
+  if (resolved.status) {
+    return sendText(res, resolved.status, resolved.status === 403 ? "Forbidden" : resolved.status === 400 ? "Bad Request" : "Not Found");
+  }
+
+  const filePath = path.join(root, resolved.relative);
+
+  // Defence in depth: after following symlinks the file must still be inside root.
+  let realFile;
+  try {
+    const realRoot = await fs.promises.realpath(root);
+    realFile = await fs.promises.realpath(filePath);
+    if (realFile !== realRoot && !realFile.startsWith(realRoot + path.sep)) {
+      return sendText(res, 403, "Forbidden");
+    }
+    const stat = await fs.promises.stat(realFile);
+    if (!stat.isFile()) return sendText(res, 404, "Not Found");
+
+    const type = CONTENT_TYPES[path.extname(realFile).toLowerCase()] || "application/octet-stream";
+    res.writeHead(200, {
+      "Content-Type": type,
+      "Content-Length": stat.size,
+      "X-Content-Type-Options": "nosniff",
+    });
+    if (req.method === "HEAD") return res.end();
+
+    const stream = fs.createReadStream(realFile);
+    stream.on("error", () => res.destroy());
+    stream.pipe(res);
+  } catch (err) {
+    if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
+      return sendText(res, 404, "Not Found");
+    }
+    throw err;
+  }
+}
+
+// --- Server ----------------------------------------------------------------
+
+export function createServer(options = {}) {
+  const root = path.resolve(options.root || DEFAULT_ROOT);
+  const products = options.products || defaultProducts;
+
+  return http.createServer(async (req, res) => {
+    try {
+      // Use the raw path, not url.pathname: the URL parser silently resolves
+      // "/../" and "%2e%2e", which would hide traversal attempts from us.
+      const rawUrl = req.url || "/";
+      const rawPath = rawUrl.split(/[?#]/)[0];
+      const searchParams = new URL(rawUrl, "http://localhost").searchParams;
+      if (rawPath === "/api" || rawPath.startsWith("/api/")) {
+        return handleApi(req, res, rawPath, searchParams, products);
+      }
+      return await handleStatic(req, res, rawPath, root);
+    } catch {
+      if (!res.headersSent) {
+        sendJson(res, 500, { error: "Internal Server Error" });
+      } else {
+        res.destroy();
+      }
+    }
+  });
+}
+
+function parsePort(value) {
+  const port = Number(value);
+  return Number.isInteger(port) && port >= 0 && port <= 65535 ? port : DEFAULT_PORT;
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const port = parsePort(process.env.PORT ?? DEFAULT_PORT);
+  const server = createServer();
+  server.listen(port, () => {
+    console.log(`Zentro server running at http://localhost:${server.address().port}`);
+  });
+}

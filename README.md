@@ -116,6 +116,9 @@ Zentro-/
 ├── success.html                     # Client-side order confirmation page
 ├── style.css                        # Shared styles for cart sidebar, modal, reveal, footer, toast
 ├── script.js                        # User greeting, cart sidebar toggle, scroll reveal
+├── server/
+│   ├── server.mjs                   # Zero-dependency Node.js server (static files + JSON API)
+│   └── products.mjs                 # Product catalog served by GET /api/products
 ├── background.jpg                   # Background artwork used in index.html
 ├── hero-bg.jpg                      # Hero background artwork used in home.html
 └── screenshots/                     # Application preview screenshots used in README.md
@@ -154,8 +157,31 @@ cd Zentro-
   ```
   Then open [`http://localhost:5501/index.html`](http://localhost:5501/index.html) in your browser.
 
+- **Option C — Built-In Node.js Server (static pages + JSON API):**
+  ```bash
+  npm start
+  ```
+  Serves the storefront and the API below on [`http://localhost:5501`](http://localhost:5501). Set `PORT` to use another port (for example `PORT=3000 npm start`). No `npm install` is needed. The static pages still work without this server.
+
 ### 3. Navigate the Prototype
 Start at `index.html` (enter any name and 10-digit number) → browse, search, quick-view, and add products to your cart on `home.html` → proceed to `checkout.html` → view the simulated confirmation on `success.html`.
+
+### 4. Try the JSON API (optional)
+With `npm start` running:
+
+| Endpoint | Description |
+| :--- | :--- |
+| `GET /api/health` | `200` with `{ "status": "ok", "service": "zentro", "timestamp": "<ISO>" }` |
+| `GET /api/products` | `200` with `{ "count": <n>, "products": [...] }`. Optional `?q=<term>` (case-insensitive name match) and `?category=<name>` (`electronics`, `watches`, `footwear`, `fashion`) filters, which can be combined |
+| `GET /api/products/:id` | `200` with one product (for example `/api/products/macbook-air`), or `404` with `{ "error": "Product not found" }` |
+
+```bash
+curl http://localhost:5501/api/health
+curl "http://localhost:5501/api/products?q=watch"
+curl http://localhost:5501/api/products/macbook-air
+```
+
+Unknown API routes return `404`, and non-`GET` requests return `405`. The server only serves the storefront pages and assets (not `package.json`, `tests/`, `.git/` and so on) and rejects path-traversal attempts such as `/../package.json` with `403`.
 
 ---
 
@@ -163,7 +189,7 @@ Start at `index.html` (enter any name and 10-digit number) → browse, search, q
 
 Because Zentro is an early-stage frontend prototype, the following limitations apply today:
 
-- **No Backend or Database:** All state (`cart`, `lastOrder`, `userName`, `userPhone`) lives only in browser `localStorage` and is neither synced across devices nor isolated per user.
+- **Minimal Backend, No Database:** The optional `npm start` server only serves static files and a read-only product API; there is no database or order API. All state (`cart`, `lastOrder`, `userName`, `userPhone`) lives only in browser `localStorage` and is neither synced across devices nor isolated per user.
 - **No Real Authentication or OTP Verification:** `index.html` accepts any non-empty name and 10-digit number; `home.html`, `checkout.html`, and `success.html` are directly accessible without a verified session.
 - **No Real Payment Gateway:** No payment integration, tax/shipping calculation, or order processing exists.
 - **Mock Checkout Behavior:** `checkout.html` does not display the cart summary or totals, performs no input validation, and discards the Address and Phone fields. `success.html` generates a new random `ZT` order ID on refresh and shows a hardcoded estimated delivery date.
