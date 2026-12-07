@@ -76,6 +76,13 @@ function decodeSegment(segment) {
   }
 }
 
+// Accepts only whole numbers >= 1, so "0", "-1", "1.5" and "abc" are refused.
+function parsePositiveInt(value) {
+  if (!/^\d+$/.test(value)) return null;
+  const number = Number(value);
+  return number >= 1 ? number : null;
+}
+
 // --- API -------------------------------------------------------------------
 
 function handleApi(req, res, rawPath, searchParams, products) {
@@ -103,7 +110,35 @@ function handleApi(req, res, rawPath, searchParams, products) {
         (!q || p.name.toLowerCase().includes(q)) &&
         (!category || p.category.toLowerCase() === category)
     );
-    return sendJson(res, 200, { count: result.length, products: result });
+
+    const pageParam = searchParams.get("page");
+    const limitParam = searchParams.get("limit");
+    // Without either parameter the response stays exactly as it was.
+    if (pageParam === null && limitParam === null) {
+      return sendJson(res, 200, { count: result.length, products: result });
+    }
+
+    const page = pageParam === null ? 1 : parsePositiveInt(pageParam);
+    const limit = limitParam === null ? 8 : parsePositiveInt(limitParam);
+    if (page === null || limit === null) {
+      return sendJson(res, 400, {
+        error: "page and limit must be positive integers",
+      });
+    }
+
+    const total = result.length;
+    const totalPages = Math.ceil(total / limit);
+    const start = (page - 1) * limit;
+    const pageProducts = result.slice(start, start + limit);
+
+    return sendJson(res, 200, {
+      count: pageProducts.length,
+      total,
+      page,
+      limit,
+      totalPages,
+      products: pageProducts,
+    });
   }
 
   if (segments[0] === "products" && segments.length === 2) {
