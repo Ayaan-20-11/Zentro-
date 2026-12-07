@@ -1,6 +1,7 @@
 import test from "node:test";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import { loadHtmlApp } from "./helpers/dom-harness.mjs";
 
@@ -686,4 +687,63 @@ test("home.html: animateCounters uses a custom data-label and falls back to the 
   assert.equal(counters[0].innerText, "99%");
   assert.equal(counters[1].innerText, "99");
   assert.equal(counters[2].innerText, "24/7");
+});
+
+function runScriptJs({ userName = null, elements = {} } = {}) {
+  const context = vm.createContext({
+    localStorage: { getItem: (key) => (key === "userName" ? userName : null) },
+    document: {
+      getElementById: (id) => elements[id] ?? null,
+      querySelectorAll: () => [],
+    },
+    window: { innerHeight: 900, addEventListener() {}, dispatchEvent() {} },
+    Event: class Event {},
+  });
+  const source = fs.readFileSync(path.join(process.cwd(), "script.js"), "utf8");
+  vm.runInContext(source, context, { filename: "script.js" });
+  return context;
+}
+
+function fakeElement() {
+  const classes = new Set();
+  return {
+    innerText: "",
+    classList: {
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name),
+      contains: (name) => classes.has(name),
+    },
+  };
+}
+
+test("script.js: greeting trims leading and trailing whitespace from userName", () => {
+  const { document } = loadHtmlApp("home.html", { userName: "  Ayaan  " });
+  assert.equal(document.getElementById("welcome-user").innerText, "Welcome, Ayaan 👋");
+});
+
+test("script.js: whitespace-only or missing userName leaves #welcome-user empty", () => {
+  for (const initial of [{ userName: "   " }, { userName: "" }, {}]) {
+    const { document } = loadHtmlApp("home.html", initial);
+    assert.equal(document.getElementById("welcome-user").innerText, "");
+  }
+});
+
+test("script.js: does not throw when #welcome-user is missing from the page", () => {
+  assert.doesNotThrow(() => runScriptJs({ userName: "Ayaan", elements: {} }));
+});
+
+test("script.js: openCart and closeCart return safely when #cart-sidebar is missing", () => {
+  const context = runScriptJs({ elements: {} });
+  assert.doesNotThrow(() => context.openCart());
+  assert.doesNotThrow(() => context.closeCart());
+});
+
+test("script.js: openCart and closeCart still toggle #cart-sidebar when it exists", () => {
+  const sidebar = fakeElement();
+  const context = runScriptJs({ elements: { "cart-sidebar": sidebar } });
+
+  context.openCart();
+  assert.equal(sidebar.classList.contains("active"), true);
+  context.closeCart();
+  assert.equal(sidebar.classList.contains("active"), false);
 });
