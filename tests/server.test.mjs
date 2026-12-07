@@ -117,8 +117,10 @@ test("GET /api/products/:id returns a product or a 404 JSON error", async () => 
   assert.deepEqual(await missing.json(), { error: "Product not found" });
 
   const malformed = await rawRequest("/api/products/%E0%A4%A");
-  assert.equal(malformed.status, 404);
-  assert.deepEqual(JSON.parse(malformed.body), { error: "Product not found" });
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(JSON.parse(malformed.body), {
+    error: "Invalid product ID encoding",
+  });
 });
 
 test("unknown API routes return 404 and non-GET methods return 405", async () => {
