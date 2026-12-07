@@ -256,6 +256,8 @@ scale(1);
 }
 footer{
 
+position:relative;
+
 padding:50px;
 
 text-align:center;
@@ -279,6 +281,55 @@ footer p{
 opacity:.7;
 
 margin-top:5px;
+
+}
+.api-status{
+
+position:absolute;
+
+right:24px;
+
+bottom:20px;
+
+display:inline-block;
+
+margin-top:0;
+
+padding:5px 14px;
+
+border-radius:999px;
+
+font-size:.8rem;
+
+font-weight:500;
+
+opacity:1;
+
+color:#94a3b8;
+
+background:rgba(148,163,184,.12);
+
+border:1px solid rgba(148,163,184,.25);
+
+}
+.api-status.connected{
+
+color:#34d399;
+
+background:rgba(16,185,129,.14);
+
+border-color:rgba(52,211,153,.4);
+
+}
+@media (max-width:640px){
+
+.api-status{
+
+position:static;
+
+margin-top:14px;
+
+}
 
 }
 #toast{

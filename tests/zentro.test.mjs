@@ -747,3 +747,69 @@ test("script.js: openCart and closeCart still toggle #cart-sidebar when it exist
   context.closeCart();
   assert.equal(sidebar.classList.contains("active"), false);
 });
+
+test("home.html: checkApiHealth marks #api-status connected when /api/health returns ok", async () => {
+  const app = loadHtmlApp("home.html");
+  const badge = app.document.getElementById("api-status");
+  badge.textContent = "Static Prototype Mode";
+
+  app.window.location.protocol = "http:";
+  app.context.fetch = async (url) => {
+    assert.equal(url, "/api/health");
+    return {
+      ok: true,
+      async json() {
+        return { status: "ok" };
+      },
+    };
+  };
+
+  await app.context.checkApiHealth();
+
+  assert.equal(badge.textContent, "🟢 API Connected");
+  assert.equal(badge.classList.contains("connected"), true);
+});
+
+test("home.html: checkApiHealth keeps Static Prototype Mode on network error, non-ok response, or file protocol", async () => {
+  const failing = loadHtmlApp("home.html");
+  const failingBadge = failing.document.getElementById("api-status");
+  failingBadge.textContent = "Static Prototype Mode";
+  failing.window.location.protocol = "https:";
+  failing.context.fetch = async () => {
+    throw new Error("Network error");
+  };
+
+  await failing.context.checkApiHealth();
+  assert.equal(failingBadge.textContent, "Static Prototype Mode");
+  assert.equal(failingBadge.classList.contains("connected"), false);
+
+  const notOk = loadHtmlApp("home.html");
+  const notOkBadge = notOk.document.getElementById("api-status");
+  notOkBadge.textContent = "Static Prototype Mode";
+  notOk.window.location.protocol = "http:";
+  notOk.context.fetch = async () => ({
+    ok: false,
+    async json() {
+      return { status: "ok" };
+    },
+  });
+
+  await notOk.context.checkApiHealth();
+  assert.equal(notOkBadge.textContent, "Static Prototype Mode");
+  assert.equal(notOkBadge.classList.contains("connected"), false);
+
+  const fileProto = loadHtmlApp("home.html");
+  const fileBadge = fileProto.document.getElementById("api-status");
+  fileBadge.textContent = "Static Prototype Mode";
+  fileProto.window.location.protocol = "file:";
+  let called = false;
+  fileProto.context.fetch = async () => {
+    called = true;
+    return { ok: true, async json() { return { status: "ok" }; } };
+  };
+
+  await fileProto.context.checkApiHealth();
+  assert.equal(called, false);
+  assert.equal(fileBadge.textContent, "Static Prototype Mode");
+  assert.equal(fileBadge.classList.contains("connected"), false);
+});
