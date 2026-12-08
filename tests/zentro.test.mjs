@@ -219,6 +219,45 @@ test("home.html: product search displays an accessible empty state as plain text
   assert.equal(productCards.filter((card) => card.style.display !== "none").length, 3);
 });
 
+test("home.html: product modal locks scrolling until closed or added to cart (#110)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const { body } = document;
+  const locked = () => body.classList.contains("modal-open");
+  body.classList.add("existing-class");
+  body.style.overflow = "auto";
+  assert.equal(locked(), false);
+
+  context.showProduct(productCards[0]);
+  assert.equal(locked(), true);
+  context.showProduct(productCards[1]);
+  assert.equal(locked(), true);
+  context.closePopup();
+  assert.equal(locked(), false);
+  context.closePopup();
+  assert.equal(locked(), false);
+
+  context.showProduct(productCards[0]);
+  assert.equal(locked(), true);
+  document.getElementById("popup-cart-btn").onclick();
+  assert.equal(locked(), false);
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.equal(body.classList.contains("existing-class"), true);
+  assert.equal(body.style.overflow, "auto");
+});
+
+test("home.html: product modal tolerates an absent document body (#110)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  delete document.body;
+  assert.doesNotThrow(() => context.showProduct(productCards[0]));
+  assert.doesNotThrow(() => context.closePopup());
+  assert.equal(document.getElementById("product-popup").style.display, "none");
+});
+
+test("style.css: modal-open class prevents body scrolling (#110)", () => {
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(css, /body\.modal-open\s*\{[^}]*\boverflow\s*:\s*hidden\s*;/);
+});
+
 test("home.html: quick-view modal quantity selector resets, caps at 1, and adds the selected quantity", () => {
   const app = loadHtmlApp("home.html");
   const { document, localStorage, context, productCards } = app;

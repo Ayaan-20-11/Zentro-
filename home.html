@@ -1070,6 +1070,10 @@ popupImage.alt = imageAlt;
 popupQuantity = 1;
 updatePopupQuantity();
 
+if(document.body){
+document.body.classList.add("modal-open");
+}
+
 document.getElementById("popup-cart-btn").onclick =
 function(){
 
@@ -1089,6 +1093,9 @@ document.getElementById(
 }
 
 function closePopup(){
+if(document.body){
+document.body.classList.remove("modal-open");
+}
 
 document.getElementById(
 "product-popup"
