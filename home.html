@@ -1181,6 +1181,15 @@ if(startTime === null){
 
 startTime = timestamp;
 
+
+let startTime = null;
+
+const step = (timestamp) => {
+
+if(startTime === null){
+
+startTime = timestamp;
+
 }
 
 const progress =
@@ -1274,6 +1283,7 @@ onclick="closePopup()" aria-label="Close">✖</button>
 <img id="popup-image" alt="">
 <button type="button" id="popup-next" class="popup-nav" onclick="navigateProduct(1)" aria-label="Next product">›</button>
 </div>
+<img id="popup-image" alt="">
 
 <h3 id="popup-price"></h3>
 <div class="popup-quantity">

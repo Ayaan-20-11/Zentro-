@@ -1,27 +1,42 @@
-const userName =
-localStorage.getItem("userName");
+const trimmedName =
+(localStorage.getItem("userName") || "").trim();
 
-if(userName){
+const welcomeUser =
+document.getElementById("welcome-user");
 
-document.getElementById(
-"welcome-user"
-).innerText =
-"Welcome, " + userName + " 👋";
+if(trimmedName && welcomeUser){
+
+welcomeUser.innerText =
+"Welcome, " + trimmedName + " 👋";
 
 }
 function openCart(){
 
-document.getElementById(
-"cart-sidebar"
-).classList.add("active");
+const cartSidebar =
+document.getElementById("cart-sidebar");
+
+if(!cartSidebar){
+
+return;
+
+}
+
+cartSidebar.classList.add("active");
 
 }
 
 function closeCart(){
 
-document.getElementById(
-"cart-sidebar"
-).classList.remove("active");
+const cartSidebar =
+document.getElementById("cart-sidebar");
+
+if(!cartSidebar){
+
+return;
+
+}
+
+cartSidebar.classList.remove("active");
 
 }
 window.addEventListener("scroll", function(){

@@ -202,20 +202,19 @@ document.getElementById("order-items");
 
 orderItems.innerHTML = "";
 
+// Order names come from localStorage: render them as text, never as HTML.
+const fragment = document.createDocumentFragment();
+
 order.forEach(item => {
 
-orderItems.innerHTML += `
-
-<div class="order-item">
-
-✅ ${item.name}
-(${item.quantity})
-
-</div>
-
-`;
+const row = document.createElement("div");
+row.classList.add("order-item");
+row.textContent = "✅ " + item.name + " (" + item.quantity + ")";
+fragment.appendChild(row);
 
 });
+
+orderItems.appendChild(fragment);
 
 </script>
 </body>

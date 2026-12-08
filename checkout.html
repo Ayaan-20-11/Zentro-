@@ -245,13 +245,14 @@ placeholder="Address">
 type="text"
 placeholder="Phone Number">
 
-<button onclick="placeOrder()">
+<button type="button" onclick="placeOrder()">
 Place Order 🚀
 </button>
 
 </div>
 
 </div>
+<script src="storage.js"></script>
 <script>
 
 function placeOrder(){
@@ -259,17 +260,17 @@ function placeOrder(){
 let customerName =
 document.getElementById("name").value;
 
-localStorage.setItem(
+safeSetStorage(
 "customerName",
 customerName
 );
 
-localStorage.setItem(
+safeSetStorage(
 "lastOrder",
 localStorage.getItem("cart")
 );
 
-localStorage.removeItem("cart");
+safeRemoveStorage("cart");
 
 window.location.href =
 "success.html";

@@ -33,7 +33,7 @@ function walkDir(dir) {
     if (entry.isDirectory()) {
       files.push(...walkDir(full));
     } else {
-      files.push(path.relative(ROOT, full));
+      files.push(path.relative(ROOT, full).split(path.sep).join("/"));
     }
   }
   return files;
