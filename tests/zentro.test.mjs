@@ -812,3 +812,63 @@ test("script.js: openCart and closeCart still toggle #cart-sidebar when it exist
   context.closeCart();
   assert.equal(sidebar.classList.contains("active"), false);
 });
+
+
+// Model focus transitions without changing the shared DOM harness.
+function focusable(document, element) {
+  element.focus = () => { document.activeElement = element; };
+  return element;
+}
+
+test("home.html: product modal moves focus on open and restores the original trigger (#109)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const first = focusable(document, document.createElement("button"));
+  const second = focusable(document, document.createElement("button"));
+  const close = focusable(document, document.getElementById("close-popup"));
+
+  first.focus();
+  context.showProduct(productCards[0]);
+  assert.equal(document.activeElement, close);
+  // Reopening an already visible modal must not overwrite its trigger.
+  context.showProduct(productCards[0]);
+  context.closePopup();
+  assert.equal(document.activeElement, first);
+
+  second.focus();
+  context.showProduct(productCards[1]);
+  assert.equal(document.activeElement, close);
+  document.getElementById("popup-cart-btn").onclick();
+  assert.equal(document.activeElement, second);
+  first.focus();
+  context.closePopup();
+  assert.equal(document.activeElement, first);
+});
+
+test("home.html: cart sidebar moves focus on open and restores its trigger (#109)", () => {
+  const { document, context } = loadHtmlApp("home.html");
+  const trigger = focusable(document, document.createElement("button"));
+  const close = focusable(document, document.getElementById("close-cart"));
+  assert.match(fs.readFileSync("home.html", "utf8"), /<button type="button" id="close-cart" onclick="closeCart\(\)">/);
+
+  trigger.focus();
+  context.openCart();
+  assert.equal(document.activeElement, close);
+  context.openCart();
+  context.closeCart();
+  assert.equal(document.activeElement, trigger);
+});
+
+test("home.html: focus management tolerates absent and non-focusable elements (#109)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const getElementById = document.getElementById.bind(document);
+  document.getElementById = (id) => ["close-popup", "close-cart"].includes(id) ? null : getElementById(id);
+  document.activeElement = null;
+  assert.doesNotThrow(() => { context.showProduct(productCards[0]); context.closePopup(); });
+  document.activeElement = {};
+  assert.doesNotThrow(() => { context.openCart(); context.closeCart(); });
+
+  // Existing elements without a focus method are valid harness inputs too.
+  document.getElementById = getElementById;
+  assert.doesNotThrow(() => { context.showProduct(productCards[0]); context.closePopup(); });
+  assert.doesNotThrow(() => { context.openCart(); context.closeCart(); });
+});

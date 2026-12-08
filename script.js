@@ -10,6 +10,8 @@ welcomeUser.innerText =
 "Welcome, " + trimmedName + " 👋";
 
 }
+let cartTrigger = null;
+
 function openCart(){
 
 const cartSidebar =
@@ -21,7 +23,16 @@ return;
 
 }
 
+if(!cartSidebar.classList.contains("active")){
+cartTrigger = typeof document.activeElement?.focus === "function" ? document.activeElement : null;
+}
+
 cartSidebar.classList.add("active");
+
+const closeButton = document.getElementById("close-cart");
+if(typeof closeButton?.focus === "function"){
+closeButton.focus();
+}
 
 }
 
@@ -37,6 +48,12 @@ return;
 }
 
 cartSidebar.classList.remove("active");
+
+const trigger = cartTrigger;
+cartTrigger = null;
+if(trigger?.isConnected !== false && typeof trigger?.focus === "function"){
+trigger.focus();
+}
 
 }
 window.addEventListener("scroll", function(){
