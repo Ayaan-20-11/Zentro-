@@ -177,6 +177,7 @@ export function loadHtmlApp(htmlFile, initialStorage = {}) {
   const alerts = [];
 
   const document = {
+    body: createElement("", "body"),
     createElement(tag) {
       return createElement("", tag);
     },
