@@ -1014,6 +1014,7 @@ function searchProducts(){
 let selectedProductName = "";
 let selectedProductPrice = 0;
 let popupQuantity = 1;
+let popupTrigger = null;
 const POPUP_QUANTITY_MAX = 99;
 function updatePopupQuantity(){
 document.getElementById("popup-qty-value").innerText = popupQuantity;
@@ -1031,6 +1032,11 @@ popupQuantity = Math.min(POPUP_QUANTITY_MAX, Math.max(1, popupQuantity + delta))
 updatePopupQuantity();
 }
 function showProduct(card){
+
+const popup = document.getElementById("product-popup");
+if(!popup){
+return;
+}
 
 let title =
 card.querySelector("h3").innerText;
@@ -1082,21 +1088,36 @@ function(){
     closePopup();
 };
 
-document.getElementById(
-"product-popup"
-).style.display = "flex";
+if(popup.style.display !== "flex"){
+popupTrigger = typeof document.activeElement?.focus === "function" ? document.activeElement : null;
+}
+
+popup.style.display = "flex";
+
+const closeButton = document.getElementById("close-popup");
+if(typeof closeButton?.focus === "function"){
+closeButton.focus();
+}
 
 }
 
 function closePopup(){
 
-document.getElementById(
-"product-popup"
-).style.display = "none";
+const popup = document.getElementById("product-popup");
+if(popup){
+popup.style.display = "none";
+}
 
-document.getElementById(
-"popup-image"
-).alt = "";
+const popupImage = document.getElementById("popup-image");
+if(popupImage){
+popupImage.alt = "";
+}
+
+const trigger = popupTrigger;
+popupTrigger = null;
+if(trigger?.isConnected !== false && typeof trigger?.focus === "function"){
+trigger.focus();
+}
 
 }
 function animateCounters(){
@@ -1196,7 +1217,7 @@ Total: ₹0
 <button type="button" onclick="proceedToCheckout()">
 Proceed To Checkout 💳
 </button>
-<button type="button" onclick="closeCart()">
+<button type="button" id="close-cart" onclick="closeCart()">
 Close
 </button>
 
