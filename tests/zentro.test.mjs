@@ -553,6 +553,32 @@ test("index.html, home.html and checkout.html: every button declares a type", ()
   }
 });
 
+test("index.html and checkout.html: customer inputs provide autocomplete and telephone hints (#107)", () => {
+  const readInputs = (file) => {
+    const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    return (html.match(/<input\b[^>]*>/g) ?? []).map((tag) =>
+      Object.fromEntries(Array.from(tag.matchAll(/\s([\w-]+)="([^"]*)"/g), ([, key, value]) => [key, value]))
+    );
+  };
+  const index = readInputs("index.html");
+  const checkout = readInputs("checkout.html");
+  const assertAttributes = (input, expected) => {
+    assert.ok(input, "Expected input to exist");
+    for (const [key, value] of Object.entries(expected)) {
+      assert.equal(input[key], value, `Expected ${key}=${value} on ${input.id ?? input.placeholder}`);
+    }
+  };
+  const phoneAttributes = {
+    type: "tel", inputmode: "numeric", maxlength: "10", autocomplete: "tel-national"
+  };
+
+  assertAttributes(index.find((input) => input.id === "nameInput"), { autocomplete: "name" });
+  assertAttributes(index.find((input) => input.id === "phoneInput"), phoneAttributes);
+  assertAttributes(checkout.find((input) => input.id === "name"), { autocomplete: "name" });
+  assertAttributes(checkout.find((input) => input.placeholder === "Address"), { autocomplete: "street-address" });
+  assertAttributes(checkout.find((input) => input.placeholder === "Phone Number"), phoneAttributes);
+});
+
 test("home.html: getShippingProgress covers empty, partial, exact, over-threshold and invalid totals", () => {
   const { context } = loadHtmlApp("home.html");
 

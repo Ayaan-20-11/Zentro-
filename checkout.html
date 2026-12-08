@@ -227,7 +227,7 @@ outline-offset:2px;
 <h1>Checkout</h1>
 
 <a href="home.html" class="home-btn">
-🏠 Back To Home
+Back To Home
 </a>
 
 <div class="checkout-card">
@@ -235,18 +235,23 @@ outline-offset:2px;
 <input
 type="text"
 id="name"
+autocomplete="name"
 placeholder="Full Name">
 
 <input
 type="text"
+autocomplete="street-address"
 placeholder="Address">
 
 <input
-type="text"
+type="tel"
+inputmode="numeric"
+maxlength="10"
+autocomplete="tel-national"
 placeholder="Phone Number">
 
 <button type="button" onclick="placeOrder()">
-Place Order 🚀
+Place Order
 </button>
 
 </div>
