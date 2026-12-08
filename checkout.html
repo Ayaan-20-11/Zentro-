@@ -235,14 +235,19 @@ outline-offset:2px;
 <input
 type="text"
 id="name"
+autocomplete="name"
 placeholder="Full Name">
 
 <input
 type="text"
+autocomplete="street-address"
 placeholder="Address">
 
 <input
-type="text"
+type="tel"
+inputmode="numeric"
+maxlength="10"
+autocomplete="tel-national"
 placeholder="Phone Number">
 
 <button type="button" onclick="placeOrder()">
