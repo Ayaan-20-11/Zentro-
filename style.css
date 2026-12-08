@@ -175,6 +175,17 @@ background:#00c2ff;
 
 color:white;
 }
+.popup-quantity button:disabled,
+.popup-quantity button:disabled:hover{
+
+background:transparent;
+
+color:#00c2ff;
+
+opacity:0.4;
+
+cursor:not-allowed;
+}
 #popup-qty-value{
 
 min-width:32px;
@@ -352,4 +363,61 @@ transition:width .4s ease, background .4s ease;
 background:#22c55e;
 
 box-shadow:0 0 10px rgba(34,197,94,.7);
+}
+
+.popup-image-wrap{
+
+position:relative;
+}
+
+.popup-nav{
+
+position:absolute;
+
+top:50%;
+
+transform:translateY(-50%);
+
+width:40px;
+height:40px;
+
+border:1px solid #00c2ff;
+
+border-radius:50%;
+
+background:rgba(15,23,42,.85);
+
+color:#00c2ff;
+
+font-size:24px;
+
+line-height:1;
+
+cursor:pointer;
+
+z-index:1;
+}
+
+#popup-prev{
+
+left:10px;
+}
+
+#popup-next{
+
+right:10px;
+}
+
+.popup-nav:hover{
+
+background:#00c2ff;
+
+color:white;
+}
+
+.popup-nav:focus-visible{
+
+outline:2px solid #00c2ff;
+
+outline-offset:2px;
 }
