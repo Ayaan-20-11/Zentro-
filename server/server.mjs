@@ -111,7 +111,7 @@ function handleApi(req, res, rawPath, searchParams, products) {
     const categories = [...categoryCounts.entries()]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => a.name.localeCompare(b.name));
-    
+
     return sendJson(res, 200, {
       count: categories.length,
       categories,
