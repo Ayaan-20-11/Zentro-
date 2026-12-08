@@ -70,6 +70,74 @@ test("GET /api/health returns status, service and an ISO timestamp", async () =>
   assert.equal(new Date(body.timestamp).toISOString(), body.timestamp);
 });
 
+test("GET /api/categories returns unique categories and product counts", async () => {
+  const res = await fetch(`${base}/api/categories`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /^application\/json/);
+
+  const body = await res.json();
+  assert.deepEqual(body, {
+    count: 4,
+    categories: [
+      { name: "electronics", count: 8 },
+      { name: "fashion", count: 2 },
+      { name: "footwear", count: 3 },
+      { name: "watches", count: 3 },
+    ],
+  });
+})
+
+test("GET /api/categories works with custom products", async (t) => {
+  const custom = createServer({
+    products: [
+      { id: "1", name: "Book", category: "books" },
+      { id: "2", name: "Novel", category: "books" },
+      { id: "3", name: "Phone", category: "electronics" },
+    ],
+  });
+
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+  const body = await (await fetch(`${customBase}/api/categories`)).json();
+
+  assert.deepEqual(body, {
+    count: 2,
+    categories: [
+      { name: "books", count: 2 },
+      { name: "electronics", count: 1 },
+    ],
+  });
+});
+
+test("GET /api/categories returns an empty list when there are no products", async (t) => {
+  const custom = createServer({ products: [] });
+
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+  const body = await (await fetch(`${customBase}/api/categories`)).json();
+
+  assert.deepEqual(body, {
+    count: 0,
+    categories: [],
+  });
+});
+
+test("non-GET requests to /api/categories return 405", async () => {
+  const res = await fetch(`${base}/api/categories`, {
+    method: "POST",
+  });
+
+  assert.equal(res.status, 405);
+  assert.equal(res.headers.get("allow"), "GET");
+  assert.deepEqual(await res.json(), {
+    error: "Method Not Allowed",
+  });
+});
+
 test("GET /api/products returns the whole catalog with a count", async () => {
   const res = await fetch(`${base}/api/products`);
   assert.equal(res.status, 200);
