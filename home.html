@@ -1,1244 +1,1281 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Zentro</title>
-<link rel="stylesheet" href="style.css">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>Zentro</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
 
-<style>
-html{
+    <style>
+        html {
 
-scroll-behavior:smooth;
+            scroll-behavior: smooth;
 
-}
-*{
-margin:0;
-padding:0;
-box-sizing:border-box;
-font-family:'Poppins',sans-serif;
-}
+        }
 
-body{
-background:#0f172a;
-color:white;
-}
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
 
-/* Navbar */
+        body {
+            background: #0f172a;
+            color: white;
+        }
 
-nav{
+        /* Navbar */
 
-display:flex;
-justify-content:space-between;
-align-items:center;
+        nav {
 
-padding:20px 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
 
-background:#111827;
+            padding: 20px 60px;
 
-position:sticky;
-top:0;
+            background: #111827;
 
-z-index:1000;
+            position: sticky;
+            top: 0;
 
-box-shadow:
-0 5px 25px rgba(0,0,0,.25);
-}
+            z-index: 1000;
 
-.logo{
+            box-shadow:
+                0 5px 25px rgba(0, 0, 0, .25);
+        }
 
-font-size:2rem;
-font-weight:700;
+        .logo {
 
-color:#00c2ff;
-}
+            font-size: 2rem;
+            font-weight: 700;
 
-.search-box{
+            color: #00c2ff;
+        }
 
-width:40%;
-}
+        .search-box {
 
-.search-box input{
+            width: 40%;
+        }
 
-width:100%;
+        .search-box input {
 
-padding:12px;
+            width: 100%;
 
-border:none;
+            padding: 12px;
 
-outline:none;
+            border: none;
 
-border-radius:12px;
-}
+            outline: none;
 
-.icons{
+            border-radius: 12px;
+        }
 
-display:flex;
-gap:20px;
+        .icons {
 
-font-size:1.5rem;
-}
+            display: flex;
+            gap: 20px;
 
-/* Hero */
+            font-size: 1.5rem;
+        }
 
-.hero{
+        /* Hero */
 
-height:75vh;
+        .hero {
 
-display:flex;
-justify-content:center;
-align-items:center;
-flex-direction:column;
+            height: 75vh;
 
-text-align:center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
 
-background:
-linear-gradient(
-rgba(0,0,0,.45),
-rgba(0,0,0,.45)
-),
-url("hero-bg.jpg");
+            text-align: center;
 
-background-size:cover;
+            background:
+                linear-gradient(rgba(0, 0, 0, .45),
+                    rgba(0, 0, 0, .45)),
+                url("hero-bg.jpg");
 
-background-position:center;
-}
+            background-size: cover;
 
-.hero h1{
+            background-position: center;
+        }
 
-font-size:4rem;
+        .hero h1 {
 
-margin-bottom:20px;
+            font-size: 4rem;
 
-animation:
-glow 3s infinite alternate;
+            margin-bottom: 20px;
 
-padding:12px 25px;
+            animation:
+                glow 3s infinite alternate;
 
-background:rgba(0,0,0,.15);
+            padding: 12px 25px;
 
-backdrop-filter:blur(8px);
+            background: rgba(0, 0, 0, .15);
 
-border-radius:20px;
-}
+            backdrop-filter: blur(8px);
 
-.hero p{
+            border-radius: 20px;
+        }
 
-font-size:1.2rem;
+        .hero p {
 
-opacity:.8;
-}
+            font-size: 1.2rem;
 
-/* Products */
+            opacity: .8;
+        }
 
-.section-title{
+        /* Products */
 
-padding:40px 60px 20px;
+        .section-title {
 
-font-size:2rem;
-font-weight:600;
-}
+            padding: 40px 60px 20px;
 
-.products{
+            font-size: 2rem;
+            font-weight: 600;
+        }
 
-display:grid;
+        .products {
 
-grid-template-columns:
-repeat(auto-fit,minmax(250px,1fr));
+            display: grid;
 
-gap:25px;
+            grid-template-columns:
+                repeat(auto-fit, minmax(250px, 1fr));
 
-padding:20px 60px 60px;
-}
+            gap: 25px;
 
-#no-results{
-    grid-column:1 / -1;
-    padding:24px;
-    text-align:center;
-    overflow-wrap:anywhere;
-}
+            padding: 20px 60px 60px;
+        }
 
-/* Keep the live region available to assistive technology when empty. */
-#no-results:empty{
-    position:absolute;
-    width:1px;
-    height:1px;
-    padding:0;
-    overflow:hidden;
-    clip-path:inset(50%);
-}
+        #no-results {
+            grid-column: 1 / -1;
+            padding: 24px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
 
-.card{
+        /* Keep the live region available to assistive technology when empty. */
+        #no-results:empty {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
 
-background:#1e293b;
+        .card {
 
-border-radius:20px;
+            background: #1e293b;
 
-overflow:hidden;
+            border-radius: 20px;
 
-transition:all .4s ease;
-}
+            overflow: hidden;
 
-.card:hover{
+            transition: all .4s ease;
+        }
 
-transform:
-translateY(-15px)
-scale(1.03);
+        .card:hover {
 
-box-shadow:
-0 20px 40px
-rgba(0,194,255,.3);
-}
+            transform:
+                translateY(-15px) scale(1.03);
 
-.card img{
+            box-shadow:
+                0 20px 40px rgba(0, 194, 255, .3);
+        }
 
-width:100%;
-height:220px;
-transition:.5s;
-object-fit:cover;
-}
-.card:hover img{
+        .card img {
 
-transform:scale(1.08);
+            width: 100%;
+            height: 220px;
+            transition: .5s;
+            object-fit: cover;
+        }
 
-}
+        .card:hover img {
 
-.card-content{
+            transform: scale(1.08);
 
-padding:20px;
-}
+        }
 
-.card h3{
+        .card-content {
 
-margin-bottom:10px;
-}
+            padding: 20px;
+        }
 
-.price{
+        .card h3 {
 
-color:#00c2ff;
+            margin-bottom: 10px;
+        }
 
-font-size:1.2rem;
-font-weight:600;
+        .price {
 
-margin-bottom:15px;
-}
+            color: #00c2ff;
 
-.card button{
+            font-size: 1.2rem;
+            font-weight: 600;
 
-width:100%;
+            margin-bottom: 15px;
+        }
 
-padding:12px;
+        .card button {
 
-border:none;
+            width: 100%;
 
-border-radius:10px;
+            padding: 12px;
 
-background:#00c2ff;
+            border: none;
 
-color:white;
+            border-radius: 10px;
 
-font-weight:600;
+            background: #00c2ff;
 
-cursor:pointer;
+            color: white;
 
-transition:.3s;
+            font-weight: 600;
 
-}
-.card button:hover{
+            cursor: pointer;
 
-transform:translateY(-3px);
+            transition: .3s;
 
-box-shadow:
-0 0 20px rgba(0,194,255,.5);
+        }
 
-}
+        .card button:hover {
 
-/* Mobile */
+            transform: translateY(-3px);
 
-@keyframes glow{
+            box-shadow:
+                0 0 20px rgba(0, 194, 255, .5);
 
-from{
+        }
 
-text-shadow:
-0 0 10px #00c2ff;
+        /* Mobile */
 
-}
+        @keyframes glow {
 
-to{
+            from {
 
-text-shadow:
-0 0 40px #00c2ff,
-0 0 80px #00c2ff;
+                text-shadow:
+                    0 0 10px #00c2ff;
 
-}
+            }
 
-}
-@keyframes heroMove{
+            to {
 
-0%{
+                text-shadow:
+                    0 0 40px #00c2ff,
+                    0 0 80px #00c2ff;
 
-background-position:left;
+            }
 
-}
+        }
 
-50%{
+        @keyframes heroMove {
 
-background-position:right;
+            0% {
 
-}
+                background-position: left;
 
-100%{
+            }
 
-background-position:left;
+            50% {
 
-}
+                background-position: right;
 
-}
-.stats{
+            }
 
-display:flex;
+            100% {
 
-justify-content:center;
+                background-position: left;
 
-gap:100px;
+            }
 
-padding:60px;
+        }
 
-background:#111827;
+        .stats {
 
-text-align:center;
+            display: flex;
 
-}
+            justify-content: center;
 
-.stats h2{
+            gap: 100px;
 
-font-size:3rem;
+            padding: 60px;
 
-color:#00c2ff;
+            background: #111827;
 
-}
+            text-align: center;
 
-.stats p{
+        }
 
-opacity:.8;
+        .stats h2 {
 
-margin-top:10px;
+            font-size: 3rem;
 
-}
-#toast{
+            color: #00c2ff;
 
-position:fixed;
+        }
 
-bottom:30px;
-right:30px;
+        .stats p {
 
-background:#00c2ff;
+            opacity: .8;
 
-color:white;
+            margin-top: 10px;
 
-padding:15px 25px;
+        }
 
-border-radius:12px;
+        #toast {
 
-font-weight:600;
+            position: fixed;
 
-box-shadow:
-0 10px 30px rgba(0,194,255,.4);
+            bottom: 30px;
+            right: 30px;
 
-opacity:0;
+            background: #00c2ff;
 
-transform:translateY(20px);
+            color: white;
 
-transition:.4s;
+            padding: 15px 25px;
 
-z-index:9999;
+            border-radius: 12px;
 
-}
+            font-weight: 600;
 
-#toast.show{
+            box-shadow:
+                0 10px 30px rgba(0, 194, 255, .4);
 
-opacity:1;
+            opacity: 0;
 
-transform:translateY(0);
+            transform: translateY(20px);
 
-}
-@media(max-width:768px){
-    
+            transition: .4s;
 
-nav{
+            z-index: 9999;
 
-padding:20px;
-flex-direction:column;
-gap:15px;
+        }
 
-}
+        #toast.show {
 
-.search-box{
+            opacity: 1;
 
-width:100%;
+            transform: translateY(0);
 
-}
+        }
 
-.hero h1{
+        @media(max-width:768px) {
 
-font-size:2.5rem;
 
-}
+            nav {
 
-.products{
+                padding: 20px;
+                flex-direction: column;
+                gap: 15px;
 
-padding:20px;
+            }
 
-}
+            .search-box {
 
-}
+                width: 100%;
 
+            }
 
-/* Keyboard accessibility (#14) */
+            .hero h1 {
 
-.card{
-position:relative;
-}
+                font-size: 2.5rem;
 
-.card h3 button{
-width:auto;
-padding:0;
-border:none;
-border-radius:0;
-background:none;
-color:inherit;
-font:inherit;
-cursor:pointer;
-}
+            }
 
-.card h3 button:hover{
-transform:none;
-box-shadow:none;
-}
+            .products {
 
-.card h3 button::after{
-content:"";
-position:absolute;
-inset:0;
-}
+                padding: 20px;
 
-.card-content > button{
-position:relative;
-z-index:1;
-}
+            }
 
-.icons button.cart-button{
-background:none;
-border:none;
-padding:0;
-color:inherit;
-font:inherit;
-cursor:pointer;
-}
+        }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-.search-box input:focus-visible,
-.checkout-card input:focus-visible{
-outline:2px solid #00c2ff;
-outline-offset:2px;
-}
 
-</style>
+        /* Keyboard accessibility (#14) */
+
+        .card {
+            position: relative;
+        }
+
+        .card h3 button {
+            width: auto;
+            padding: 0;
+            border: none;
+            border-radius: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .card h3 button:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .card h3 button::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+
+        .card-content>button {
+            position: relative;
+            z-index: 1;
+        }
+
+        .icons button.cart-button {
+            background: none;
+            border: none;
+            padding: 0;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:focus-visible,
+        a:focus-visible,
+        input:focus-visible,
+        .search-box input:focus-visible,
+        .checkout-card input:focus-visible {
+            outline: 2px solid #00c2ff;
+            outline-offset: 2px;
+        }
+    </style>
 </head>
+
 <body>
 
-<nav>
+    <nav>
 
-<div class="logo">
-🛒 Zentro
-</div>
+        <div class="logo">
+            🛒 Zentro
+        </div>
 
-<div class="search-box">
+        <div class="search-box">
 
-<input
-type="search"
-id="searchInput"
-aria-label="Search products"
-placeholder="Search products..."
-oninput="searchProducts()">
+            <input type="search" id="searchInput" aria-label="Search products" placeholder="Search products..."
+                oninput="searchProducts()">
 
-</div>
-<div id="welcome-user"></div>
-<div class="icons">
+        </div>
+        <div id="welcome-user"></div>
+        <div class="icons">
 
-<span>❤️</span>
+            <span>❤️</span>
 
-<button type="button" class="cart-button" onclick="openCart()" aria-label="Open cart">
-🛍️ <span id="cart-count">0</span>
-</button>
+            <button type="button" class="cart-button" onclick="openCart()" aria-label="Open cart">
+                🛍️ <span id="cart-count">0</span>
+            </button>
 
-<button type="button" onclick="clearCart()">
-Reset
-</button>
+            <button type="button" onclick="clearCart()">
+                Reset
+            </button>
 
-<span>👤</span>
-
-</div>
+            <span>👤</span>
 
-</nav>
-
-<section class="hero">
-
-<h1>Shop Smarter With Zentro</h1>
-
-<p>
-Premium Shopping Experience For Everyone
-</p>
-</section>
-
-<section class="stats reveal">
-
-<div>
-
-<h2 class="counter" data-target="10000" data-label="10K+">0</h2>
-
-<p>Happy Customers</p>
-
-</div>
-
-<div>
-
-<h2 class="counter" data-target="500" data-label="500+">0</h2>
-
-<p>Products</p>
-
-</div>
-
-<div>
-
-<h2 class="counter" data-target="24" data-label="24/7">0</h2>
-
-<p>Support</p>
-
-</div>
-</section>
-
-<h2 class="section-title reveal">
-🔥 Featured Products
-</h2>
-
-<div class="products reveal">
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9" alt="iPhone 16">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">iPhone 16</button>
-</h3>
-<div class="price">₹79,999</div>
-<button type="button" onclick="addToCart('iPhone 16',79999)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1546868871-7041f2a55e12" alt="Smart Watch">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Smart Watch</button>
-</h3>
-<div class="price">₹4,999</div>
-<button type="button" onclick="addToCart('Smart Watch',4999)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e" alt="Headphones">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Headphones</button>
-</h3>
-<div class="price">₹2,999</div>
-<button type="button" onclick="addToCart('Headphones',2999)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a" alt="Sneakers">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Sneakers</button>
-</h3>
-<div class="price">₹5,499</div>
-<button type="button" onclick="addToCart('Sneakers',5499)">Add To Cart</button>
-</div>
-</div>
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1624096104992-9b4fa3a279dd" alt="Apple Watch">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Apple Watch</button>
-</h3>
-<div class="price">₹34,999</div>
-<button type="button" onclick="addToCart('Apple Watch',34999)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff" alt="Nike Shoes">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Nike Shoes</button>
-</h3>
-<div class="price">₹6,999</div>
-<button type="button" onclick="addToCart('Nike Shoes',6999)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1770278881151-7cd11eb115b0" alt="Laptop">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Laptop</button>
-</h3>
-<div class="price">₹59,999</div>
-<button type="button" onclick="addToCart('Laptop',59999)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f" alt="Camera">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Camera</button>
-</h3>
-<div class="price">₹45,999</div>
-<button type="button" onclick="addToCart('Camera',45999)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7" alt="Gaming Mouse">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Gaming Mouse</button>
-</h3>
-<div class="price">₹1,999</div>
-<button type="button" onclick="addToCart('Gaming Mouse',1999)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1618384887929-16ec33fab9ef" alt="Mechanical Keyboard">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Mechanical Keyboard</button>
-</h3>
-<div class="price">₹3,499</div>
-<button type="button" onclick="addToCart('Mechanical Keyboard',3499)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1717865499857-ec35ce6e65fa" alt="MacBook Air">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">MacBook Air</button>
-</h3>
-<div class="price">₹99,999</div>
-<button type="button" onclick="addToCart('MacBook Air',99999)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1608043152269-423dbba4e7e1" alt="Bluetooth Speaker">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Bluetooth Speaker</button>
-</h3>
-<div class="price">₹2,499</div>
-<button type="button" onclick="addToCart('Bluetooth Speaker',2499)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1572635196237-14b3f281503f" alt="Sunglasses">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Sunglasses</button>
-</h3>
-<div class="price">₹1,499</div>
-<button type="button" onclick="addToCart('Sunglasses',1499)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab" alt="T-Shirt">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">T-Shirt</button>
-</h3>
-<div class="price">₹799</div>
-<button type="button" onclick="addToCart('T-Shirt',799)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1597892657493-6847b9640bac" alt="Running Shoes">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Running Shoes</button>
-</h3>
-<div class="price">₹5,499</div>
-<button type="button" onclick="addToCart('Running Shoes',5499)">Add To Cart</button>
-</div>
-</div>
-
-<div class="card product-card">
-<img src="https://images.unsplash.com/photo-1670177257750-9b47927f68eb" alt="Luxury Watch">
-<div class="card-content">
-<h3>
-<button type="button" onclick="showProduct(this.closest('.product-card'))">Luxury Watch</button>
-</h3>
-<div class="price">₹12,999</div>
-<button type="button" onclick="addToCart('Luxury Watch',12999)">Add To Cart</button>
-</div>
-</div>
-<p id="no-results" role="status"></p>
-</div>
-<script src="storage.js"></script>
-<script>
-
-let cart = safeParseStorage("cart").filter(item => item && typeof item === "object");
-
-let cartCount = 0;
-let totalPrice = 0;
-document.getElementById("cart-count")
-.innerText = cartCount;
-function saveCart(){
-
-safeSetStorage(
-"cart",
-JSON.stringify(cart)
-);
-
-}
-const FREE_SHIPPING_THRESHOLD = 5000;
-
-function getShippingProgress(total){
-
-const amount = Math.max(0, Number(total) || 0);
-const unlocked = amount >= FREE_SHIPPING_THRESHOLD;
-const remaining = unlocked ? 0 : FREE_SHIPPING_THRESHOLD - amount;
-const percent = unlocked ? 100 : Math.min(99, Math.max(0,
-Math.round(amount / FREE_SHIPPING_THRESHOLD * 100)));
-
-return {
-percent,
-remaining,
-unlocked,
-message: unlocked
-? "🎉 You unlocked Free Delivery!"
-: "Add ₹" + remaining.toLocaleString("en-IN") + " more for Free Delivery 🚚"
-};
-
-}
-
-function updateShippingProgress(total){
-
-const progress = getShippingProgress(total);
-
-const status = document.getElementById("shipping-status");
-if(status){
-status.innerText = progress.message;
-}
-
-const bar = document.getElementById("shipping-progress-bar");
-if(!bar){
-return;
-}
-bar.style.width = progress.percent + "%";
-bar.setAttribute("aria-valuenow", String(progress.percent));
-
-if(progress.unlocked){
-bar.classList.add("unlocked");
-}else{
-bar.classList.remove("unlocked");
-}
-
-}
-
-function loadCart(){
-
-const cartItems = document.getElementById("cart-items");
-cartItems.innerHTML = "";
-
-cartCount = 0;
-totalPrice = 0;
-
-// Build each item from DOM nodes: names come from localStorage and must
-// never be parsed as HTML or spliced into an inline handler.
-const fragment = document.createDocumentFragment();
-
-cart.forEach(item => {
-
-cartCount += item.quantity;
-
-totalPrice +=
-item.price * item.quantity;
-
-const row = document.createElement("div");
-
-const name = document.createElement("p");
-name.textContent = "✅ " + item.name;
-
-const minus = document.createElement("button");
-minus.type = "button";
-minus.textContent = "-";
-minus.setAttribute("aria-label", "Decrease quantity of " + item.name);
-minus.addEventListener("click", () => decreaseQuantity(item.name));
-
-const qty = document.createElement("span");
-qty.textContent = String(item.quantity);
-
-const plus = document.createElement("button");
-plus.type = "button";
-plus.textContent = "+";
-plus.setAttribute("aria-label", "Increase quantity of " + item.name);
-plus.addEventListener("click", () => increaseQuantity(item.name));
-
-const price = document.createElement("p");
-price.textContent = "₹" + item.price;
-
-row.appendChild(name);
-row.appendChild(minus);
-row.appendChild(qty);
-row.appendChild(plus);
-row.appendChild(price);
-
-fragment.appendChild(row);
-
-});
-
-cartItems.appendChild(fragment);
-
-document.getElementById(
-"cart-count"
-).innerText = cartCount;
-
-document.getElementById(
-"cart-total"
-).innerText =
-"Total: ₹" +
-totalPrice.toLocaleString();
-
-updateShippingProgress(totalPrice);
-
-}
-
-
-function addToCart(productName, price, qty = 1){
-    const unitPrice = Number(price);
-    if(!productName || !Number.isFinite(unitPrice) || unitPrice < 0){
-        return;
-    }
-    qty = Math.max(1, Math.floor(Number(qty) || 1));
-    let existingProduct =
-cart.find(
-item => item && item.name === productName
-);
-if(existingProduct){
-
-existingProduct.quantity += qty;
-
-saveCart();
-
-loadCart();
-
-showToast(
-productName +
-
-" Added To Cart 🛒"
-);
-
-return;
-}
-cart.push({
-
-name: productName,
-price: unitPrice,
-quantity: qty
-
-});
-
-console.log("PUSHED TO CART");
-console.log(cart);
-
-saveCart();
-
-console.log("SAVED");
-loadCart();
-showToast(
-productName +
-
-" Added To Cart 🛒"
-);
-
-}
-let toastTimeout;
-
-function showToast(message){
-
-let toast =
-document.getElementById(
-"toast"
-);
-
-toast.innerText =
-message;
-
-toast.classList.add(
-"show"
-);
-
-clearTimeout(toastTimeout);
-
-toastTimeout = setTimeout(function(){
-
-toast.classList.remove(
-"show"
-);
-
-},2000);
-
-}
-function proceedToCheckout(){
-
-    let hasItems =
-    cart.some(
-    item => item.quantity > 0
-    );
-
-    if(!hasItems){
-
-        showToast(
-        "Your cart is empty! Add an item first."
-        );
-
-        return;
-    }
-
-    window.location.href =
-    "checkout.html";
-
-}
-function clearCart(){
-
-    cartCount = 0;
-    totalPrice = 0;
-
-    cart = [];
-
-safeRemoveStorage("cart");
-
-safeSetStorage(
-"cartCount",
-0
-);
-
-    document.getElementById("cart-count")
-    .innerText = 0;
-
-    document.getElementById("cart-items")
-    .innerHTML = "<p>No items yet</p>";
-
-    document.getElementById("cart-total")
-    .innerText = "Total: ₹0";
-
-    updateShippingProgress(0);
-
-    showToast(
-"Cart Reset 🛍️"
-);
-}
-function increaseQuantity(productName){
-
-let product =
-cart.find(
-item => item.name === productName
-);
-
-product.quantity++;
-
-saveCart();
-loadCart();
-
-}
-function decreaseQuantity(productName){
-
-let product =
-cart.find(
-item => item.name === productName
-);
-
-product.quantity--;
-
-if(product.quantity <= 0){
-
-cart =
-cart.filter(
-item => item.name !== productName
-);
-
-}
-
-saveCart();
-loadCart();
-
-}
-function searchProducts(){
-    const query = document.getElementById("searchInput").value.trim();
-    const input = query.toLowerCase();
-    const products = document.querySelectorAll(".product-card");
-    let matches = 0;
-
-    products.forEach(function(product){
-        const name = product.querySelector("h3").innerText.toLowerCase();
-        const visible = name.includes(input);
-        product.style.display = visible ? "block" : "none";
-        if(visible) matches++;
-    });
-
-    document.getElementById("no-results").textContent = matches === 0
-        ? `No products found matching "${query}".`
-        : "";
-}
-let selectedProductName = "";
-let selectedProductPrice = 0;
-let popupQuantity = 1;
-const POPUP_QUANTITY_MAX = 99;
-function updatePopupQuantity(){
-document.getElementById("popup-qty-value").innerText = popupQuantity;
-const minus = document.getElementById("popup-qty-minus");
-const plus = document.getElementById("popup-qty-plus");
-if(minus){
-minus.disabled = popupQuantity <= 1;
-}
-if(plus){
-plus.disabled = popupQuantity >= POPUP_QUANTITY_MAX;
-}
-}
-function changePopupQuantity(delta){
-popupQuantity = Math.min(POPUP_QUANTITY_MAX, Math.max(1, popupQuantity + delta));
-updatePopupQuantity();
-}
-function showProduct(card){
-
-let title =
-card.querySelector("h3").innerText;
-
-let price =
-card.querySelector(".price").innerText;
-selectedProductName = title;
-
-selectedProductPrice =
-Number(
-price.replace("₹","")
-.replace(/,/g,"")
-);
-
-let image =
-card.querySelector("img").src;
-
-let imageAlt =
-card.querySelector("img").alt || title;
-
-document.getElementById(
-"popup-title"
-).innerText = title;
-
-document.getElementById(
-"popup-price"
-).innerText = price;
-
-let popupImage =
-document.getElementById(
-"popup-image"
-);
-
-popupImage.src = image;
-popupImage.alt = imageAlt;
-
-popupQuantity = 1;
-updatePopupQuantity();
-
-document.getElementById("popup-cart-btn").onclick =
-function(){
-
-    addToCart(
-        selectedProductName,
-        selectedProductPrice,
-        popupQuantity
-    );
-
-    closePopup();
-};
-
-document.getElementById(
-"product-popup"
-).style.display = "flex";
-
-}
-
-function closePopup(){
-
-document.getElementById(
-"product-popup"
-).style.display = "none";
-
-document.getElementById(
-"popup-image"
-).alt = "";
-
-}
-function animateCounters(){
-
-const counters =
-document.querySelectorAll(".counter");
-
-const duration = 2000;
-
-counters.forEach(counter => {
-
-const target =
-+counter.getAttribute("data-target");
-
-const label =
-counter.getAttribute("data-label") || String(target);
-
-let startTime = null;
-
-const step = (timestamp) => {
-
-if(startTime === null){
-
-startTime = timestamp;
-
-}
-
-const progress =
-Math.min((timestamp - startTime) / duration, 1);
-
-if(progress < 1){
-
-const eased = 1 - Math.pow(1 - progress, 3);
-
-counter.innerText =
-Math.floor(eased * target);
-
-requestAnimationFrame(step);
-
-}else{
-
-counter.innerText = label;
-
-}
-
-};
-
-requestAnimationFrame(step);
-
-});
-
-}
-document.addEventListener("DOMContentLoaded", function(){
-
-loadCart();
-
-const statsSection =
-document.querySelector(".stats");
-
-const observer =
-new IntersectionObserver(function(entries){
-
-if(entries[0].isIntersecting){
-
-animateCounters();
-
-observer.disconnect();
-
-}
-
-});
-
-observer.observe(statsSection);
-
-});
-</script>
-<script src="script.js"></script>
-<div id="cart-sidebar">
-
-<h2>🛒 Your Cart</h2>
-
-<div id="shipping-progress">
-<p id="shipping-status">Add ₹5,000 more for Free Delivery 🚚</p>
-<div id="shipping-track">
+        </div>
+
+    </nav>
+
+    <section class="hero">
+
+        <h1>Shop Smarter With Zentro</h1>
+
+        <p>
+            Premium Shopping Experience For Everyone
+        </p>
+    </section>
+
+    <section class="stats reveal">
+
+        <div>
+
+            <h2 class="counter" data-target="10000" data-label="10K+">0</h2>
+
+            <p>Happy Customers</p>
+
+        </div>
+
+        <div>
+
+            <h2 class="counter" data-target="500" data-label="500+">0</h2>
+
+            <p>Products</p>
+
+        </div>
+
+        <div>
+
+            <h2 class="counter" data-target="24" data-label="24/7">0</h2>
+
+            <p>Support</p>
+
+        </div>
+    </section>
+
+    <h2 class="section-title reveal">
+        🔥 Featured Products
+    </h2>
+
+    <div class="products reveal">
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9" alt="iPhone 16">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">iPhone 16</button>
+                </h3>
+                <div class="price">₹79,999</div>
+                <button type="button" onclick="addToCart('iPhone 16',79999)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1546868871-7041f2a55e12" alt="Smart Watch">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Smart Watch</button>
+                </h3>
+                <div class="price">₹4,999</div>
+                <button type="button" onclick="addToCart('Smart Watch',4999)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e" alt="Headphones">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Headphones</button>
+                </h3>
+                <div class="price">₹2,999</div>
+                <button type="button" onclick="addToCart('Headphones',2999)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a" alt="Sneakers">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Sneakers</button>
+                </h3>
+                <div class="price">₹5,499</div>
+                <button type="button" onclick="addToCart('Sneakers',5499)">Add To Cart</button>
+            </div>
+        </div>
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1624096104992-9b4fa3a279dd" alt="Apple Watch">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Apple Watch</button>
+                </h3>
+                <div class="price">₹34,999</div>
+                <button type="button" onclick="addToCart('Apple Watch',34999)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff" alt="Nike Shoes">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Nike Shoes</button>
+                </h3>
+                <div class="price">₹6,999</div>
+                <button type="button" onclick="addToCart('Nike Shoes',6999)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1770278881151-7cd11eb115b0" alt="Laptop">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Laptop</button>
+                </h3>
+                <div class="price">₹59,999</div>
+                <button type="button" onclick="addToCart('Laptop',59999)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f" alt="Camera">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Camera</button>
+                </h3>
+                <div class="price">₹45,999</div>
+                <button type="button" onclick="addToCart('Camera',45999)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7" alt="Gaming Mouse">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Gaming Mouse</button>
+                </h3>
+                <div class="price">₹1,999</div>
+                <button type="button" onclick="addToCart('Gaming Mouse',1999)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1618384887929-16ec33fab9ef" alt="Mechanical Keyboard">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Mechanical
+                        Keyboard</button>
+                </h3>
+                <div class="price">₹3,499</div>
+                <button type="button" onclick="addToCart('Mechanical Keyboard',3499)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1717865499857-ec35ce6e65fa" alt="MacBook Air">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">MacBook Air</button>
+                </h3>
+                <div class="price">₹99,999</div>
+                <button type="button" onclick="addToCart('MacBook Air',99999)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1608043152269-423dbba4e7e1" alt="Bluetooth Speaker">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Bluetooth
+                        Speaker</button>
+                </h3>
+                <div class="price">₹2,499</div>
+                <button type="button" onclick="addToCart('Bluetooth Speaker',2499)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1572635196237-14b3f281503f" alt="Sunglasses">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Sunglasses</button>
+                </h3>
+                <div class="price">₹1,499</div>
+                <button type="button" onclick="addToCart('Sunglasses',1499)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab" alt="T-Shirt">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">T-Shirt</button>
+                </h3>
+                <div class="price">₹799</div>
+                <button type="button" onclick="addToCart('T-Shirt',799)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1597892657493-6847b9640bac" alt="Running Shoes">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Running Shoes</button>
+                </h3>
+                <div class="price">₹5,499</div>
+                <button type="button" onclick="addToCart('Running Shoes',5499)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div class="card product-card">
+            <img src="https://images.unsplash.com/photo-1670177257750-9b47927f68eb" alt="Luxury Watch">
+            <div class="card-content">
+                <h3>
+                    <button type="button" onclick="showProduct(this.closest('.product-card'))">Luxury Watch</button>
+                </h3>
+                <div class="price">₹12,999</div>
+                <button type="button" onclick="addToCart('Luxury Watch',12999)">Add To Cart</button>
+            </div>
+        </div>
+        <p id="no-results" role="status"></p>
+    </div>
+    <script src="storage.js"></script>
+    <script>
+
+        let cart = safeParseStorage("cart").filter(item => item && typeof item === "object");
+
+        let cartCount = 0;
+        let totalPrice = 0;
+        document.getElementById("cart-count")
+            .innerText = cartCount;
+        function saveCart() {
+
+            safeSetStorage(
+                "cart",
+                JSON.stringify(cart)
+            );
+
+        }
+        const FREE_SHIPPING_THRESHOLD = 5000;
+
+        function getShippingProgress(total) {
+
+            const amount = Math.max(0, Number(total) || 0);
+            const unlocked = amount >= FREE_SHIPPING_THRESHOLD;
+            const remaining = unlocked ? 0 : FREE_SHIPPING_THRESHOLD - amount;
+            const percent = unlocked ? 100 : Math.min(99, Math.max(0,
+                Math.round(amount / FREE_SHIPPING_THRESHOLD * 100)));
+
+            return {
+                percent,
+                remaining,
+                unlocked,
+                message: unlocked
+                    ? "🎉 You unlocked Free Delivery!"
+                    : "Add ₹" + remaining.toLocaleString("en-IN") + " more for Free Delivery 🚚"
+            };
+
+        }
+
+        function updateShippingProgress(total) {
+
+            const progress = getShippingProgress(total);
+
+            const status = document.getElementById("shipping-status");
+            if (status) {
+                status.innerText = progress.message;
+            }
+
+            const bar = document.getElementById("shipping-progress-bar");
+            if (!bar) {
+                return;
+            }
+            bar.style.width = progress.percent + "%";
+            bar.setAttribute("aria-valuenow", String(progress.percent));
+
+            if (progress.unlocked) {
+                bar.classList.add("unlocked");
+            } else {
+                bar.classList.remove("unlocked");
+            }
+
+        }
+
+        function renderEmptyCart(container) {
+
+            const box = document.createElement("section");
+            box.className = "cart-empty";
+
+            const icon = document.createElement("span");
+            icon.className = "cart-empty-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = "🛍️";
+
+            const title = document.createElement("h3");
+            title.textContent = "Your cart is empty";
+
+            const text = document.createElement("p");
+            text.textContent = "Looks like you haven't added anything yet.";
+
+            const browse = document.createElement("button");
+            browse.type = "button";
+            browse.className = "cart-empty-btn";
+            browse.textContent = "Browse Products";
+            browse.addEventListener("click", () => closeCart());
+
+            box.appendChild(icon);
+            box.appendChild(title);
+            box.appendChild(text);
+            box.appendChild(browse);
+            container.appendChild(box);
+
+        }
+
+        function loadCart() {
+
+            const cartItems = document.getElementById("cart-items");
+            cartItems.innerHTML = "";
+
+            cartCount = 0;
+            totalPrice = 0;
+
+            // Build each item from DOM nodes: names come from localStorage and must
+            // never be parsed as HTML or spliced into an inline handler.
+            const fragment = document.createDocumentFragment();
+
+            cart.forEach(item => {
+
+                cartCount += item.quantity;
+
+                totalPrice +=
+                    item.price * item.quantity;
+
+                const row = document.createElement("div");
+
+                const name = document.createElement("p");
+                name.textContent = "✅ " + item.name;
+
+                const minus = document.createElement("button");
+                minus.type = "button";
+                minus.textContent = "-";
+                minus.setAttribute("aria-label", "Decrease quantity of " + item.name);
+                minus.addEventListener("click", () => decreaseQuantity(item.name));
+
+                const qty = document.createElement("span");
+                qty.textContent = String(item.quantity);
+
+                const plus = document.createElement("button");
+                plus.type = "button";
+                plus.textContent = "+";
+                plus.setAttribute("aria-label", "Increase quantity of " + item.name);
+                plus.addEventListener("click", () => increaseQuantity(item.name));
+
+                const price = document.createElement("p");
+                price.textContent = "₹" + item.price;
+
+                row.appendChild(name);
+                row.appendChild(minus);
+                row.appendChild(qty);
+                row.appendChild(plus);
+                row.appendChild(price);
+
+                fragment.appendChild(row);
+
+            });
+
+            if (cart.length === 0) {
+                renderEmptyCart(cartItems);
+            } else {
+                cartItems.appendChild(fragment);
+            }
+
+            document.getElementById(
+                "cart-count"
+            ).innerText = cartCount;
+
+            document.getElementById(
+                "cart-total"
+            ).innerText =
+                "Total: ₹" +
+                totalPrice.toLocaleString();
+
+            updateShippingProgress(totalPrice);
+
+        }
+
+
+        function addToCart(productName, price, qty = 1) {
+            const unitPrice = Number(price);
+            if (!productName || !Number.isFinite(unitPrice) || unitPrice < 0) {
+                return;
+            }
+            qty = Math.max(1, Math.floor(Number(qty) || 1));
+            let existingProduct =
+                cart.find(
+                    item => item && item.name === productName
+                );
+            if (existingProduct) {
+
+                existingProduct.quantity += qty;
+
+                saveCart();
+
+                loadCart();
+
+                showToast(
+                    productName +
+
+                    " Added To Cart 🛒"
+                );
+
+                return;
+            }
+            cart.push({
+
+                name: productName,
+                price: unitPrice,
+                quantity: qty
+
+            });
+
+            console.log("PUSHED TO CART");
+            console.log(cart);
+
+            saveCart();
+
+            console.log("SAVED");
+            loadCart();
+            showToast(
+                productName +
+
+                " Added To Cart 🛒"
+            );
+
+        }
+        let toastTimeout;
+
+        function showToast(message) {
+
+            let toast =
+                document.getElementById(
+                    "toast"
+                );
+
+            toast.innerText =
+                message;
+
+            toast.classList.add(
+                "show"
+            );
+
+            clearTimeout(toastTimeout);
+
+            toastTimeout = setTimeout(function () {
+
+                toast.classList.remove(
+                    "show"
+                );
+
+            }, 2000);
+
+        }
+        function proceedToCheckout() {
+
+            let hasItems =
+                cart.some(
+                    item => item.quantity > 0
+                );
+
+            if (!hasItems) {
+
+                showToast(
+                    "Your cart is empty! Add an item first."
+                );
+
+                return;
+            }
+
+            window.location.href =
+                "checkout.html";
+
+        }
+        function clearCart() {
+
+            cartCount = 0;
+            totalPrice = 0;
+
+            cart = [];
+
+            safeRemoveStorage("cart");
+
+            safeSetStorage(
+                "cartCount",
+                0
+            );
+
+            document.getElementById("cart-count")
+                .innerText = 0;
+
+            const cartItems = document.getElementById("cart-items");
+            cartItems.innerHTML = "";
+            renderEmptyCart(cartItems);
+
+            document.getElementById("cart-total")
+                .innerText = "Total: ₹0";
+
+            updateShippingProgress(0);
+
+            showToast(
+                "Cart Reset 🛍️"
+            );
+        }
+        function increaseQuantity(productName) {
+
+            let product =
+                cart.find(
+                    item => item.name === productName
+                );
+
+            product.quantity++;
+
+            saveCart();
+            loadCart();
+
+        }
+        function decreaseQuantity(productName) {
+
+            let product =
+                cart.find(
+                    item => item.name === productName
+                );
+
+            product.quantity--;
+
+            if (product.quantity <= 0) {
+
+                cart =
+                    cart.filter(
+                        item => item.name !== productName
+                    );
+
+            }
+
+            saveCart();
+            loadCart();
+
+        }
+        function searchProducts() {
+            const query = document.getElementById("searchInput").value.trim();
+            const input = query.toLowerCase();
+            const products = document.querySelectorAll(".product-card");
+            let matches = 0;
+
+            products.forEach(function (product) {
+                const name = product.querySelector("h3").innerText.toLowerCase();
+                const visible = name.includes(input);
+                product.style.display = visible ? "block" : "none";
+                if (visible) matches++;
+            });
+
+            document.getElementById("no-results").textContent = matches === 0
+                ? `No products found matching "${query}".`
+                : "";
+        }
+        let selectedProductName = "";
+        let selectedProductPrice = 0;
+        let popupQuantity = 1;
+        const POPUP_QUANTITY_MAX = 99;
+        function updatePopupQuantity() {
+            document.getElementById("popup-qty-value").innerText = popupQuantity;
+            const minus = document.getElementById("popup-qty-minus");
+            const plus = document.getElementById("popup-qty-plus");
+            if (minus) {
+                minus.disabled = popupQuantity <= 1;
+            }
+            if (plus) {
+                plus.disabled = popupQuantity >= POPUP_QUANTITY_MAX;
+            }
+        }
+        function changePopupQuantity(delta) {
+            popupQuantity = Math.min(POPUP_QUANTITY_MAX, Math.max(1, popupQuantity + delta));
+            updatePopupQuantity();
+        }
+        function showProduct(card) {
+
+            let title =
+                card.querySelector("h3").innerText;
+
+            let price =
+                card.querySelector(".price").innerText;
+            selectedProductName = title;
+
+            selectedProductPrice =
+                Number(
+                    price.replace("₹", "")
+                        .replace(/,/g, "")
+                );
+
+            let image =
+                card.querySelector("img").src;
+
+            let imageAlt =
+                card.querySelector("img").alt || title;
+
+            document.getElementById(
+                "popup-title"
+            ).innerText = title;
+
+            document.getElementById(
+                "popup-price"
+            ).innerText = price;
+
+            let popupImage =
+                document.getElementById(
+                    "popup-image"
+                );
+
+            popupImage.src = image;
+            popupImage.alt = imageAlt;
+
+            popupQuantity = 1;
+            updatePopupQuantity();
+
+            document.getElementById("popup-cart-btn").onclick =
+                function () {
+
+                    addToCart(
+                        selectedProductName,
+                        selectedProductPrice,
+                        popupQuantity
+                    );
+
+                    closePopup();
+                };
+
+            document.getElementById(
+                "product-popup"
+            ).style.display = "flex";
+
+        }
+
+        function closePopup() {
+
+            document.getElementById(
+                "product-popup"
+            ).style.display = "none";
+
+            document.getElementById(
+                "popup-image"
+            ).alt = "";
+
+        }
+        function animateCounters() {
+
+            const counters =
+                document.querySelectorAll(".counter");
+
+            const duration = 2000;
+
+            counters.forEach(counter => {
+
+                const target =
+                    +counter.getAttribute("data-target");
+
+                const label =
+                    counter.getAttribute("data-label") || String(target);
+
+                let startTime = null;
+
+                const step = (timestamp) => {
+
+                    if (startTime === null) {
+
+                        startTime = timestamp;
+
+                    }
+
+                    const progress =
+                        Math.min((timestamp - startTime) / duration, 1);
+
+                    if (progress < 1) {
+
+                        const eased = 1 - Math.pow(1 - progress, 3);
+
+                        counter.innerText =
+                            Math.floor(eased * target);
+
+                        requestAnimationFrame(step);
+
+                    } else {
+
+                        counter.innerText = label;
+
+                    }
+
+                };
+
+                requestAnimationFrame(step);
+
+            });
+
+        }
+        document.addEventListener("DOMContentLoaded", function () {
+
+            loadCart();
+
+            const statsSection =
+                document.querySelector(".stats");
+
+            const observer =
+                new IntersectionObserver(function (entries) {
+
+                    if (entries[0].isIntersecting) {
+
+                        animateCounters();
+
+                        observer.disconnect();
+
+                    }
+
+                });
+
+            observer.observe(statsSection);
+
+        });
+    </script>
+    <script src="script.js"></script>
+    <div id="cart-sidebar">
+
+        <h2>🛒 Your Cart</h2>
+
+        <div id="shipping-progress">
+            <p id="shipping-status">Add ₹5,000 more for Free Delivery 🚚</p>
+            <div id="shipping-track">
 <div id="shipping-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="shipping-status"></div>
-</div>
-</div>
+            </div>
+        </div>
 
-<div id="cart-items">
+        <div id="cart-items">
+        </div>
+        <div id="cart-total">
+            Total: ₹0
+        </div>
+        <button type="button" onclick="proceedToCheckout()">
+            Proceed To Checkout 💳
+        </button>
+        <button type="button" onclick="closeCart()">
+            Close
+        </button>
 
-<p>No items yet</p>
+    </div>
+    <div id="product-popup">
 
-</div>
-<div id="cart-total">
-Total: ₹0
-</div>
-<button type="button" onclick="proceedToCheckout()">
-Proceed To Checkout 💳
-</button>
-<button type="button" onclick="closeCart()">
-Close
-</button>
+        <div id="popup-content">
 
-</div>
-<div id="product-popup">
+            <button type="button" id="close-popup" onclick="closePopup()" aria-label="Close">✖</button>
 
-<div id="popup-content">
+            <h2 id="popup-title"></h2>
 
-<button type="button" id="close-popup"
-onclick="closePopup()" aria-label="Close">✖</button>
+            <img id="popup-image" alt="">
 
-<h2 id="popup-title"></h2>
+            <h3 id="popup-price"></h3>
+            <div class="popup-quantity">
+                <button type="button" id="popup-qty-minus" onclick="changePopupQuantity(-1)"
+                    aria-label="Decrease quantity">−</button>
+                <span id="popup-qty-value">1</span>
+                <button type="button" id="popup-qty-plus" onclick="changePopupQuantity(1)"
+                    aria-label="Increase quantity">+</button>
+            </div>
+            <button type="button" id="popup-cart-btn">
+                Add To Cart 🛒
+            </button>
+        </div>
 
-<img id="popup-image" alt="">
+    </div>
+    <div id="toast">
+        ✅ Added To Cart
+    </div>
+    <footer class="reveal">
 
-<h3 id="popup-price"></h3>
-<div class="popup-quantity">
-<button type="button" id="popup-qty-minus" onclick="changePopupQuantity(-1)" aria-label="Decrease quantity">−</button>
-<span id="popup-qty-value">1</span>
-<button type="button" id="popup-qty-plus" onclick="changePopupQuantity(1)" aria-label="Increase quantity">+</button>
-</div>
-<button type="button" id="popup-cart-btn">
-Add To Cart 🛒
-</button>
-</div>
+        <h2>Zentro</h2>
 
-</div>
-<div id="toast">
-✅ Added To Cart
-</div>
-<footer class="reveal">
+        <p>
+            Built by Ayaan Kapoor 🚀
+        </p>
 
-<h2>Zentro</h2>
+        <p>
+            India's Next Shopping Experience
+        </p>
 
-<p>
-Built by Ayaan Kapoor 🚀
-</p>
-
-<p>
-India's Next Shopping Experience
-</p>
-
-</footer>
+    </footer>
 </body>
+
 </html>

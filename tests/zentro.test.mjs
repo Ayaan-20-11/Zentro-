@@ -104,7 +104,10 @@ test("home.html: cart add, repeat add, quantity controls, persistence, and reset
   assert.equal(reloaded.localStorage.getItem("cart"), null);
   assert.equal(reloaded.document.getElementById("cart-count").innerText, 0);
   assert.equal(reloaded.document.getElementById("cart-total").innerText, "Total: ₹0");
-  assert.equal(reloaded.document.getElementById("cart-items").innerHTML, "<p>No items yet</p>");
+assert.equal(
+  reloaded.document.getElementById("cart-items")._children.some((c) => c.classList.contains("cart-empty")),
+  true
+);
 });
 
 test("home.html: a tampered cart name is text and an apostrophe still decrements", () => {
@@ -470,6 +473,35 @@ test("home.html: addToCart and clearCart keep the cart UI working when storage t
   assert.doesNotThrow(() => context.clearCart());
   assert.equal(document.getElementById("cart-count").innerText, 0);
   assert.equal(document.getElementById("cart-total").innerText, "Total: ₹0");
+});
+
+test("home.html: the cart shows a styled empty state on load, after add, clear and removing the last item", () => {
+  const app = loadHtmlApp("home.html");
+  const { document, context } = app;
+  const emptyCount = () => document.getElementById("cart-items")._children.filter((c) => c.classList.contains("cart-empty")).length;
+  assert.equal(emptyCount(), 1);
+
+  context.addToCart("Smart Watch", 4999);
+  assert.equal(emptyCount(), 0);
+
+  context.clearCart();
+  assert.equal(emptyCount(), 1);
+
+  context.addToCart("Smart Watch", 4999);
+  assert.equal(emptyCount(), 0);
+  context.decreaseQuantity("Smart Watch");
+  assert.equal(emptyCount(), 1);
+
+  const empty = document.getElementById("cart-items")._children[0];
+  assert.equal(empty.tagName, "SECTION");
+  const button = empty._children.find((c) => c.classList.contains("cart-empty-btn"));
+  assert.equal(button.tagName, "BUTTON");
+  assert.equal(button.type, "button");
+  assert.equal(button.textContent, "Browse Products");
+
+  document.getElementById("cart-sidebar").classList.add("active");
+  button.dispatchEvent({ type: "click" });
+  assert.equal(document.getElementById("cart-sidebar").classList.contains("active"), false);
 });
 
 test("index.html and checkout.html: login and checkout still move on when storage throws", () => {
