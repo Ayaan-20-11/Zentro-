@@ -153,9 +153,9 @@ function parseProductCards(html) {
   return cards;
 }
 
-export function loadHtmlApp(htmlFile, initialStorage = {}) {
+export function loadHtmlApp(htmlFile, initialStorage = {}, customLocalStorage = null) {
   const html = fs.readFileSync(path.join(ROOT, htmlFile), "utf8");
-  const localStorage = createStorage();
+  const localStorage = customLocalStorage || createStorage();
   for (const [k, v] of Object.entries(initialStorage)) {
     localStorage.setItem(k, v);
   }
