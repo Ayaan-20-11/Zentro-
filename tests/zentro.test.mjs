@@ -969,3 +969,28 @@ test("home.html: focus management tolerates absent and non-focusable elements (#
   assert.doesNotThrow(() => { context.showProduct(productCards[0]); context.closePopup(); });
   assert.doesNotThrow(() => { context.openCart(); context.closeCart(); });
 });
+
+
+test("home.html: loadCart skips malformed entries so count and total never render NaN (#132)", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "Broken" },
+      { name: "BadPrice", price: "abc", quantity: 2 },
+      { name: "Smart Watch", price: 4999, quantity: 1 },
+    ]),
+  });
+  const { document } = app;
+
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹4,999");
+
+  const onlyBad = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "Broken" },
+      { name: "BadPrice", price: "abc", quantity: 2 },
+      { name: "NegativeQty", price: 10, quantity: -3 },
+    ]),
+  });
+  assert.equal(onlyBad.document.getElementById("cart-count").innerText, 0);
+  assert.equal(onlyBad.document.getElementById("cart-total").innerText, "Total: ₹0");
+});

@@ -814,10 +814,28 @@ const fragment = document.createDocumentFragment();
 
 cart.forEach(item => {
 
-cartCount += item.quantity;
+// Malformed entries (missing item, non-string/blank name, non-numeric or
+// negative price, non-integer or <1 quantity) must never poison the count
+// and total with NaN.
+const itemPrice = Number(item && item.price);
+const itemQuantity = Number(item && item.quantity);
+if(
+!item ||
+typeof item !== "object" ||
+typeof item.name !== "string" ||
+item.name.trim() === "" ||
+!Number.isFinite(itemPrice) ||
+itemPrice < 0 ||
+!Number.isInteger(itemQuantity) ||
+itemQuantity < 1
+){
+return;
+}
+
+cartCount += itemQuantity;
 
 totalPrice +=
-item.price * item.quantity;
+itemPrice * itemQuantity;
 
 const row = document.createElement("div");
 
