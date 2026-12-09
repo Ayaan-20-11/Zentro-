@@ -427,3 +427,53 @@ test("createServer accepts a custom product list", async (t) => {
   assert.equal(body.count, 1);
   assert.equal(body.products[0].id, "x");
 });
+
+test("GET /api/stats summarizes the default 16-product catalog (#130)", async () => {
+  const res = await fetch(`${base}/api/stats`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.totalProducts, 16);
+  assert.equal(body.totalCategories, 4);
+  assert.equal(body.minPrice, 799);
+  assert.equal(body.maxPrice, 99999);
+  assert.equal(
+    body.averagePrice,
+    Math.round(products.reduce((sum, p) => sum + p.price, 0) / products.length)
+  );
+});
+
+test("GET /api/stats handles custom and empty catalogs (#130)", async (t) => {
+  const custom = createServer({
+    products: [
+      { id: "a", name: "A", price: 100, category: "x" },
+      { id: "b", name: "B", price: 300, category: "x" },
+      { id: "c", name: "C", price: 200, category: "y" },
+    ],
+  });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  const customBody = await (await fetch(`${customBase}/api/stats`)).json();
+  assert.deepEqual(customBody, {
+    totalProducts: 3,
+    totalCategories: 2,
+    minPrice: 100,
+    maxPrice: 300,
+    averagePrice: 200,
+  });
+
+  const empty = createServer({ products: [] });
+  await new Promise((resolve) => empty.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => empty.close(resolve)));
+  const emptyBase = `http://127.0.0.1:${empty.address().port}`;
+
+  const emptyBody = await (await fetch(`${emptyBase}/api/stats`)).json();
+  assert.deepEqual(emptyBody, {
+    totalProducts: 0,
+    totalCategories: 0,
+    minPrice: null,
+    maxPrice: null,
+    averagePrice: null,
+  });
+});

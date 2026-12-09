@@ -104,6 +104,30 @@ function handleApi(req, res, rawPath, searchParams, products) {
     });
   }
 
+  if (segments.length === 1 && segments[0] === "stats") {
+    const categoryNames = new Set();
+    const prices = [];
+    for (const product of products) {
+      const category =
+        typeof product?.category === "string" ? product.category.trim().toLowerCase() : "";
+      if (category) categoryNames.add(category);
+      const price =
+        product && typeof product.price === "number" && Number.isFinite(product.price)
+          ? product.price
+          : null;
+      if (price !== null) prices.push(price);
+    }
+
+    const empty = prices.length === 0;
+    return sendJson(res, 200, {
+      totalProducts: products.length,
+      totalCategories: categoryNames.size,
+      minPrice: empty ? null : Math.min(...prices),
+      maxPrice: empty ? null : Math.max(...prices),
+      averagePrice: empty ? null : Math.round(prices.reduce((sum, p) => sum + p, 0) / prices.length),
+    });
+  }
+
   if (segments[0] === "categories" && segments.length === 1) {
     const categoryCounts = new Map();
     for (const product of products) {

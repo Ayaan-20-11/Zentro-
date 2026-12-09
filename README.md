@@ -175,12 +175,14 @@ With `npm start` running:
 | `GET /api/products` | `200` with `{ "count": <n>, "products": [...] }`. Optional `?q=<term>` (case-insensitive name match) and `?category=<name>` (`electronics`, `watches`, `footwear`, `fashion`) filters, which can be combined. Optional `?page=<n>` and `?limit=<n>` (whole numbers >= 1) paginate the filtered list and add `total`, `page`, `limit` and `totalPages` to the response; invalid values return `400` |
 | `GET /api/products/:id` | `200` with one product (for example `/api/products/macbook-air`), or `404` with `{ "error": "Product not found" }` |
 | `GET /api/categories` | `200` with `{ "count": <n>, "categories": [{ "name": "<category>", "count": <n> }] }` sorted alphabetically from the active catalog (empty catalog returns `{ "count": 0, "categories": [] }`) |
+| `GET /api/stats` | `200` with live catalog statistics `{ "totalProducts": <n>, "totalCategories": <n>, "minPrice": <n\|null>, "maxPrice": <n\|null>, "averagePrice": <n\|null> }` (prices are `null` for an empty catalog) |
 
 ```bash
 curl http://localhost:5501/api/health
 curl "http://localhost:5501/api/products?q=watch"
 curl http://localhost:5501/api/products/macbook-air
 curl http://localhost:5501/api/categories
+curl http://localhost:5501/api/stats
 ```
 
 Unknown API routes return `404`, and non-`GET` requests return `405`. The server only serves the storefront pages and assets (not `package.json`, `tests/`, `.git/` and so on) and rejects path-traversal attempts such as `/../package.json` with `403`.
