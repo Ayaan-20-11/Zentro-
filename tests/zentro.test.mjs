@@ -970,6 +970,12 @@ test("home.html: focus management tolerates absent and non-focusable elements (#
   assert.doesNotThrow(() => { context.openCart(); context.closeCart(); });
 });
 
+test("index.html: decortive particles. mouse glow, and bot head are aria-hidden", () => {
+  const  html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /<div class="particles" aria-hidden="true">/);
+  assert.match(html, /<div class="mouse-glow" aria-hidden="true">/);
+  assert.match(html, /<div class="bot-head" id="botHead" aria-hidden="true">/);
+});
 
 test("home.html: loadCart skips malformed entries so count and total never render NaN (#132)", () => {
   const app = loadHtmlApp("home.html", {

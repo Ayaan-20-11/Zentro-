@@ -104,6 +104,30 @@ function handleApi(req, res, rawPath, searchParams, products) {
     });
   }
 
+  if (segments.length === 1 && segments[0] === "stats") {
+    const categoryNames = new Set();
+    const prices = [];
+    for (const product of products) {
+      const category =
+        typeof product?.category === "string" ? product.category.trim().toLowerCase() : "";
+      if (category) categoryNames.add(category);
+      const price =
+        product && typeof product.price === "number" && Number.isFinite(product.price)
+          ? product.price
+          : null;
+      if (price !== null) prices.push(price);
+    }
+
+    const empty = prices.length === 0;
+    return sendJson(res, 200, {
+      totalProducts: products.length,
+      totalCategories: categoryNames.size,
+      minPrice: empty ? null : Math.min(...prices),
+      maxPrice: empty ? null : Math.max(...prices),
+      averagePrice: empty ? null : Math.round(prices.reduce((sum, p) => sum + p, 0) / prices.length),
+    });
+  }
+
   if (segments[0] === "categories" && segments.length === 1) {
     const categoryCounts = new Map();
     for (const product of products) {
@@ -243,6 +267,29 @@ function resolvePublicPath(pathname) {
   return isPublic ? { relative } : { status: 404 };
 }
 
+// Browser navigation 404s get the branded glassmorphic page (still HTTP 404);
+// non-HTML clients keep the plain-text body, and if 404.html is missing the
+// plain-text fallback is used.
+async function serve404Page(req, res, root) {
+  try {
+    const filePath = path.join(root, "404.html");
+    const stat = await fs.promises.stat(filePath);
+    if (!stat.isFile()) throw Object.assign(new Error("404.html is not a file"), { code: "ENOENT" });
+    res.writeHead(404, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Length": stat.size,
+      "X-Content-Type-Options": "nosniff",
+    });
+    if (req.method === "HEAD") return res.end();
+    const stream = fs.createReadStream(filePath);
+    stream.on("error", () => res.destroy());
+    stream.pipe(res);
+  } catch (err) {
+    if (err && err.code === "ENOENT") return sendText(res, 404, "Not Found");
+    throw err;
+  }
+}
+
 async function handleStatic(req, res, rawPath, root) {
   if (req.method !== "GET" && req.method !== "HEAD") {
     return sendText(res, 405, "Method Not Allowed", { Allow: "GET, HEAD" });
@@ -250,6 +297,9 @@ async function handleStatic(req, res, rawPath, root) {
 
   const resolved = resolvePublicPath(rawPath);
   if (resolved.status) {
+    if (resolved.status === 404 && (req.headers.accept || "").includes("text/html")) {
+      return await serve404Page(req, res, root);
+    }
     return sendText(res, resolved.status, resolved.status === 403 ? "Forbidden" : resolved.status === 400 ? "Bad Request" : "Not Found");
   }
 
@@ -279,6 +329,9 @@ async function handleStatic(req, res, rawPath, root) {
     stream.pipe(res);
   } catch (err) {
     if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
+      if ((req.headers.accept || "").includes("text/html")) {
+        return await serve404Page(req, res, root);
+      }
       return sendText(res, 404, "Not Found");
     }
     throw err;
@@ -290,13 +343,26 @@ async function handleStatic(req, res, rawPath, root) {
 export function createServer(options = {}) {
   const root = path.resolve(options.root || DEFAULT_ROOT);
   const products = options.products || defaultProducts;
+  const logger = typeof options.logger === "function" ? options.logger : null;
 
   return http.createServer(async (req, res) => {
+    // Use the raw path, not url.pathname: the URL parser silently resolves
+    // "/../" and "%2e%2e", which would hide traversal attempts from us.
+    const rawUrl = req.url || "/";
+    const rawPath = rawUrl.split(/[?#]/)[0];
+    const startedAt = Date.now();
+    // Optional per-request logging: silent unless createServer({ logger }).
+    if (logger) {
+      res.on("finish", () => {
+        logger({
+          method: req.method,
+          path: rawPath,
+          status: res.statusCode,
+          durationMs: Date.now() - startedAt,
+        });
+      });
+    }
     try {
-      // Use the raw path, not url.pathname: the URL parser silently resolves
-      // "/../" and "%2e%2e", which would hide traversal attempts from us.
-      const rawUrl = req.url || "/";
-      const rawPath = rawUrl.split(/[?#]/)[0];
       const searchParams = new URL(rawUrl, "http://localhost").searchParams;
       if (rawPath === "/api" || rawPath.startsWith("/api/")) {
         return handleApi(req, res, rawPath, searchParams, products);
@@ -320,7 +386,10 @@ function parsePort(value) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const port = parsePort(process.env.PORT ?? DEFAULT_PORT);
-  const server = createServer();
+  const server = createServer({
+    logger: ({ method, path: reqPath, status, durationMs }) =>
+      console.log(`${method} ${reqPath} ${status} (${durationMs}ms)`),
+  });
   server.listen(port, () => {
     console.log(`Zentro server running at http://localhost:${server.address().port}`);
   });
