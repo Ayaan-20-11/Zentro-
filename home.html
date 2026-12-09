@@ -1177,9 +1177,51 @@ requestAnimationFrame(step);
 });
 
 }
+
+async function checkApiHealth(){
+
+const statusEl =
+document.getElementById("api-status");
+
+if(!statusEl){
+return;
+}
+
+if(
+typeof fetch !== "function" ||
+!window.location ||
+!/^https?:/.test(window.location.protocol || "")
+){
+return;
+}
+
+try{
+
+const res = await fetch("/api/health");
+
+if(!res.ok){
+return;
+}
+
+const data = await res.json();
+
+if(data && data.status === "ok"){
+statusEl.textContent = "🟢 API Connected";
+statusEl.classList.add("connected");
+}
+
+}catch{
+
+// Keep "Static Prototype Mode" when no backend is running.
+
+}
+
+}
+
 document.addEventListener("DOMContentLoaded", function(){
 
 loadCart();
+checkApiHealth();
 
 const statsSection =
 document.querySelector(".stats");
@@ -1266,6 +1308,8 @@ Built by Ayaan Kapoor 🚀
 <p>
 India's Next Shopping Experience
 </p>
+
+<p id="api-status" class="api-status">Static Prototype Mode</p>
 
 </footer>
 </body>
