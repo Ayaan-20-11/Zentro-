@@ -178,6 +178,41 @@ function handleApi(req, res, rawPath, searchParams, products) {
     return sendJson(res, 200, product);
   }
 
+  if (segments[0] === "products" && segments.length === 3 && segments[2] === "related") {
+    const id = decodeSegment(segments[1]);
+    if (id === null) {
+      return sendJson(res, 400, { error: "Invalid product ID encoding" });
+    }
+    const product = products.find((p) => p && p.id === id);
+    if (!product) {
+      return sendJson(res, 404, { error: "Product not found" });
+    }
+
+    const limitParam = searchParams.get("limit");
+    const limit = limitParam === null ? 4 : parsePositiveInt(limitParam);
+    if (limit === null) {
+      return sendJson(res, 400, { error: "limit must be a positive integer" });
+    }
+
+    const category =
+      typeof product.category === "string" ? product.category.trim().toLowerCase() : "";
+
+    const related = products
+      .filter((p) => {
+        if (!p || p.id === product.id) return false;
+        const cat = typeof p.category === "string" ? p.category.trim().toLowerCase() : "";
+        return cat !== "" && cat === category;
+      })
+      .slice(0, limit);
+
+    return sendJson(res, 200, {
+      productId: product.id,
+      category,
+      count: related.length,
+      products: related,
+    });
+  }
+
   return sendJson(res, 404, { error: "Not Found" });
 }
 

@@ -427,3 +427,38 @@ test("createServer accepts a custom product list", async (t) => {
   assert.equal(body.count, 1);
   assert.equal(body.products[0].id, "x");
 });
+
+test("GET /api/products/:id/related returns same-category products (#146)", async () => {
+  const res = await fetch(`${base}/api/products/smart-watch/related`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.productId, "smart-watch");
+  assert.equal(body.category, "watches");
+  assert.equal(body.count, 2);
+  assert.deepEqual(
+    body.products.map((p) => p.id),
+    ["apple-watch", "luxury-watch"]
+  );
+});
+
+test("GET /api/products/:id/related respects the optional ?limit= (#146)", async () => {
+  const res = await fetch(`${base}/api/products/iphone-16/related?limit=2`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.count, 2);
+  assert.equal(body.products.length, 2);
+  assert.ok(body.products.every((p) => p.id !== "iphone-16"));
+});
+
+test("GET /api/products/:id/related rejects unknown ids, bad limits and bad encodings (#146)", async () => {
+  assert.equal((await fetch(`${base}/api/products/does-not-exist/related`)).status, 404);
+  assert.equal((await fetch(`${base}/api/products/smart-watch/related?limit=0`)).status, 400);
+  assert.equal((await fetch(`${base}/api/products/smart-watch/related?limit=abc`)).status, 400);
+
+  // fetch() normalises malformed percent-encoding, so this goes out raw.
+  const malformed = await rawRequest("/api/products/%E0%A4%A/related");
+  assert.equal(malformed.status, 400);
+
+  const head = await rawRequest("/api/products/smart-watch/related", { method: "HEAD" });
+  assert.equal(head.status, 200);
+});
