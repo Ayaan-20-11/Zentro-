@@ -245,6 +245,7 @@ placeholder="Address">
 
 <input
 type="tel"
+id="phone"
 inputmode="numeric"
 maxlength="10"
 autocomplete="tel-national"
@@ -259,6 +260,33 @@ Place Order
 </div>
 <script src="storage.js"></script>
 <script>
+
+(function(){
+const savedName =
+localStorage.getItem("userName");
+
+const savedPhone =
+localStorage.getItem("userPhone");
+
+const nameInput =
+document.getElementById("name");
+
+const phoneInput =
+document.getElementById("phone");
+
+if(typeof savedName === "string" && savedName.trim() !== ""){
+
+nameInput.value = savedName;
+
+}
+
+if(typeof savedPhone === "string" && savedPhone.trim() !== ""){
+
+phoneInput.value = savedPhone;
+
+}
+
+})();
 
 function placeOrder(){
 
