@@ -970,6 +970,31 @@ test("home.html: focus management tolerates absent and non-focusable elements (#
   assert.doesNotThrow(() => { context.openCart(); context.closeCart(); });
 });
 
+test("home.html: searchProducts highlights the matched part and clears cleanly (#133)", () => {
+  const app = loadHtmlApp("home.html");
+  const { document, context, productCards } = app;
+
+  document.getElementById("searchInput").value = "watch";
+  context.searchProducts();
+
+  const smartWatch = productCards.find((c) => c.querySelector("h3").innerText === "Smart Watch");
+  const h3 = smartWatch.querySelector("h3");
+  const mark = h3._children.find((n) => n.tagName === "MARK");
+  assert.ok(mark, "a <mark> element wraps the matched part");
+  assert.ok(mark.classList.contains("search-highlight"));
+  assert.equal(mark.textContent, "Watch");
+  // The full concatenated title is preserved for any consumer (e.g., showProduct).
+  assert.equal(h3.textContent, "Smart Watch");
+
+  context.showProduct(smartWatch);
+  assert.equal(document.getElementById("popup-title").innerText, "Smart Watch");
+
+  document.getElementById("searchInput").value = "";
+  context.searchProducts();
+  assert.ok(h3._children.every((n) => n.tagName !== "MARK"), "no marks left after clearing");
+  assert.equal(h3.textContent, "Smart Watch");
+});
+
 test("index.html: decortive particles. mouse glow, and bot head are aria-hidden", () => {
   const  html = fs.readFileSync("index.html", "utf8");
   assert.match(html, /<div class="particles" aria-hidden="true">/);
