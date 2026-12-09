@@ -132,10 +132,23 @@ test("non-GET requests to /api/categories return 405", async () => {
   });
 
   assert.equal(res.status, 405);
-  assert.equal(res.headers.get("allow"), "GET");
+  assert.equal(res.headers.get("allow"), "GET, HEAD");
   assert.deepEqual(await res.json(), {
     error: "Method Not Allowed",
   });
+});
+
+test("HEAD /api/health and /api/products mirror GET with no body", async () => {
+  const health = await rawRequest("/api/health", { method: "HEAD" });
+  assert.equal(health.status, 200);
+  assert.equal(health.body, "");
+  assert.ok(Number(health.headers["content-length"]) > 0);
+  assert.match(health.headers["content-type"], /^application\/json/);
+
+  const list = await rawRequest("/api/products", { method: "HEAD" });
+  assert.equal(list.status, 200);
+  assert.equal(list.body, "");
+  assert.ok(Number(list.headers["content-length"]) > 0);
 });
 
 test("GET /api/products returns the whole catalog with a count", async () => {
@@ -257,7 +270,7 @@ test("unknown API routes return 404 and non-GET methods return 405", async () =>
 
   const post = await fetch(`${base}/api/products`, { method: "POST" });
   assert.equal(post.status, 405);
-  assert.equal(post.headers.get("allow"), "GET");
+  assert.equal(post.headers.get("allow"), "GET, HEAD");
   assert.deepEqual(await post.json(), { error: "Method Not Allowed" });
 });
 

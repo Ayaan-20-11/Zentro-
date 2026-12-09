@@ -86,8 +86,10 @@ function parsePositiveInt(value) {
 // --- API -------------------------------------------------------------------
 
 function handleApi(req, res, rawPath, searchParams, products) {
-  if (req.method !== "GET") {
-    return sendJson(res, 405, { error: "Method Not Allowed" }, { Allow: "GET" });
+  // HEAD mirrors GET per RFC 9110 (same headers, no body) so uptime monitors
+  // and curl -I can probe /api/health without a full GET.
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return sendJson(res, 405, { error: "Method Not Allowed" }, { Allow: "GET, HEAD" });
   }
 
   // "/api/products/" and "/api/products" are the same route.
