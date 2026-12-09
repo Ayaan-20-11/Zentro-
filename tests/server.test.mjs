@@ -427,3 +427,35 @@ test("createServer accepts a custom product list", async (t) => {
   assert.equal(body.count, 1);
   assert.equal(body.products[0].id, "x");
 });
+
+test("GET /api/products tolerates null and malformed catalog entries (#145)", async (t) => {
+  const custom = createServer({
+    products: [
+      null,
+      { id: "casio", name: "Casio", category: " Watches " },
+      { id: "bare", name: null, category: "watches" },
+      { id: "blank", name: "", category: "watches" },
+      { id: "numeric", name: 42, category: "watches" },
+      { id: "nocat", name: "Hoodie" },
+      {},
+    ],
+  });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  const q = await (await fetch(`${customBase}/api/products?q=casio`)).json();
+  assert.equal(q.count, 1);
+  assert.equal(q.products[0].id, "casio");
+
+  // Whitespace-padded " Watches " is trimmed and matches ?category=watches,
+  // consistent with GET /api/categories.
+  const byCategory = await (await fetch(`${customBase}/api/products?category=watches`)).json();
+  assert.equal(byCategory.count, 4);
+  assert.ok(byCategory.products.some((p) => p.id === "casio"));
+
+  // Unfiltered listing skips the null entry and never throws.
+  const all = await (await fetch(`${customBase}/api/products`)).json();
+  assert.equal(all.count, 6);
+  assert.ok(all.products.every((p) => p !== null));
+});

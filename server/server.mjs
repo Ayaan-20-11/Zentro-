@@ -129,11 +129,15 @@ function handleApi(req, res, rawPath, searchParams, products) {
     const q = (searchParams.get("q") || "").trim().toLowerCase();
     const category = (searchParams.get("category") || "").trim().toLowerCase();
 
-    const result = products.filter(
-      (p) =>
-        (!q || p.name.toLowerCase().includes(q)) &&
-        (!category || p.category.toLowerCase() === category)
-    );
+    const result = products.filter((p) => {
+      // Injected catalogs may carry null entries or products with missing
+      // or non-string name / category fields; skip null entries and treat
+      // non-string fields as empty instead of throwing a 500.
+      if (p === null || typeof p !== "object") return false;
+      const name = typeof p.name === "string" ? p.name.toLowerCase() : "";
+      const cat = typeof p.category === "string" ? p.category.trim().toLowerCase() : "";
+      return (!q || name.includes(q)) && (!category || cat === category);
+    });
 
     const pageParam = searchParams.get("page");
     const limitParam = searchParams.get("limit");
