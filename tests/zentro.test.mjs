@@ -994,3 +994,41 @@ test("home.html: loadCart skips malformed entries so count and total never rende
   assert.equal(onlyBad.document.getElementById("cart-count").innerText, 0);
   assert.equal(onlyBad.document.getElementById("cart-total").innerText, "Total: ₹0");
 });
+
+test("success.html: renders a friendly fallback without 'null' when customerName is missing", () => {
+  const app = loadHtmlApp("success.html");
+  const message = app.document.getElementById("customer-message").innerText;
+
+  assert.ok(!message.includes("null"));
+  assert.equal(message, "Thank you for shopping with us! ❤️");
+});
+
+test("success.html: skips malformed lastOrder entries and renders only valid items", () => {
+  const app = loadHtmlApp("success.html", {
+    lastOrder: JSON.stringify([
+      null,
+      { name: "Smart Watch", quantity: 2 },
+      { name: "   ", quantity: 1 },
+      { price: 4999, quantity: 1 },
+      { name: "Headphones", quantity: "abc" },
+      { name: "Gift Card", quantity: true },
+    ]),
+  });
+  const html = app.document.getElementById("order-items").innerHTML;
+
+  assert.match(html, /Smart Watch\s*\(2\)/);
+  assert.ok(!html.includes("Headphones"));
+  assert.ok(!html.includes("Gift Card"));
+  assert.ok(!html.includes("undefined"));
+});
+
+test("success.html: renders an empty-state message when lastOrder has no valid items", () => {
+  const app = loadHtmlApp("success.html", {
+    lastOrder: JSON.stringify([null, { name: "Broken" }]),
+  });
+
+  assert.equal(
+    app.document.getElementById("order-items").textContent,
+    "No recent order items found."
+  );
+});
