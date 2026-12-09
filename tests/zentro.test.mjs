@@ -1001,6 +1001,28 @@ test("home.html: loadCart skips malformed entries so count and total never rende
   assert.equal(onlyBad.document.getElementById("cart-total").innerText, "Total: ₹0");
 });
 
+test("success.html: formatEstimatedDelivery handles same-month dates and year rollover", () => {
+  const app = loadHtmlApp("success.html");
+  const { formatEstimatedDelivery } = app.context;
+
+  // 19 June + 5 days -> 24 June (same month and year)
+  assert.equal(formatEstimatedDelivery(new Date(2026, 5, 19), 5), "24 June 2026");
+  // 29 Dec + 5 days -> 3 January of the next year
+  assert.equal(formatEstimatedDelivery(new Date(2026, 11, 29), 5), "3 January 2027");
+  // Leap-year boundary: 27 Feb 2028 + 5 days -> 3 March 2028
+  assert.equal(formatEstimatedDelivery(new Date(2028, 1, 27), 5), "3 March 2028");
+  // Month-end rollover: 31 Jan + 5 days -> 5 February
+  assert.equal(formatEstimatedDelivery(new Date(2026, 0, 31), 5), "5 February 2026");
+});
+
+test("success.html: delivery banner shows a dynamic date instead of a hardcoded one", () => {
+  const app = loadHtmlApp("success.html");
+  const el = app.document.getElementById("estimated-delivery");
+
+  assert.equal(el.textContent, "📦 Estimated Delivery: " + app.context.formatEstimatedDelivery());
+  assert.match(el.textContent, /^📦 Estimated Delivery: \d{1,2} \w+ \d{4}$/);
+});
+
 test("success.html: renders a friendly fallback without 'null' when customerName is missing", () => {
   const app = loadHtmlApp("success.html");
   const message = app.document.getElementById("customer-message").innerText;
