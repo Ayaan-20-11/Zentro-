@@ -208,6 +208,29 @@ function resolvePublicPath(pathname) {
   return isPublic ? { relative } : { status: 404 };
 }
 
+// Browser navigation 404s get the branded glassmorphic page (still HTTP 404);
+// non-HTML clients keep the plain-text body, and if 404.html is missing the
+// plain-text fallback is used.
+async function serve404Page(req, res, root) {
+  try {
+    const filePath = path.join(root, "404.html");
+    const stat = await fs.promises.stat(filePath);
+    if (!stat.isFile()) throw Object.assign(new Error("404.html is not a file"), { code: "ENOENT" });
+    res.writeHead(404, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Length": stat.size,
+      "X-Content-Type-Options": "nosniff",
+    });
+    if (req.method === "HEAD") return res.end();
+    const stream = fs.createReadStream(filePath);
+    stream.on("error", () => res.destroy());
+    stream.pipe(res);
+  } catch (err) {
+    if (err && err.code === "ENOENT") return sendText(res, 404, "Not Found");
+    throw err;
+  }
+}
+
 async function handleStatic(req, res, rawPath, root) {
   if (req.method !== "GET" && req.method !== "HEAD") {
     return sendText(res, 405, "Method Not Allowed", { Allow: "GET, HEAD" });
@@ -215,6 +238,9 @@ async function handleStatic(req, res, rawPath, root) {
 
   const resolved = resolvePublicPath(rawPath);
   if (resolved.status) {
+    if (resolved.status === 404 && (req.headers.accept || "").includes("text/html")) {
+      return await serve404Page(req, res, root);
+    }
     return sendText(res, resolved.status, resolved.status === 403 ? "Forbidden" : resolved.status === 400 ? "Bad Request" : "Not Found");
   }
 
@@ -244,6 +270,9 @@ async function handleStatic(req, res, rawPath, root) {
     stream.pipe(res);
   } catch (err) {
     if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
+      if ((req.headers.accept || "").includes("text/html")) {
+        return await serve404Page(req, res, root);
+      }
       return sendText(res, 404, "Not Found");
     }
     throw err;
