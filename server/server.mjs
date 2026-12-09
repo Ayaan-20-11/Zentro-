@@ -96,6 +96,19 @@ function handleApi(req, res, rawPath, searchParams, products) {
   // "/api/products/" and "/api/products" are the same route.
   const segments = rawPath.split("/").filter(Boolean).slice(1); // drop "api"
 
+  // GET /api and GET /api/ return a self-describing endpoint index.
+  if (segments.length === 0) {
+    return sendJson(res, 200, {
+      service: "zentro",
+      endpoints: [
+        "/api/health",
+        "/api/products",
+        "/api/products/:id",
+        "/api/categories",
+      ],
+    });
+  }
+
   if (segments.length === 1 && segments[0] === "health") {
     return sendJson(res, 200, {
       status: "ok",
@@ -277,16 +290,31 @@ export function createServer(options = {}) {
   });
 }
 
-function parsePort(value) {
-  const port = Number(value);
+// Accepts only decimal strings of whole numbers in the valid TCP range
+// (0-65535). Empty/whitespace strings, booleans, null, NaN, negatives,
+// floats and out-of-range numbers all fall back to DEFAULT_PORT.
+export function parsePort(value) {
+  if (typeof value !== "string" || value.trim() === "") return DEFAULT_PORT;
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return DEFAULT_PORT;
+  const port = Number(trimmed);
   return Number.isInteger(port) && port >= 0 && port <= 65535 ? port : DEFAULT_PORT;
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const port = parsePort(process.env.PORT ?? DEFAULT_PORT);
+  // Optional HOST env var (e.g. HOST=127.0.0.1) binds to a specific address.
+  const host = (process.env.HOST || "").trim();
   const server = createServer();
-  server.listen(port, () => {
-    console.log(`Zentro server running at http://localhost:${server.address().port}`);
-  });
+  const announce = () => {
+    const address = server.address();
+    const hostLabel = address.family === "IPv6" ? `[${address.address}]` : address.address;
+    console.log(`Zentro server running at http://${hostLabel}:${address.port}`);
+  };
+  if (host) {
+    server.listen(port, host, announce);
+  } else {
+    server.listen(port, announce);
+  }
 }
