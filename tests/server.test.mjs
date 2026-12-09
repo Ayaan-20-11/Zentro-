@@ -4,7 +4,7 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createServer } from "../server/server.mjs";
+import { createServer, parsePort } from "../server/server.mjs";
 import { products } from "../server/products.mjs";
 
 let server;
@@ -426,4 +426,70 @@ test("createServer accepts a custom product list", async (t) => {
   const body = await (await fetch(`${customBase}/api/products`)).json();
   assert.equal(body.count, 1);
   assert.equal(body.products[0].id, "x");
+});
+
+test("GET /api and GET /api/ return the endpoint discovery index (#147)", async () => {
+  for (const pathname of ["/api", "/api/"]) {
+    const res = await fetch(`${base}${pathname}`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type"), /^application\/json/);
+    const body = await res.json();
+    assert.equal(body.service, "zentro");
+    assert.deepEqual(body.endpoints, [
+      "/api/health",
+      "/api/products",
+      "/api/products/:id",
+      "/api/categories",
+    ]);
+  }
+
+  const head = await fetch(`${base}/api`, { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal((await head.text()).length, 0);
+});
+
+test("parsePort falls back to 5501 for invalid values and accepts valid ones (#147)", () => {
+  for (const bad of ["", "   ", null, undefined, -1, 70000, 65536, "abc", "1.5", true, NaN, Infinity]) {
+    assert.equal(parsePort(bad), 5501, `expected fallback for ${String(bad)}`);
+  }
+  assert.equal(parsePort("3000"), 3000);
+  assert.equal(parsePort(" 8080 "), 8080);
+  assert.equal(parsePort("0"), 0);
+  assert.equal(parsePort("65535"), 65535);
+});
+
+test("HOST environment variable binds the server to that address (#147)", async (t) => {
+  const { spawn } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const serverEntry = fileURLToPath(new URL("../server/server.mjs", import.meta.url));
+  const child = spawn(process.execPath, [serverEntry], {
+    env: { ...process.env, PORT: "0", HOST: "127.0.0.1" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  t.after(() => child.kill());
+
+  const match = await new Promise((resolve, reject) => {
+    let buf = "";
+    const timer = setTimeout(() => reject(new Error("server did not announce a port")), 8000);
+    child.stdout.on("data", (chunk) => {
+      buf += chunk;
+      const found = /running at http:\/\/([^:]+):(\d+)/.exec(buf);
+      if (found) {
+        clearTimeout(timer);
+        resolve(found);
+      }
+    });
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+
+  const host = match[1];
+  const announcedPort = Number(match[2]);
+  assert.equal(host, "127.0.0.1");
+  assert.ok(announcedPort > 0);
+
+  const res = await fetch(`http://${host}:${announcedPort}/api/health`);
+  assert.equal(res.status, 200);
 });
