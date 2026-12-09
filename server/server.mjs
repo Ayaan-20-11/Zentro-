@@ -284,13 +284,26 @@ async function handleStatic(req, res, rawPath, root) {
 export function createServer(options = {}) {
   const root = path.resolve(options.root || DEFAULT_ROOT);
   const products = options.products || defaultProducts;
+  const logger = typeof options.logger === "function" ? options.logger : null;
 
   return http.createServer(async (req, res) => {
+    // Use the raw path, not url.pathname: the URL parser silently resolves
+    // "/../" and "%2e%2e", which would hide traversal attempts from us.
+    const rawUrl = req.url || "/";
+    const rawPath = rawUrl.split(/[?#]/)[0];
+    const startedAt = Date.now();
+    // Optional per-request logging: silent unless createServer({ logger }).
+    if (logger) {
+      res.on("finish", () => {
+        logger({
+          method: req.method,
+          path: rawPath,
+          status: res.statusCode,
+          durationMs: Date.now() - startedAt,
+        });
+      });
+    }
     try {
-      // Use the raw path, not url.pathname: the URL parser silently resolves
-      // "/../" and "%2e%2e", which would hide traversal attempts from us.
-      const rawUrl = req.url || "/";
-      const rawPath = rawUrl.split(/[?#]/)[0];
       const searchParams = new URL(rawUrl, "http://localhost").searchParams;
       if (rawPath === "/api" || rawPath.startsWith("/api/")) {
         return handleApi(req, res, rawPath, searchParams, products);
@@ -314,7 +327,10 @@ function parsePort(value) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const port = parsePort(process.env.PORT ?? DEFAULT_PORT);
-  const server = createServer();
+  const server = createServer({
+    logger: ({ method, path: reqPath, status, durationMs }) =>
+      console.log(`${method} ${reqPath} ${status} (${durationMs}ms)`),
+  });
   server.listen(port, () => {
     console.log(`Zentro server running at http://localhost:${server.address().port}`);
   });
