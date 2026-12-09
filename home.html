@@ -1031,6 +1031,20 @@ saveCart();
 loadCart();
 
 }
+function setTitleTextWithHighlight(target, title, input){
+    target.textContent = "";
+    if(!input || title.toLowerCase().indexOf(input) === -1){
+        target.appendChild(document.createTextNode(title));
+        return;
+    }
+    const index = title.toLowerCase().indexOf(input);
+    target.appendChild(document.createTextNode(title.slice(0, index)));
+    const mark = document.createElement("mark");
+    mark.classList.add("search-highlight");
+    mark.textContent = title.slice(index, index + input.length);
+    target.appendChild(mark);
+    target.appendChild(document.createTextNode(title.slice(index + input.length)));
+}
 function searchProducts(){
     const query = document.getElementById("searchInput").value.trim();
     const input = query.toLowerCase();
@@ -1038,10 +1052,19 @@ function searchProducts(){
     let matches = 0;
 
     products.forEach(function(product){
-        const name = product.querySelector("h3").innerText.toLowerCase();
-        const visible = name.includes(input);
+        const titleEl = product.querySelector("h3");
+        const fullTitle = titleEl.innerText;
+        const visible = fullTitle.toLowerCase().includes(input);
         product.style.display = visible ? "block" : "none";
         if(visible) matches++;
+
+        // Rebuild the title button with a <mark> around the matched part.
+        // Safe DOM nodes only: product names may contain user-controlled text
+        // and must never be parsed as HTML. innerText always yields the full
+        // concatenated title (mark included), so rebuilding is idempotent and
+        // an empty query restores the plain text title.
+        const target = titleEl.querySelector("button") || titleEl;
+        setTitleTextWithHighlight(target, fullTitle, input);
     });
 
     document.getElementById("no-results").textContent = matches === 0
