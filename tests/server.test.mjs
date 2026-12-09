@@ -427,3 +427,35 @@ test("createServer accepts a custom product list", async (t) => {
   assert.equal(body.count, 1);
   assert.equal(body.products[0].id, "x");
 });
+
+test("createServer({ logger }) reports completed requests and stays silent otherwise (#131)", async (t) => {
+  const entries = [];
+  const custom = createServer({
+    logger: (entry) => entries.push(entry),
+  });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  await fetch(`${customBase}/api/health`);
+  await fetch(`${customBase}/api/nope`);
+
+  // "finish" fires as the response drains; wait a tick for both entries.
+  const deadline = Date.now() + 2000;
+  while (entries.length < 2 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+
+  assert.equal(entries.length, 2);
+  assert.deepEqual(
+    entries.map((e) => [e.method, e.path, e.status]),
+    [
+      ["GET", "/api/health", 200],
+      ["GET", "/api/nope", 404],
+    ]
+  );
+  for (const entry of entries) {
+    assert.equal(typeof entry.durationMs, "number");
+    assert.ok(entry.durationMs >= 0);
+  }
+});
