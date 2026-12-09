@@ -816,9 +816,21 @@ cart.forEach(item => {
 
 // Malformed entries (missing item, non-string/blank name, non-numeric or
 // negative price, non-integer or <1 quantity) must never poison the count
-// and total with NaN.
-const itemPrice = Number(item && item.price);
-const itemQuantity = Number(item && item.quantity);
+// and total with NaN. null, empty/whitespace strings and booleans are NOT
+// numbers, so they are rejected before coercion (false is not 0, true is
+// not 1).
+const rawPrice = item && item.price;
+const rawQuantity = item && item.quantity;
+const priceInvalid =
+rawPrice === null ||
+typeof rawPrice === "boolean" ||
+(typeof rawPrice === "string" && rawPrice.trim() === "");
+const quantityInvalid =
+rawQuantity === null ||
+typeof rawQuantity === "boolean" ||
+(typeof rawQuantity === "string" && rawQuantity.trim() === "");
+const itemPrice = priceInvalid ? NaN : Number(rawPrice);
+const itemQuantity = quantityInvalid ? NaN : Number(rawQuantity);
 if(
 !item ||
 typeof item !== "object" ||
@@ -849,7 +861,7 @@ minus.setAttribute("aria-label", "Decrease quantity of " + item.name);
 minus.addEventListener("click", () => decreaseQuantity(item.name));
 
 const qty = document.createElement("span");
-qty.textContent = String(item.quantity);
+qty.textContent = String(itemQuantity);
 
 const plus = document.createElement("button");
 plus.type = "button";
@@ -858,7 +870,7 @@ plus.setAttribute("aria-label", "Increase quantity of " + item.name);
 plus.addEventListener("click", () => increaseQuantity(item.name));
 
 const price = document.createElement("p");
-price.textContent = "₹" + item.price;
+price.textContent = "₹" + itemPrice;
 
 row.appendChild(name);
 row.appendChild(minus);
@@ -870,7 +882,13 @@ fragment.appendChild(row);
 
 });
 
+if(cartCount === 0){
+// Every entry was malformed: show the styled empty state instead of a
+// blank sidebar.
+renderEmptyCart(cartItems);
+}else{
 cartItems.appendChild(fragment);
+}
 
 }
 
