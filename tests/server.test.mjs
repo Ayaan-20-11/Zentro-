@@ -24,10 +24,10 @@ after(async () => {
 
 // fetch() (like browsers) normalises "/../" and "%2e%2e" before sending, so
 // traversal attempts must go out as raw HTTP requests to be a real test.
-function rawRequest(requestPath, { method = "GET", port: targetPort = port } = {}) {
+function rawRequest(requestPath, { method = "GET", port: targetPort = port, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request(
-      { host: "127.0.0.1", port: targetPort, path: requestPath, method },
+      { host: "127.0.0.1", port: targetPort, path: requestPath, method, headers },
       (res) => {
         const chunks = [];
         res.on("data", (c) => chunks.push(c));
@@ -458,4 +458,38 @@ test("createServer({ logger }) reports completed requests and stays silent other
     assert.equal(typeof entry.durationMs, "number");
     assert.ok(entry.durationMs >= 0);
   }
+});
+
+test("browser navigation 404s get the branded 404.html page (#134)", async () => {
+  const res = await rawRequest("/nope.html", {
+    headers: { accept: "text/html,application/xhtml+xml" },
+  });
+  assert.equal(res.status, 404);
+  assert.match(res.headers["content-type"], /^text\/html/);
+  assert.match(res.body, /404/);
+  assert.match(res.body, /Back to Storefront/);
+  assert.match(res.body, /href="home\.html"/);
+  assert.match(res.body, /href="index\.html"/);
+
+  // Missing asset inside a public directory gets the same treatment.
+  const missing = await rawRequest("/assets/does-not-exist.png", {
+    headers: { accept: "text/html" },
+  });
+  assert.equal(missing.status, 404);
+  assert.match(missing.headers["content-type"], /^text\/html/);
+});
+
+test("non-HTML clients and API routes keep plain-text/JSON 404s (#134)", async () => {
+  const plain = await rawRequest("/nope.html");
+  assert.equal(plain.status, 404);
+  assert.match(plain.headers["content-type"], /^text\/plain/);
+  assert.equal(plain.body, "Not Found");
+
+  const api = await rawRequest("/api/unknown");
+  assert.equal(api.status, 404);
+  assert.match(api.headers["content-type"], /^application\/json/);
+
+  const traversal = await rawRequest("/%2e%2e/package.json");
+  assert.equal(traversal.status, 403);
+  assert.equal(traversal.body, "Forbidden");
 });
