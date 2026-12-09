@@ -1021,7 +1021,7 @@ test("success.html: delivery banner shows a dynamic date instead of a hardcoded 
 
   assert.equal(el.textContent, "📦 Estimated Delivery: " + app.context.formatEstimatedDelivery());
   assert.match(el.textContent, /^📦 Estimated Delivery: \d{1,2} \w+ \d{4}$/);
-});  
+});
 
 test("success.html: renders a friendly fallback without 'null' when customerName is missing", () => {
   const app = loadHtmlApp("success.html");
