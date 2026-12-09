@@ -85,7 +85,7 @@ test("home.html: cart add, repeat add, quantity controls, persistence, and reset
 
   context.addToCart("iPhone 16", 79999);
   assert.equal(document.getElementById("cart-count").innerText, 2);
-  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹159,998");
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹1,59,998");
 
   context.increaseQuantity("iPhone 16");
   assert.equal(document.getElementById("cart-count").innerText, 3);
@@ -98,7 +98,7 @@ test("home.html: cart add, repeat add, quantity controls, persistence, and reset
 
   const reloaded = loadHtmlApp("home.html", { cart: JSON.stringify(saved) });
   assert.equal(reloaded.document.getElementById("cart-count").innerText, 2);
-  assert.equal(reloaded.document.getElementById("cart-total").innerText, "Total: ₹159,998");
+  assert.equal(reloaded.document.getElementById("cart-total").innerText, "Total: ₹1,59,998");
 
   reloaded.context.clearCart();
   assert.equal(reloaded.localStorage.getItem("cart"), null);
@@ -275,7 +275,7 @@ test("home.html: quick-view modal quantity selector resets, caps at 1, and adds 
 
   document.getElementById("popup-cart-btn").onclick();
   assert.equal(document.getElementById("cart-count").innerText, 3);
-  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹239,997");
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹2,39,997");
   assert.equal(document.getElementById("toast").classList.contains("show"), true);
   assert.equal(document.getElementById("product-popup").style.display, "none");
 
