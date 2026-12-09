@@ -179,15 +179,24 @@ document.getElementById("order-id")
 </script>
 <script>
 
-let customerName =
-localStorage.getItem("customerName");
+// customerName comes from localStorage: guard against SecurityError and
+// never render "null" or a blank name.
+let customerName = "";
+try{
+customerName =
+(localStorage.getItem("customerName") || "").trim();
+}catch{
+customerName = "";
+}
 
 document.getElementById(
 "customer-message"
 ).innerText =
+customerName ?
 "Thank you for shopping with us, " +
 customerName +
-" ❤️";
+" ❤️" :
+"Thank you for shopping with us! ❤️";
 
 </script>
 <script src="storage.js"></script>
@@ -204,16 +213,42 @@ orderItems.innerHTML = "";
 // Order names come from localStorage: render them as text, never as HTML.
 const fragment = document.createDocumentFragment();
 
+let renderedCount = 0;
+
 order.forEach(item => {
+
+// Skip null, non-object, blank-name and invalid-quantity entries so a
+// tampered or stale lastOrder can never crash the confirmation page.
+const rawQuantity = item && item.quantity;
+const quantityValue =
+(typeof rawQuantity === "number" ||
+(typeof rawQuantity === "string" && rawQuantity.trim() !== "")) ?
+Number(rawQuantity) :
+NaN;
+if(
+!item ||
+typeof item !== "object" ||
+typeof item.name !== "string" ||
+item.name.trim() === "" ||
+!Number.isInteger(quantityValue) ||
+quantityValue < 1
+){
+return;
+}
 
 const row = document.createElement("div");
 row.classList.add("order-item");
 row.textContent = "✅ " + item.name + " (" + item.quantity + ")";
 fragment.appendChild(row);
+renderedCount += 1;
 
 });
 
+if(renderedCount === 0){
+orderItems.textContent = "No recent order items found.";
+}else{
 orderItems.appendChild(fragment);
+}
 
 </script>
 <script>
