@@ -1273,6 +1273,50 @@ statusEl.classList.add("connected");
 
 }
 
+const FALLBACK_IMAGE =
+"data:image/svg+xml," +
+encodeURIComponent(
+'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#1e293b"/><rect x="140" y="110" width="120" height="80" rx="10" fill="none" stroke="#00c2ff" stroke-width="6"/><circle cx="170" cy="140" r="10" fill="#00c2ff"/><path d="M230 140 L240 175 L220 175 Z" fill="#00c2ff"/><text x="200" y="225" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#00c2ff">Image unavailable</text></svg>'
+);
+
+function applyImageFallback(img){
+
+if(!img){
+
+return;
+
+}
+
+img.onerror = function(){
+
+img.onerror = null;
+
+img.src = FALLBACK_IMAGE;
+
+};
+
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+
+document.querySelectorAll(".product-card").forEach(function(card){
+
+const img =
+
+card.querySelector("img");
+
+applyImageFallback(img);
+
+});
+
+const popupImage =
+
+document.getElementById("popup-image");
+
+applyImageFallback(popupImage);
+
+});
+
 document.addEventListener("DOMContentLoaded", function(){
 
 loadCart();
