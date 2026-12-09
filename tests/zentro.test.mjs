@@ -970,6 +970,31 @@ test("home.html: focus management tolerates absent and non-focusable elements (#
   assert.doesNotThrow(() => { context.openCart(); context.closeCart(); });
 });
 
+test("home.html: searchProducts highlights the matched part and clears cleanly (#133)", () => {
+  const app = loadHtmlApp("home.html");
+  const { document, context, productCards } = app;
+
+  document.getElementById("searchInput").value = "watch";
+  context.searchProducts();
+
+  const smartWatch = productCards.find((c) => c.querySelector("h3").innerText === "Smart Watch");
+  const h3 = smartWatch.querySelector("h3");
+  const mark = h3._children.find((n) => n.tagName === "MARK");
+  assert.ok(mark, "a <mark> element wraps the matched part");
+  assert.ok(mark.classList.contains("search-highlight"));
+  assert.equal(mark.textContent, "Watch");
+  // The full concatenated title is preserved for any consumer (e.g., showProduct).
+  assert.equal(h3.textContent, "Smart Watch");
+
+  context.showProduct(smartWatch);
+  assert.equal(document.getElementById("popup-title").innerText, "Smart Watch");
+
+  document.getElementById("searchInput").value = "";
+  context.searchProducts();
+  assert.ok(h3._children.every((n) => n.tagName !== "MARK"), "no marks left after clearing");
+  assert.equal(h3.textContent, "Smart Watch");
+});
+
 test("index.html: decortive particles. mouse glow, and bot head are aria-hidden", () => {
   const  html = fs.readFileSync("index.html", "utf8");
   assert.match(html, /<div class="particles" aria-hidden="true">/);
@@ -999,6 +1024,28 @@ test("home.html: loadCart skips malformed entries so count and total never rende
   });
   assert.equal(onlyBad.document.getElementById("cart-count").innerText, 0);
   assert.equal(onlyBad.document.getElementById("cart-total").innerText, "Total: ₹0");
+});
+
+test("success.html: formatEstimatedDelivery handles same-month dates and year rollover", () => {
+  const app = loadHtmlApp("success.html");
+  const { formatEstimatedDelivery } = app.context;
+
+  // 19 June + 5 days -> 24 June (same month and year)
+  assert.equal(formatEstimatedDelivery(new Date(2026, 5, 19), 5), "24 June 2026");
+  // 29 Dec + 5 days -> 3 January of the next year
+  assert.equal(formatEstimatedDelivery(new Date(2026, 11, 29), 5), "3 January 2027");
+  // Leap-year boundary: 27 Feb 2028 + 5 days -> 3 March 2028
+  assert.equal(formatEstimatedDelivery(new Date(2028, 1, 27), 5), "3 March 2028");
+  // Month-end rollover: 31 Jan + 5 days -> 5 February
+  assert.equal(formatEstimatedDelivery(new Date(2026, 0, 31), 5), "5 February 2026");
+});
+
+test("success.html: delivery banner shows a dynamic date instead of a hardcoded one", () => {
+  const app = loadHtmlApp("success.html");
+  const el = app.document.getElementById("estimated-delivery");
+
+  assert.equal(el.textContent, "📦 Estimated Delivery: " + app.context.formatEstimatedDelivery());
+  assert.match(el.textContent, /^📦 Estimated Delivery: \d{1,2} \w+ \d{4}$/);
 });
 
 test("success.html: renders a friendly fallback without 'null' when customerName is missing", () => {
@@ -1037,6 +1084,46 @@ test("success.html: renders an empty-state message when lastOrder has no valid i
     app.document.getElementById("order-items").textContent,
     "No recent order items found."
   );
+});
+
+test("home.html: all-malformed cart renders the styled empty state (#143)", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "Broken" },
+      { name: "BadPrice", price: "abc", quantity: 2 },
+    ]),
+  });
+  const { document } = app;
+
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹0");
+  assert.ok(
+    document.getElementById("cart-items")._children.some((node) => node.className === "cart-empty"),
+    "expected the styled empty cart state inside #cart-items"
+  );
+});
+
+test("home.html: loadCart rejects null, empty-string and boolean prices/quantities", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "NullPrice", price: null, quantity: 1 },
+      { name: "EmptyPrice", price: "", quantity: 1 },
+      { name: "BoolPrice", price: false, quantity: 1 },
+      { name: "BoolQty", price: 100, quantity: true },
+      { name: "Good", price: 100, quantity: 2 },
+    ]),
+  });
+  const { document } = app;
+
+  assert.equal(document.getElementById("cart-count").innerText, 2);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹200");
+
+  const items = document.getElementById("cart-items").innerHTML;
+  assert.ok(!items.includes("NullPrice"));
+  assert.ok(!items.includes("EmptyPrice"));
+  assert.ok(!items.includes("BoolPrice"));
+  assert.ok(!items.includes("BoolQty"));
+  assert.match(items, /Good/);
 });
 
 test("script.js initializes when localStorage.getItem throws SecurityError (#144)", () => {

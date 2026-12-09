@@ -189,6 +189,20 @@ export function loadHtmlApp(htmlFile, initialStorage = {}, customLocalStorage = 
     createElement(tag) {
       return createElement("", tag);
     },
+    createTextNode(text) {
+      return {
+        _text: String(text),
+        _children: [],
+        _parent: null,
+        _fragment: false,
+        get textContent() {
+          return this._text;
+        },
+        set textContent(v) {
+          this._text = String(v);
+        },
+      };
+    },
     createDocumentFragment() {
       const fragment = createElement("", "documentfragment");
       fragment._fragment = true;
