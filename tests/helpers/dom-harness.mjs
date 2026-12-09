@@ -25,6 +25,7 @@ function createStorage() {
 function createClassList() {
   const set = new Set();
   return {
+    _set: set,
     add: (...names) => names.forEach((n) => set.add(n)),
     remove: (...names) => names.forEach((n) => set.delete(n)),
     contains: (name) => set.has(name),
@@ -61,6 +62,13 @@ function createElement(id = "", tagName = "div") {
     _html: "",
     _parent: null,
     _fragment: false,
+    get className() {
+      return Array.from(this.classList._set).join(" ");
+    },
+    set className(value) {
+      this.classList._set.clear();
+      for (const name of String(value).split(/\s+/).filter(Boolean)) this.classList.add(name);
+    },
     get textContent() {
       return this._children.length ? this._children.map((c) => c.textContent).join("") : this._text;
     },

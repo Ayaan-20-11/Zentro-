@@ -104,7 +104,7 @@ test("home.html: cart add, repeat add, quantity controls, persistence, and reset
   assert.equal(reloaded.localStorage.getItem("cart"), null);
   assert.equal(reloaded.document.getElementById("cart-count").innerText, 0);
   assert.equal(reloaded.document.getElementById("cart-total").innerText, "Total: ₹0");
-  assert.equal(reloaded.document.getElementById("cart-items").innerHTML, "<p>No items yet</p>");
+  assert.ok(reloaded.document.getElementById("cart-items")._children.some((node) => node.className === "cart-empty"));
 });
 
 test("home.html: a tampered cart name is text and an apostrophe still decrements", () => {
@@ -511,6 +511,38 @@ test("home.html: addToCart and clearCart keep the cart UI working when storage t
   assert.equal(document.getElementById("cart-total").innerText, "Total: ₹0");
 });
 
+test("home.html: empty cart state renders on load, add, reset, removal, and Browse Products click", () => {
+  const app = loadHtmlApp("home.html");
+  const { document, context } = app;
+  const cartItems = document.getElementById("cart-items");
+  const emptyState = () => cartItems._children.find((node) => node.className === "cart-empty");
+
+  assert.equal(emptyState().tagName, "SECTION");
+  assert.equal(emptyState()._children[0].textContent, "🛍️");
+  assert.equal(emptyState()._children[0].getAttribute("aria-hidden"), "true");
+  assert.equal(emptyState()._children[1].textContent, "Your cart is empty");
+  assert.equal(emptyState()._children[2].textContent, "Looks like you haven't added anything yet.");
+  context.addToCart("Smart Watch", 4999);
+  assert.equal(emptyState(), undefined);
+  assert.equal(cartItems._children.length, 1);
+
+  context.clearCart();
+  assert.equal(emptyState().tagName, "SECTION");
+
+  context.addToCart("Smart Watch", 4999);
+  context.decreaseQuantity("Smart Watch");
+  const finalEmptyState = emptyState();
+  assert.equal(finalEmptyState.tagName, "SECTION");
+  const browseButton = finalEmptyState._children.find((node) => node.className === "cart-empty-btn");
+  assert.equal(browseButton.tagName, "BUTTON");
+  assert.equal(browseButton.type, "button");
+  assert.equal(browseButton.textContent, "Browse Products");
+
+  context.openCart();
+  browseButton.dispatchEvent({ type: "click" });
+  assert.equal(document.getElementById("cart-sidebar").classList.contains("active"), false);
+});
+
 test("index.html and checkout.html: login and checkout still move on when storage throws", () => {
   const index = loadHtmlApp("index.html");
   breakStorageWrites(index.localStorage);
@@ -813,6 +845,71 @@ test("script.js: openCart and closeCart still toggle #cart-sidebar when it exist
   assert.equal(sidebar.classList.contains("active"), false);
 });
 
+test("home.html: checkApiHealth marks #api-status connected when /api/health returns ok", async () => {
+  const app = loadHtmlApp("home.html");
+  const badge = app.document.getElementById("api-status");
+  badge.textContent = "Static Prototype Mode";
+
+  app.window.location.protocol = "http:";
+  app.context.fetch = async (url) => {
+    assert.equal(url, "/api/health");
+    return {
+      ok: true,
+      async json() {
+        return { status: "ok" };
+      },
+    };
+  };
+
+  await app.context.checkApiHealth();
+
+  assert.equal(badge.textContent, "🟢 API Connected");
+  assert.equal(badge.classList.contains("connected"), true);
+});
+
+test("home.html: checkApiHealth keeps Static Prototype Mode on network error, non-ok response, or file protocol", async () => {
+  const failing = loadHtmlApp("home.html");
+  const failingBadge = failing.document.getElementById("api-status");
+  failingBadge.textContent = "Static Prototype Mode";
+  failing.window.location.protocol = "https:";
+  failing.context.fetch = async () => {
+    throw new Error("Network error");
+  };
+
+  await failing.context.checkApiHealth();
+  assert.equal(failingBadge.textContent, "Static Prototype Mode");
+  assert.equal(failingBadge.classList.contains("connected"), false);
+
+  const notOk = loadHtmlApp("home.html");
+  const notOkBadge = notOk.document.getElementById("api-status");
+  notOkBadge.textContent = "Static Prototype Mode";
+  notOk.window.location.protocol = "http:";
+  notOk.context.fetch = async () => ({
+    ok: false,
+    async json() {
+      return { status: "ok" };
+    },
+  });
+
+  await notOk.context.checkApiHealth();
+  assert.equal(notOkBadge.textContent, "Static Prototype Mode");
+  assert.equal(notOkBadge.classList.contains("connected"), false);
+
+  const fileProto = loadHtmlApp("home.html");
+  const fileBadge = fileProto.document.getElementById("api-status");
+  fileBadge.textContent = "Static Prototype Mode";
+  fileProto.window.location.protocol = "file:";
+  let called = false;
+  fileProto.context.fetch = async () => {
+    called = true;
+    return { ok: true, async json() { return { status: "ok" }; } };
+  };
+
+  await fileProto.context.checkApiHealth();
+  assert.equal(called, false);
+  assert.equal(fileBadge.textContent, "Static Prototype Mode");
+  assert.equal(fileBadge.classList.contains("connected"), false);
+});
 
 // Model focus transitions without changing the shared DOM harness.
 function focusable(document, element) {
@@ -878,4 +975,28 @@ test("index.html: decortive particles. mouse glow, and bot head are aria-hidden"
   assert.match(html, /<div class="particles" aria-hidden="true">/);
   assert.match(html, /<div class="mouse-glow" aria-hidden="true">/);
   assert.match(html, /<div class="bot-head" id="botHead" aria-hidden="true">/);
+});
+
+test("home.html: loadCart skips malformed entries so count and total never render NaN (#132)", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "Broken" },
+      { name: "BadPrice", price: "abc", quantity: 2 },
+      { name: "Smart Watch", price: 4999, quantity: 1 },
+    ]),
+  });
+  const { document } = app;
+
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹4,999");
+
+  const onlyBad = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "Broken" },
+      { name: "BadPrice", price: "abc", quantity: 2 },
+      { name: "NegativeQty", price: 10, quantity: -3 },
+    ]),
+  });
+  assert.equal(onlyBad.document.getElementById("cart-count").innerText, 0);
+  assert.equal(onlyBad.document.getElementById("cart-total").innerText, "Total: ₹0");
 });
