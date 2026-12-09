@@ -219,6 +219,45 @@ test("home.html: product search displays an accessible empty state as plain text
   assert.equal(productCards.filter((card) => card.style.display !== "none").length, 3);
 });
 
+test("home.html: product modal locks scrolling until closed or added to cart (#110)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const { body } = document;
+  const locked = () => body.classList.contains("modal-open");
+  body.classList.add("existing-class");
+  body.style.overflow = "auto";
+  assert.equal(locked(), false);
+
+  context.showProduct(productCards[0]);
+  assert.equal(locked(), true);
+  context.showProduct(productCards[1]);
+  assert.equal(locked(), true);
+  context.closePopup();
+  assert.equal(locked(), false);
+  context.closePopup();
+  assert.equal(locked(), false);
+
+  context.showProduct(productCards[0]);
+  assert.equal(locked(), true);
+  document.getElementById("popup-cart-btn").onclick();
+  assert.equal(locked(), false);
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.equal(body.classList.contains("existing-class"), true);
+  assert.equal(body.style.overflow, "auto");
+});
+
+test("home.html: product modal tolerates an absent document body (#110)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  delete document.body;
+  assert.doesNotThrow(() => context.showProduct(productCards[0]));
+  assert.doesNotThrow(() => context.closePopup());
+  assert.equal(document.getElementById("product-popup").style.display, "none");
+});
+
+test("style.css: modal-open class prevents body scrolling (#110)", () => {
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(css, /body\.modal-open\s*\{[^}]*\boverflow\s*:\s*hidden\s*;/);
+});
+
 test("home.html: quick-view modal quantity selector resets, caps at 1, and adds the selected quantity", () => {
   const app = loadHtmlApp("home.html");
   const { document, localStorage, context, productCards } = app;
@@ -512,6 +551,32 @@ test("index.html, home.html and checkout.html: every button declares a type", ()
     const missing = tags.filter((tag) => !/\stype\s*=/.test(tag));
     assert.deepEqual(missing, [], `${file} has <button> tags without a type attribute`);
   }
+});
+
+test("index.html and checkout.html: customer inputs provide autocomplete and telephone hints (#107)", () => {
+  const readInputs = (file) => {
+    const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    return (html.match(/<input\b[^>]*>/g) ?? []).map((tag) =>
+      Object.fromEntries(Array.from(tag.matchAll(/\s([\w-]+)="([^"]*)"/g), ([, key, value]) => [key, value]))
+    );
+  };
+  const index = readInputs("index.html");
+  const checkout = readInputs("checkout.html");
+  const assertAttributes = (input, expected) => {
+    assert.ok(input, "Expected input to exist");
+    for (const [key, value] of Object.entries(expected)) {
+      assert.equal(input[key], value, `Expected ${key}=${value} on ${input.id ?? input.placeholder}`);
+    }
+  };
+  const phoneAttributes = {
+    type: "tel", inputmode: "numeric", maxlength: "10", autocomplete: "tel-national"
+  };
+
+  assertAttributes(index.find((input) => input.id === "nameInput"), { autocomplete: "name" });
+  assertAttributes(index.find((input) => input.id === "phoneInput"), phoneAttributes);
+  assertAttributes(checkout.find((input) => input.id === "name"), { autocomplete: "name" });
+  assertAttributes(checkout.find((input) => input.placeholder === "Address"), { autocomplete: "street-address" });
+  assertAttributes(checkout.find((input) => input.placeholder === "Phone Number"), phoneAttributes);
 });
 
 test("home.html: getShippingProgress covers empty, partial, exact, over-threshold and invalid totals", () => {
@@ -812,4 +877,62 @@ test("home.html: checkApiHealth keeps Static Prototype Mode on network error, no
   assert.equal(called, false);
   assert.equal(fileBadge.textContent, "Static Prototype Mode");
   assert.equal(fileBadge.classList.contains("connected"), false);
+
+// Model focus transitions without changing the shared DOM harness.
+function focusable(document, element) {
+  element.focus = () => { document.activeElement = element; };
+  return element;
+}
+
+test("home.html: product modal moves focus on open and restores the original trigger (#109)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const first = focusable(document, document.createElement("button"));
+  const second = focusable(document, document.createElement("button"));
+  const close = focusable(document, document.getElementById("close-popup"));
+
+  first.focus();
+  context.showProduct(productCards[0]);
+  assert.equal(document.activeElement, close);
+  // Reopening an already visible modal must not overwrite its trigger.
+  context.showProduct(productCards[0]);
+  context.closePopup();
+  assert.equal(document.activeElement, first);
+
+  second.focus();
+  context.showProduct(productCards[1]);
+  assert.equal(document.activeElement, close);
+  document.getElementById("popup-cart-btn").onclick();
+  assert.equal(document.activeElement, second);
+  first.focus();
+  context.closePopup();
+  assert.equal(document.activeElement, first);
+});
+
+test("home.html: cart sidebar moves focus on open and restores its trigger (#109)", () => {
+  const { document, context } = loadHtmlApp("home.html");
+  const trigger = focusable(document, document.createElement("button"));
+  const close = focusable(document, document.getElementById("close-cart"));
+  assert.match(fs.readFileSync("home.html", "utf8"), /<button type="button" id="close-cart" onclick="closeCart\(\)">/);
+
+  trigger.focus();
+  context.openCart();
+  assert.equal(document.activeElement, close);
+  context.openCart();
+  context.closeCart();
+  assert.equal(document.activeElement, trigger);
+});
+
+test("home.html: focus management tolerates absent and non-focusable elements (#109)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const getElementById = document.getElementById.bind(document);
+  document.getElementById = (id) => ["close-popup", "close-cart"].includes(id) ? null : getElementById(id);
+  document.activeElement = null;
+  assert.doesNotThrow(() => { context.showProduct(productCards[0]); context.closePopup(); });
+  document.activeElement = {};
+  assert.doesNotThrow(() => { context.openCart(); context.closeCart(); });
+
+  // Existing elements without a focus method are valid harness inputs too.
+  document.getElementById = getElementById;
+  assert.doesNotThrow(() => { context.showProduct(productCards[0]); context.closePopup(); });
+  assert.doesNotThrow(() => { context.openCart(); context.closeCart(); });
 });

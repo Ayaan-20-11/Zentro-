@@ -101,6 +101,23 @@ function handleApi(req, res, rawPath, searchParams, products) {
     });
   }
 
+  if (segments[0] === "categories" && segments.length === 1) {
+    const categoryCounts = new Map();
+    for (const product of products) {
+      const category = product.category.toLowerCase();
+      categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
+    }
+
+    const categories = [...categoryCounts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    return sendJson(res, 200, {
+      count: categories.length,
+      categories,
+    });
+  }
+
   if (segments[0] === "products" && segments.length === 1) {
     const q = (searchParams.get("q") || "").trim().toLowerCase();
     const category = (searchParams.get("category") || "").trim().toLowerCase();
