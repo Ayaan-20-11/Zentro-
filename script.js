@@ -1,5 +1,19 @@
+// storage.js may not have loaded before script.js: prefer safeGetStorage
+// when available, and fall back to a direct (guarded) read otherwise, so
+// a throwing localStorage.getItem never crashes cart/scroll listeners.
+let storedName = "";
+if(typeof safeGetStorage === "function"){
+storedName = safeGetStorage("userName", "") || "";
+}else{
+try{
+storedName = localStorage.getItem("userName") || "";
+}catch{
+storedName = "";
+}
+}
+
 const trimmedName =
-(localStorage.getItem("userName") || "").trim();
+storedName.trim();
 
 const welcomeUser =
 document.getElementById("welcome-user");

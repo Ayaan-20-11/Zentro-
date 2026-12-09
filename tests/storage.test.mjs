@@ -135,3 +135,29 @@ test("safeRemoveStorage returns false without throwing when localStorage.removeI
 
   assert.equal(context.safeRemoveStorage("cart"), false);
 });
+
+test("safeGetStorage returns the stored value on success", () => {
+  const { context } = loadStorage(
+    createMemoryStorage({ cart: '[{"name":"Watch"}]' }),
+  );
+
+  assert.equal(context.safeGetStorage("cart"), '[{"name":"Watch"}]');
+});
+
+test("safeGetStorage returns the fallback when the key is missing", () => {
+  const { context } = loadStorage();
+
+  assert.equal(context.safeGetStorage("missing"), null);
+  assert.equal(context.safeGetStorage("missing", "fallback"), "fallback");
+});
+
+test("safeGetStorage returns the fallback cleanly when localStorage.getItem throws", () => {
+  const { context } = loadStorage({
+    getItem() {
+      throw makeStorageError("SecurityError");
+    },
+  });
+
+  assert.equal(context.safeGetStorage("cart"), null);
+  assert.equal(context.safeGetStorage("cart", "safe"), "safe");
+});

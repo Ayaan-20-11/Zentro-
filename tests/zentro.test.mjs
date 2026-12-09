@@ -994,3 +994,35 @@ test("home.html: loadCart skips malformed entries so count and total never rende
   assert.equal(onlyBad.document.getElementById("cart-count").innerText, 0);
   assert.equal(onlyBad.document.getElementById("cart-total").innerText, "Total: ₹0");
 });
+
+test("script.js initializes when localStorage.getItem throws SecurityError (#144)", () => {
+  const throwingStorage = {
+    getItem() {
+      throw new Error("Simulated SecurityError");
+    },
+    setItem() {},
+    removeItem() {},
+  };
+  const app = loadHtmlApp("home.html", {}, throwingStorage);
+  const { document, context } = app;
+
+  assert.equal(typeof context.openCart, "function");
+  assert.equal(typeof context.closeCart, "function");
+  assert.equal(document.getElementById("welcome-user").innerText, "");
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+});
+
+test("checkout.html placeOrder completes when localStorage.getItem throws (#144)", () => {
+  const throwingStorage = {
+    getItem() {
+      throw new Error("Simulated SecurityError");
+    },
+    setItem() {},
+    removeItem() {},
+  };
+  const app = loadHtmlApp("checkout.html", {}, throwingStorage);
+
+  app.document.getElementById("name").value = "Demo Shopper";
+  assert.doesNotThrow(() => app.context.placeOrder());
+  assert.equal(app.window.location.href, "success.html");
+});

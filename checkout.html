@@ -272,7 +272,7 @@ customerName
 
 safeSetStorage(
 "lastOrder",
-localStorage.getItem("cart")
+safeGetStorage("cart")
 );
 
 safeRemoveStorage("cart");

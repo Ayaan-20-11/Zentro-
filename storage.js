@@ -34,3 +34,15 @@ function safeRemoveStorage(key) {
     return false;
   }
 }
+
+// localStorage.getItem can throw too (SecurityError in strict privacy
+// modes or sandboxed iframes). Return the stored value, or the fallback
+// when the read throws or the key is missing.
+function safeGetStorage(key, fallback = null) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : value;
+  } catch {
+    return fallback;
+  }
+}
