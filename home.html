@@ -766,6 +766,36 @@ bar.classList.remove("unlocked");
 
 }
 
+function renderEmptyCart(container){
+
+const emptyState = document.createElement("section");
+emptyState.className = "cart-empty";
+
+const icon = document.createElement("span");
+icon.className = "cart-empty-icon";
+icon.setAttribute("aria-hidden", "true");
+icon.textContent = "🛍️";
+
+const heading = document.createElement("h3");
+heading.textContent = "Your cart is empty";
+
+const helper = document.createElement("p");
+helper.textContent = "Looks like you haven't added anything yet.";
+
+const browseButton = document.createElement("button");
+browseButton.type = "button";
+browseButton.className = "cart-empty-btn";
+browseButton.textContent = "Browse Products";
+browseButton.addEventListener("click", closeCart);
+
+emptyState.appendChild(icon);
+emptyState.appendChild(heading);
+emptyState.appendChild(helper);
+emptyState.appendChild(browseButton);
+container.appendChild(emptyState);
+
+}
+
 function loadCart(){
 
 const cartItems = document.getElementById("cart-items");
@@ -773,6 +803,10 @@ cartItems.innerHTML = "";
 
 cartCount = 0;
 totalPrice = 0;
+
+if(cart.length === 0){
+renderEmptyCart(cartItems);
+}else{
 
 // Build each item from DOM nodes: names come from localStorage and must
 // never be parsed as HTML or spliced into an inline handler.
@@ -819,6 +853,8 @@ fragment.appendChild(row);
 });
 
 cartItems.appendChild(fragment);
+
+}
 
 document.getElementById(
 "cart-count"
@@ -947,8 +983,9 @@ safeSetStorage(
     document.getElementById("cart-count")
     .innerText = 0;
 
-    document.getElementById("cart-items")
-    .innerHTML = "<p>No items yet</p>";
+    const cartItems = document.getElementById("cart-items");
+    cartItems.innerHTML = "";
+    renderEmptyCart(cartItems);
 
     document.getElementById("cart-total")
     .innerText = "Total: ₹0";
@@ -1256,8 +1293,6 @@ observer.observe(statsSection);
 </div>
 
 <div id="cart-items">
-
-<p>No items yet</p>
 
 </div>
 <div id="cart-total">
