@@ -46,13 +46,20 @@ const PUBLIC_FILES = new Set([
 ]);
 const PUBLIC_DIRS = ["assets", "screenshots"];
 
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+};
+
 function sendJson(res, status, body, extraHeaders = {}) {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(payload),
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
+    ...SECURITY_HEADERS,
     ...extraHeaders,
   });
   res.end(payload);
@@ -62,7 +69,7 @@ function sendText(res, status, text, extraHeaders = {}) {
   res.writeHead(status, {
     "Content-Type": "text/plain; charset=utf-8",
     "Content-Length": Buffer.byteLength(text),
-    "X-Content-Type-Options": "nosniff",
+    ...SECURITY_HEADERS,
     ...extraHeaders,
   });
   res.end(text);
@@ -283,9 +290,9 @@ async function handleStatic(req, res, rawPath, root) {
 
     const type = CONTENT_TYPES[path.extname(realFile).toLowerCase()] || "application/octet-stream";
     res.writeHead(200, {
+      ...SECURITY_HEADERS,
       "Content-Type": type,
       "Content-Length": stat.size,
-      "X-Content-Type-Options": "nosniff",
     });
     if (req.method === "HEAD") return res.end();
 
@@ -358,4 +365,15 @@ if (isMain) {
   server.listen(port, () => {
     console.log(`Zentro server running at http://localhost:${server.address().port}`);
   });
+
+  function shutdown(signal) {
+    console.log(`${signal} received, shutting down gracefully...`);
+    server.close(() => {
+      console.log("Zentro server stopped.");
+      process.exit(0);
+    });
+  }
+
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
