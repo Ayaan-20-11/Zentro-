@@ -77,10 +77,11 @@ function decodeSegment(segment) {
 }
 
 // Accepts only whole numbers >= 1, so "0", "-1", "1.5" and "abc" are refused.
+// Digit strings past Number.MAX_SAFE_INTEGER are refused too.
 function parsePositiveInt(value) {
   if (!/^\d+$/.test(value)) return null;
   const number = Number(value);
-  return number >= 1 ? number : null;
+  return Number.isSafeInteger(number) && number >= 1 ? number : null;
 }
 
 // --- API -------------------------------------------------------------------
@@ -106,7 +107,11 @@ function handleApi(req, res, rawPath, searchParams, products) {
   if (segments[0] === "categories" && segments.length === 1) {
     const categoryCounts = new Map();
     for (const product of products) {
-      const category = product.category.toLowerCase();
+      // Products injected via createServer({ products }) may carry a missing,
+      // null, non-string or whitespace-only category; skip those entries.
+      const category =
+        typeof product?.category === "string" ? product.category.trim().toLowerCase() : "";
+      if (!category) continue;
       categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
     }
 

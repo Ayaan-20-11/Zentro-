@@ -111,6 +111,36 @@ test("GET /api/categories works with custom products", async (t) => {
   });
 });
 
+test("GET /api/products rejects page values beyond Number.MAX_SAFE_INTEGER with 400", async () => {
+  const res = await fetch(`${base}/api/products?page=999999999999999999999999&limit=5`);
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.match(body.error, /positive integers/);
+});
+
+test("GET /api/categories skips products with missing, null, blank or non-string categories", async (t) => {
+  const custom = createServer({
+    products: [
+      { id: "1", name: "No Cat" },
+      { id: "2", name: "Null Cat", category: null },
+      { id: "3", name: "Blank", category: "  " },
+      { id: "4", name: "NonString", category: 42 },
+      { id: "5", name: "Watch", category: " Watches " },
+    ],
+  });
+
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+  const body = await (await fetch(`${customBase}/api/categories`)).json();
+
+  assert.deepEqual(body, {
+    count: 1,
+    categories: [{ name: "watches", count: 1 }],
+  });
+});
+
 test("GET /api/categories returns an empty list when there are no products", async (t) => {
   const custom = createServer({ products: [] });
 
