@@ -877,6 +877,7 @@ test("home.html: checkApiHealth keeps Static Prototype Mode on network error, no
   assert.equal(called, false);
   assert.equal(fileBadge.textContent, "Static Prototype Mode");
   assert.equal(fileBadge.classList.contains("connected"), false);
+});
 
 // Model focus transitions without changing the shared DOM harness.
 function focusable(document, element) {
