@@ -882,7 +882,7 @@ document.getElementById(
 "cart-total"
 ).innerText =
 "Total: ₹" +
-totalPrice.toLocaleString();
+totalPrice.toLocaleString("en-IN");
 
 updateShippingProgress(totalPrice);
 
@@ -923,12 +923,8 @@ quantity: qty
 
 });
 
-console.log("PUSHED TO CART");
-console.log(cart);
-
 saveCart();
 
-console.log("SAVED");
 loadCart();
 showToast(
 productName +

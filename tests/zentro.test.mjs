@@ -85,7 +85,7 @@ test("home.html: cart add, repeat add, quantity controls, persistence, and reset
 
   context.addToCart("iPhone 16", 79999);
   assert.equal(document.getElementById("cart-count").innerText, 2);
-  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹159,998");
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹1,59,998");
 
   context.increaseQuantity("iPhone 16");
   assert.equal(document.getElementById("cart-count").innerText, 3);
@@ -98,7 +98,7 @@ test("home.html: cart add, repeat add, quantity controls, persistence, and reset
 
   const reloaded = loadHtmlApp("home.html", { cart: JSON.stringify(saved) });
   assert.equal(reloaded.document.getElementById("cart-count").innerText, 2);
-  assert.equal(reloaded.document.getElementById("cart-total").innerText, "Total: ₹159,998");
+  assert.equal(reloaded.document.getElementById("cart-total").innerText, "Total: ₹1,59,998");
 
   reloaded.context.clearCart();
   assert.equal(reloaded.localStorage.getItem("cart"), null);
@@ -275,7 +275,7 @@ test("home.html: quick-view modal quantity selector resets, caps at 1, and adds 
 
   document.getElementById("popup-cart-btn").onclick();
   assert.equal(document.getElementById("cart-count").innerText, 3);
-  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹239,997");
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹2,39,997");
   assert.equal(document.getElementById("toast").classList.contains("show"), true);
   assert.equal(document.getElementById("product-popup").style.display, "none");
 
@@ -970,6 +970,12 @@ test("home.html: focus management tolerates absent and non-focusable elements (#
   assert.doesNotThrow(() => { context.openCart(); context.closeCart(); });
 });
 
+test("index.html: decortive particles. mouse glow, and bot head are aria-hidden", () => {
+  const  html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /<div class="particles" aria-hidden="true">/);
+  assert.match(html, /<div class="mouse-glow" aria-hidden="true">/);
+  assert.match(html, /<div class="bot-head" id="botHead" aria-hidden="true">/);
+});
 
 test("home.html: loadCart skips malformed entries so count and total never render NaN (#132)", () => {
   const app = loadHtmlApp("home.html", {
@@ -993,4 +999,42 @@ test("home.html: loadCart skips malformed entries so count and total never rende
   });
   assert.equal(onlyBad.document.getElementById("cart-count").innerText, 0);
   assert.equal(onlyBad.document.getElementById("cart-total").innerText, "Total: ₹0");
+});
+
+test("success.html: renders a friendly fallback without 'null' when customerName is missing", () => {
+  const app = loadHtmlApp("success.html");
+  const message = app.document.getElementById("customer-message").innerText;
+
+  assert.ok(!message.includes("null"));
+  assert.equal(message, "Thank you for shopping with us! ❤️");
+});
+
+test("success.html: skips malformed lastOrder entries and renders only valid items", () => {
+  const app = loadHtmlApp("success.html", {
+    lastOrder: JSON.stringify([
+      null,
+      { name: "Smart Watch", quantity: 2 },
+      { name: "   ", quantity: 1 },
+      { price: 4999, quantity: 1 },
+      { name: "Headphones", quantity: "abc" },
+      { name: "Gift Card", quantity: true },
+    ]),
+  });
+  const html = app.document.getElementById("order-items").innerHTML;
+
+  assert.match(html, /Smart Watch\s*\(2\)/);
+  assert.ok(!html.includes("Headphones"));
+  assert.ok(!html.includes("Gift Card"));
+  assert.ok(!html.includes("undefined"));
+});
+
+test("success.html: renders an empty-state message when lastOrder has no valid items", () => {
+  const app = loadHtmlApp("success.html", {
+    lastOrder: JSON.stringify([null, { name: "Broken" }]),
+  });
+
+  assert.equal(
+    app.document.getElementById("order-items").textContent,
+    "No recent order items found."
+  );
 });
