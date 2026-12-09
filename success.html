@@ -143,9 +143,8 @@ Thank you for shopping with Zentro.
 Order ID:
 </div>
 
-<div class="delivery">
+<div class="delivery" id="estimated-delivery">
 📦 Estimated Delivery:
-24 June 2026
 </div>
 <div class="order-summary">
 
@@ -215,6 +214,29 @@ fragment.appendChild(row);
 });
 
 orderItems.appendChild(fragment);
+
+</script>
+<script>
+
+// Estimated delivery = order date + 5 days, formatted like "24 June 2026".
+// Pure function so tests can pin baseDate and daysAhead deterministically.
+function formatEstimatedDelivery(baseDate = new Date(), daysAhead = 5){
+
+const target = new Date(baseDate.getTime());
+target.setDate(target.getDate() + daysAhead);
+
+return new Intl.DateTimeFormat(
+"en-IN",
+{ day: "numeric", month: "long", year: "numeric" }
+).format(target);
+
+}
+
+document.getElementById(
+"estimated-delivery"
+).textContent =
+"📦 Estimated Delivery: " +
+formatEstimatedDelivery();
 
 </script>
 </body>
