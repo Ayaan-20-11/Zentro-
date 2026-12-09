@@ -167,7 +167,7 @@ cd Zentro-
 Start at `index.html` (enter any name and 10-digit number) → browse, search, quick-view, and add products to your cart on `home.html` → proceed to `checkout.html` → view the simulated confirmation on `success.html`.
 
 ### 4. Try the JSON API (optional)
-With `npm start` running:
+With `npm start` running (full reference: [`docs/API.md`](docs/API.md)):
 
 | Endpoint | Description |
 | :--- | :--- |

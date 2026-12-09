@@ -24,10 +24,10 @@ after(async () => {
 
 // fetch() (like browsers) normalises "/../" and "%2e%2e" before sending, so
 // traversal attempts must go out as raw HTTP requests to be a real test.
-function rawRequest(requestPath, { method = "GET", port: targetPort = port } = {}) {
+function rawRequest(requestPath, { method = "GET", port: targetPort = port, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request(
-      { host: "127.0.0.1", port: targetPort, path: requestPath, method },
+      { host: "127.0.0.1", port: targetPort, path: requestPath, method, headers },
       (res) => {
         const chunks = [];
         res.on("data", (c) => chunks.push(c));
@@ -476,4 +476,70 @@ test("GET /api/stats handles custom and empty catalogs (#130)", async (t) => {
     maxPrice: null,
     averagePrice: null,
   });
+});
+
+test("createServer({ logger }) reports completed requests and stays silent otherwise (#131)", async (t) => {
+  const entries = [];
+  const custom = createServer({
+    logger: (entry) => entries.push(entry),
+  });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  await fetch(`${customBase}/api/health`);
+  await fetch(`${customBase}/api/nope`);
+
+  // "finish" fires as the response drains; wait a tick for both entries.
+  const deadline = Date.now() + 2000;
+  while (entries.length < 2 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+
+  assert.equal(entries.length, 2);
+  assert.deepEqual(
+    entries.map((e) => [e.method, e.path, e.status]),
+    [
+      ["GET", "/api/health", 200],
+      ["GET", "/api/nope", 404],
+    ]
+  );
+  for (const entry of entries) {
+    assert.equal(typeof entry.durationMs, "number");
+    assert.ok(entry.durationMs >= 0);
+  }
+});
+
+test("browser navigation 404s get the branded 404.html page (#134)", async () => {
+  const res = await rawRequest("/nope.html", {
+    headers: { accept: "text/html,application/xhtml+xml" },
+  });
+  assert.equal(res.status, 404);
+  assert.match(res.headers["content-type"], /^text\/html/);
+  assert.match(res.body, /404/);
+  assert.match(res.body, /Back to Storefront/);
+  assert.match(res.body, /href="home\.html"/);
+  assert.match(res.body, /href="index\.html"/);
+
+  // Missing asset inside a public directory gets the same treatment.
+  const missing = await rawRequest("/assets/does-not-exist.png", {
+    headers: { accept: "text/html" },
+  });
+  assert.equal(missing.status, 404);
+  assert.match(missing.headers["content-type"], /^text\/html/);
+});
+
+test("non-HTML clients and API routes keep plain-text/JSON 404s (#134)", async () => {
+  const plain = await rawRequest("/nope.html");
+  assert.equal(plain.status, 404);
+  assert.match(plain.headers["content-type"], /^text\/plain/);
+  assert.equal(plain.body, "Not Found");
+
+  const api = await rawRequest("/api/unknown");
+  assert.equal(api.status, 404);
+  assert.match(api.headers["content-type"], /^application\/json/);
+
+  const traversal = await rawRequest("/%2e%2e/package.json");
+  assert.equal(traversal.status, 403);
+  assert.equal(traversal.body, "Forbidden");
 });
