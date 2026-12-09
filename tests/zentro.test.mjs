@@ -983,7 +983,7 @@ test("home.html: searchProducts highlights the matched part and clears cleanly (
   assert.ok(mark, "a <mark> element wraps the matched part");
   assert.ok(mark.classList.contains("search-highlight"));
   assert.equal(mark.textContent, "Watch");
-  // The full concatenated title is preserved for any consumer (e.g. showProduct).
+  // The full concatenated title is preserved for any consumer (e.g., showProduct).
   assert.equal(h3.textContent, "Smart Watch");
 
   context.showProduct(smartWatch);
