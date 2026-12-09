@@ -24,10 +24,10 @@ after(async () => {
 
 // fetch() (like browsers) normalises "/../" and "%2e%2e" before sending, so
 // traversal attempts must go out as raw HTTP requests to be a real test.
-function rawRequest(requestPath, { method = "GET", port: targetPort = port } = {}) {
+function rawRequest(requestPath, { method = "GET", port: targetPort = port, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request(
-      { host: "127.0.0.1", port: targetPort, path: requestPath, method },
+      { host: "127.0.0.1", port: targetPort, path: requestPath, method, headers },
       (res) => {
         const chunks = [];
         res.on("data", (c) => chunks.push(c));
@@ -111,6 +111,36 @@ test("GET /api/categories works with custom products", async (t) => {
   });
 });
 
+test("GET /api/products rejects page values beyond Number.MAX_SAFE_INTEGER with 400", async () => {
+  const res = await fetch(`${base}/api/products?page=999999999999999999999999&limit=5`);
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.match(body.error, /positive integers/);
+});
+
+test("GET /api/categories skips products with missing, null, blank or non-string categories", async (t) => {
+  const custom = createServer({
+    products: [
+      { id: "1", name: "No Cat" },
+      { id: "2", name: "Null Cat", category: null },
+      { id: "3", name: "Blank", category: "  " },
+      { id: "4", name: "NonString", category: 42 },
+      { id: "5", name: "Watch", category: " Watches " },
+    ],
+  });
+
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+  const body = await (await fetch(`${customBase}/api/categories`)).json();
+
+  assert.deepEqual(body, {
+    count: 1,
+    categories: [{ name: "watches", count: 1 }],
+  });
+});
+
 test("GET /api/categories returns an empty list when there are no products", async (t) => {
   const custom = createServer({ products: [] });
 
@@ -132,10 +162,23 @@ test("non-GET requests to /api/categories return 405", async () => {
   });
 
   assert.equal(res.status, 405);
-  assert.equal(res.headers.get("allow"), "GET");
+  assert.equal(res.headers.get("allow"), "GET, HEAD");
   assert.deepEqual(await res.json(), {
     error: "Method Not Allowed",
   });
+});
+
+test("HEAD /api/health and /api/products mirror GET with no body", async () => {
+  const health = await rawRequest("/api/health", { method: "HEAD" });
+  assert.equal(health.status, 200);
+  assert.equal(health.body, "");
+  assert.ok(Number(health.headers["content-length"]) > 0);
+  assert.match(health.headers["content-type"], /^application\/json/);
+
+  const list = await rawRequest("/api/products", { method: "HEAD" });
+  assert.equal(list.status, 200);
+  assert.equal(list.body, "");
+  assert.ok(Number(list.headers["content-length"]) > 0);
 });
 
 test("GET /api/products returns the whole catalog with a count", async () => {
@@ -257,7 +300,7 @@ test("unknown API routes return 404 and non-GET methods return 405", async () =>
 
   const post = await fetch(`${base}/api/products`, { method: "POST" });
   assert.equal(post.status, 405);
-  assert.equal(post.headers.get("allow"), "GET");
+  assert.equal(post.headers.get("allow"), "GET, HEAD");
   assert.deepEqual(await post.json(), { error: "Method Not Allowed" });
 });
 
@@ -383,4 +426,155 @@ test("createServer accepts a custom product list", async (t) => {
   const body = await (await fetch(`${customBase}/api/products`)).json();
   assert.equal(body.count, 1);
   assert.equal(body.products[0].id, "x");
+});
+
+test("GET /api/products/:id/related returns same-category products (#146)", async () => {
+  const res = await fetch(`${base}/api/products/smart-watch/related`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.productId, "smart-watch");
+  assert.equal(body.category, "watches");
+  assert.equal(body.count, 2);
+  assert.deepEqual(
+    body.products.map((p) => p.id),
+    ["apple-watch", "luxury-watch"]
+  );
+});
+
+test("GET /api/products/:id/related respects the optional ?limit= (#146)", async () => {
+  const res = await fetch(`${base}/api/products/iphone-16/related?limit=2`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.count, 2);
+  assert.equal(body.products.length, 2);
+  assert.ok(body.products.every((p) => p.id !== "iphone-16"));
+});
+
+test("GET /api/products/:id/related rejects unknown ids, bad limits and bad encodings (#146)", async () => {
+  assert.equal((await fetch(`${base}/api/products/does-not-exist/related`)).status, 404);
+  assert.equal((await fetch(`${base}/api/products/smart-watch/related?limit=0`)).status, 400);
+  assert.equal((await fetch(`${base}/api/products/smart-watch/related?limit=abc`)).status, 400);
+
+  // fetch() normalises malformed percent-encoding, so this goes out raw.
+  const malformed = await rawRequest("/api/products/%E0%A4%A/related");
+  assert.equal(malformed.status, 400);
+
+  const head = await rawRequest("/api/products/smart-watch/related", { method: "HEAD" });
+  assert.equal(head.status, 200);
+});
+
+test("GET /api/stats summarizes the default 16-product catalog (#130)", async () => {
+  const res = await fetch(`${base}/api/stats`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.totalProducts, 16);
+  assert.equal(body.totalCategories, 4);
+  assert.equal(body.minPrice, 799);
+  assert.equal(body.maxPrice, 99999);
+  assert.equal(
+    body.averagePrice,
+    Math.round(products.reduce((sum, p) => sum + p.price, 0) / products.length)
+  );
+});
+
+test("GET /api/stats handles custom and empty catalogs (#130)", async (t) => {
+  const custom = createServer({
+    products: [
+      { id: "a", name: "A", price: 100, category: "x" },
+      { id: "b", name: "B", price: 300, category: "x" },
+      { id: "c", name: "C", price: 200, category: "y" },
+    ],
+  });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  const customBody = await (await fetch(`${customBase}/api/stats`)).json();
+  assert.deepEqual(customBody, {
+    totalProducts: 3,
+    totalCategories: 2,
+    minPrice: 100,
+    maxPrice: 300,
+    averagePrice: 200,
+  });
+
+  const empty = createServer({ products: [] });
+  await new Promise((resolve) => empty.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => empty.close(resolve)));
+  const emptyBase = `http://127.0.0.1:${empty.address().port}`;
+
+  const emptyBody = await (await fetch(`${emptyBase}/api/stats`)).json();
+  assert.deepEqual(emptyBody, {
+    totalProducts: 0,
+    totalCategories: 0,
+    minPrice: null,
+    maxPrice: null,
+    averagePrice: null,
+  });
+});
+
+test("createServer({ logger }) reports completed requests and stays silent otherwise (#131)", async (t) => {
+  const entries = [];
+  const custom = createServer({
+    logger: (entry) => entries.push(entry),
+  });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  await fetch(`${customBase}/api/health`);
+  await fetch(`${customBase}/api/nope`);
+
+  // "finish" fires as the response drains; wait a tick for both entries.
+  const deadline = Date.now() + 2000;
+  while (entries.length < 2 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+
+  assert.equal(entries.length, 2);
+  assert.deepEqual(
+    entries.map((e) => [e.method, e.path, e.status]),
+    [
+      ["GET", "/api/health", 200],
+      ["GET", "/api/nope", 404],
+    ]
+  );
+  for (const entry of entries) {
+    assert.equal(typeof entry.durationMs, "number");
+    assert.ok(entry.durationMs >= 0);
+  }
+});
+
+test("browser navigation 404s get the branded 404.html page (#134)", async () => {
+  const res = await rawRequest("/nope.html", {
+    headers: { accept: "text/html,application/xhtml+xml" },
+  });
+  assert.equal(res.status, 404);
+  assert.match(res.headers["content-type"], /^text\/html/);
+  assert.match(res.body, /404/);
+  assert.match(res.body, /Back to Storefront/);
+  assert.match(res.body, /href="home\.html"/);
+  assert.match(res.body, /href="index\.html"/);
+
+  // Missing asset inside a public directory gets the same treatment.
+  const missing = await rawRequest("/assets/does-not-exist.png", {
+    headers: { accept: "text/html" },
+  });
+  assert.equal(missing.status, 404);
+  assert.match(missing.headers["content-type"], /^text\/html/);
+});
+
+test("non-HTML clients and API routes keep plain-text/JSON 404s (#134)", async () => {
+  const plain = await rawRequest("/nope.html");
+  assert.equal(plain.status, 404);
+  assert.match(plain.headers["content-type"], /^text\/plain/);
+  assert.equal(plain.body, "Not Found");
+
+  const api = await rawRequest("/api/unknown");
+  assert.equal(api.status, 404);
+  assert.match(api.headers["content-type"], /^application\/json/);
+
+  const traversal = await rawRequest("/%2e%2e/package.json");
+  assert.equal(traversal.status, 403);
+  assert.equal(traversal.body, "Forbidden");
 });

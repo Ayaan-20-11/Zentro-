@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>404 — Page Not Found | Zentro</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+background:
+linear-gradient(
+135deg,
+#0f172a,
+#1e293b,
+#312e81
+);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+color:white;
+}
+
+.notfound-card{
+width:min(92%,480px);
+padding:48px 40px;
+text-align:center;
+background:
+rgba(255,255,255,.08);
+backdrop-filter:blur(20px);
+border-radius:25px;
+box-shadow:
+0 20px 50px rgba(0,0,0,.3);
+}
+
+.error-code{
+font-size:96px;
+font-weight:700;
+color:#00c2ff;
+line-height:1;
+margin-bottom:12px;
+}
+
+h1{
+font-size:26px;
+font-weight:600;
+margin-bottom:12px;
+}
+
+p{
+color:rgba(255,255,255,.8);
+margin-bottom:28px;
+}
+
+.links{
+display:flex;
+flex-wrap:wrap;
+gap:14px;
+justify-content:center;
+}
+
+.links a{
+display:inline-block;
+padding:12px 25px;
+background:#00c2ff;
+color:white;
+text-decoration:none;
+border-radius:12px;
+font-weight:500;
+}
+
+.links a.secondary{
+background:rgba(255,255,255,.12);
+}
+
+a:focus-visible,
+button:focus-visible{
+outline:3px solid #00c2ff;
+outline-offset:3px;
+border-radius:12px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<main class="notfound-card">
+
+<div class="error-code">
+404
+</div>
+
+<h1>
+Page Not Found
+</h1>
+
+<p>
+The page you are looking for does not exist or may have moved.
+</p>
+
+<div class="links">
+
+<a href="home.html">
+Back to Storefront
+</a>
+
+<a href="index.html" class="secondary">
+Home / Login
+</a>
+
+</div>
+
+</main>
+
+</body>
+
+</html>
