@@ -1085,3 +1085,43 @@ test("success.html: renders an empty-state message when lastOrder has no valid i
     "No recent order items found."
   );
 });
+
+test("home.html: all-malformed cart renders the styled empty state (#143)", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "Broken" },
+      { name: "BadPrice", price: "abc", quantity: 2 },
+    ]),
+  });
+  const { document } = app;
+
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹0");
+  assert.ok(
+    document.getElementById("cart-items")._children.some((node) => node.className === "cart-empty"),
+    "expected the styled empty cart state inside #cart-items"
+  );
+});
+
+test("home.html: loadCart rejects null, empty-string and boolean prices/quantities", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "NullPrice", price: null, quantity: 1 },
+      { name: "EmptyPrice", price: "", quantity: 1 },
+      { name: "BoolPrice", price: false, quantity: 1 },
+      { name: "BoolQty", price: 100, quantity: true },
+      { name: "Good", price: 100, quantity: 2 },
+    ]),
+  });
+  const { document } = app;
+
+  assert.equal(document.getElementById("cart-count").innerText, 2);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹200");
+
+  const items = document.getElementById("cart-items").innerHTML;
+  assert.ok(!items.includes("NullPrice"));
+  assert.ok(!items.includes("EmptyPrice"));
+  assert.ok(!items.includes("BoolPrice"));
+  assert.ok(!items.includes("BoolQty"));
+  assert.match(items, /Good/);
+});
