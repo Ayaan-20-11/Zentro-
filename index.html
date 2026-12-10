@@ -101,6 +101,26 @@ font-weight:600;
 margin-right:10px;
 }
 
+.phone-hint{
+
+font-size:.85rem;
+
+color:rgba(255,255,255,.55);
+
+margin-top:8px;
+
+margin-bottom:0;
+
+}
+
+.phone-hint.valid{
+
+color:#00ffa3;
+
+font-weight:600;
+
+}
+
 input{
 
 width:100%;
@@ -531,6 +551,10 @@ oninput="this.value=this.value.replace(/[^0-9]/g,'')">
 
 </div>
 
+<p id="phone-hint" class="phone-hint" aria-live="polite">
+0 / 10 digits
+</p>
+
 <button type="button" onclick="enterWorld()">
 Enter The Shopping World 🚀
 </button>
@@ -585,6 +609,8 @@ const bot = document.getElementById("botHead");
 const nameInput = document.getElementById("nameInput");
 const phoneInput = document.getElementById("phoneInput");
 const botMessage = document.getElementById("botMessage");
+const phoneHint = document.getElementById("phone-hint");
+if (phoneHint) phoneHint.textContent = "0 / 10 digits";
 
 nameInput.addEventListener("focus", () => {
     bot.style.transform = "rotate(-10deg) scale(1.08)";
@@ -624,6 +650,17 @@ phoneInput.addEventListener("input", () => {
         }
 
     );
+
+    if (phoneHint) {
+        const digits = phoneInput.value.length;
+        if (digits === 10) {
+            phoneHint.textContent = "✓ 10 / 10 digits — Ready!";
+            phoneHint.classList.add("valid");
+        } else {
+            phoneHint.textContent = digits + " / 10 digits";
+            phoneHint.classList.remove("valid");
+        }
+    }
 
 });
 phoneInput.addEventListener("blur", () => {

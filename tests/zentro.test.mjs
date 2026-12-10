@@ -1085,3 +1085,27 @@ test("success.html: renders an empty-state message when lastOrder has no valid i
     "No recent order items found."
   );
 });
+
+test("index.html: #phone-hint counts digits live and flips to Ready at 10", () => {
+  const app = loadHtmlApp("index.html");
+  const phone = app.document.getElementById("phoneInput");
+  const hint = app.document.getElementById("phone-hint");
+
+  assert.equal(hint.textContent, "0 / 10 digits");
+  assert.ok(!hint.classList.contains("valid"));
+
+  phone.value = "12345";
+  phone.dispatchEvent({ type: "input" });
+  assert.equal(hint.textContent, "5 / 10 digits");
+  assert.ok(!hint.classList.contains("valid"));
+
+  phone.value = "1234567890";
+  phone.dispatchEvent({ type: "input" });
+  assert.equal(hint.textContent, "✓ 10 / 10 digits — Ready!");
+  assert.ok(hint.classList.contains("valid"));
+
+  phone.value = "123456789";
+  phone.dispatchEvent({ type: "input" });
+  assert.equal(hint.textContent, "9 / 10 digits");
+  assert.ok(!hint.classList.contains("valid"));
+});
