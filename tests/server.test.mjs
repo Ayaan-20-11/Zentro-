@@ -610,3 +610,50 @@ test("GET /api/products tolerates null and malformed catalog entries (#145)", as
   assert.equal(all.count, 6);
   assert.ok(all.products.every((p) => p !== null));
 });
+
+test("static assets return ETag and Cache-Control and honor If-None-Match with 304 (#115)", async () => {
+  const first = await rawRequest("/style.css");
+  assert.equal(first.status, 200);
+  const etag = first.headers.etag;
+  assert.match(etag, /^W\/"\d+-\d+"$/);
+  assert.equal(first.headers["cache-control"], "public, max-age=300");
+  assert.ok(first.body.length > 0);
+
+  // Matching If-None-Match returns 304 Not Modified with an empty body.
+  const notModified = await rawRequest("/style.css", {
+    headers: { "if-none-match": etag },
+  });
+  assert.equal(notModified.status, 304);
+  assert.equal(notModified.body, "");
+  assert.equal(notModified.headers.etag, etag);
+  assert.equal(notModified.headers["cache-control"], "public, max-age=300");
+
+  // Matching HEAD also returns 304 with an empty body.
+  const headNotModified = await rawRequest("/style.css", {
+    method: "HEAD",
+    headers: { "if-none-match": etag },
+  });
+  assert.equal(headNotModified.status, 304);
+  assert.equal(headNotModified.body, "");
+
+  // Comma-separated If-None-Match list containing the matching ETag also returns 304.
+  const listMatch = await rawRequest("/style.css", {
+    headers: { "if-none-match": `W/"0-0", ${etag}` },
+  });
+  assert.equal(listMatch.status, 304);
+  assert.equal(listMatch.body, "");
+
+  // Non-matching If-None-Match returns 200 OK with the full body.
+  const stale = await rawRequest("/style.css", {
+    headers: { "if-none-match": 'W/"0-0"' },
+  });
+  assert.equal(stale.status, 200);
+  assert.equal(stale.body, first.body);
+  assert.equal(stale.headers.etag, etag);
+  assert.equal(stale.headers["cache-control"], "public, max-age=300");
+
+  // API routes keep Cache-Control: no-store.
+  const api = await rawRequest("/api/health");
+  assert.equal(api.status, 200);
+  assert.equal(api.headers["cache-control"], "no-store");
+});
