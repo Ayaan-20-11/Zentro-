@@ -236,7 +236,9 @@ export function loadHtmlApp(htmlFile, initialStorage = {}, customLocalStorage = 
       if (!winListeners.has(type)) winListeners.set(type, []);
       winListeners.get(type).push(fn);
     },
-    dispatchEvent() {},
+    dispatchEvent(evt) {
+      for (const fn of winListeners.get(evt.type) || []) fn(evt);
+    },
   };
 
   class MockIntersectionObserver {

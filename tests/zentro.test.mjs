@@ -1157,3 +1157,46 @@ test("checkout.html placeOrder completes when localStorage.getItem throws (#144)
   assert.doesNotThrow(() => app.context.placeOrder());
   assert.equal(app.window.location.href, "success.html");
 });
+
+test("home.html: a storage event from another tab reloads cart badge, total and sidebar", () => {
+  const app = loadHtmlApp("home.html");
+  const { document, window, localStorage } = app;
+
+  // Another open tab wrote the shared cart.
+  localStorage.setItem(
+    "cart",
+    JSON.stringify([{ name: "Coffee Mug", price: 299, quantity: 2 }])
+  );
+  window.dispatchEvent({ type: "storage", key: "cart" });
+
+  assert.equal(document.getElementById("cart-count").innerText, 2);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹598");
+  assert.match(
+    document.getElementById("cart-items").innerHTML,
+    /Coffee Mug/
+  );
+
+  // localStorage.clear() in another tab (key === null) empties the cart.
+  localStorage.clear();
+  window.dispatchEvent({ type: "storage", key: null });
+
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹0");
+  assert.ok(
+    document.getElementById("cart-items")._children.some(
+      (node) => node.className === "cart-empty"
+    )
+  );
+});
+
+test("home.html: an unrelated storage event leaves the cart untouched", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([{ name: "Coffee Mug", price: 299, quantity: 2 }]),
+  });
+  const { document, window } = app;
+
+  window.dispatchEvent({ type: "storage", key: "userName" });
+
+  assert.equal(document.getElementById("cart-count").innerText, 2);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹598");
+});
