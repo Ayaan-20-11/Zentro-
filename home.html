@@ -1334,6 +1334,22 @@ observer.disconnect();
 observer.observe(statsSection);
 
 });
+
+// Cart changes written in another open tab (add, remove, reset or checkout)
+// fire a storage event there; reload the shared cart state and re-render so
+// the badge, total, shipping progress and sidebar stay in sync without a
+// manual refresh. A null key covers localStorage.clear().
+window.addEventListener("storage", function(event){
+
+if(event.key === "cart" || event.key === null){
+
+cart = safeParseStorage("cart").filter(item => item && typeof item === "object");
+
+loadCart();
+
+}
+
+});
 </script>
 <script src="script.js"></script>
 <div id="cart-sidebar">
