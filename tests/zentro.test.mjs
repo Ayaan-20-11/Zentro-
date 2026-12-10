@@ -1085,3 +1085,25 @@ test("success.html: renders an empty-state message when lastOrder has no valid i
     "No recent order items found."
   );
 });
+
+test("home.html: logo is a #top anchor and the footer has quick navigation links", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+
+  assert.match(home, /<body[^>]*id="top">/);
+  assert.match(home, /<a href="#top" class="logo">/);
+  assert.doesNotMatch(home, /<div class="logo">/);
+  assert.match(home, /<section class="stats reveal" id="stats">/);
+  assert.match(home, /<div class="products reveal" id="products">/);
+
+  const footerLinks = home.match(/<nav class="footer-links" aria-label="Quick navigation">[\s\S]*?<\/nav>/);
+  assert.ok(footerLinks, "footer quick-navigation nav exists");
+  for (const target of ["#top", "#products", "checkout.html", "index.html"]) {
+    assert.ok(footerLinks[0].includes(`href="${target}"`), `footer link to ${target}`);
+  }
+
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(css, /\.footer-links/);
+  assert.match(css, /\.footer-links a:focus-visible/);
+  const homeStyle = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.match(homeStyle, /\.logo\{[\s\S]*?text-decoration:none/);
+});

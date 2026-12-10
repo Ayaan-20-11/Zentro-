@@ -53,6 +53,8 @@ font-size:2rem;
 font-weight:700;
 
 color:#00c2ff;
+
+text-decoration:none;
 }
 
 .search-box{
@@ -449,13 +451,13 @@ outline-offset:2px;
 
 </style>
 </head>
-<body>
+<body id="top">
 
 <nav>
 
-<div class="logo">
+<a href="#top" class="logo">
 🛒 Zentro
-</div>
+</a>
 
 <div class="search-box">
 
@@ -495,7 +497,7 @@ Premium Shopping Experience For Everyone
 </p>
 </section>
 
-<section class="stats reveal">
+<section class="stats reveal" id="stats">
 
 <div>
 
@@ -526,7 +528,7 @@ Premium Shopping Experience For Everyone
 🔥 Featured Products
 </h2>
 
-<div class="products reveal">
+<div class="products reveal" id="products">
 
 <div class="card product-card">
 <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9" alt="iPhone 16">
@@ -1372,6 +1374,18 @@ Add To Cart 🛒
 <footer class="reveal">
 
 <h2>Zentro</h2>
+
+<nav class="footer-links" aria-label="Quick navigation">
+
+<a href="#top">Home</a>
+
+<a href="#products">Products</a>
+
+<a href="checkout.html">Checkout</a>
+
+<a href="index.html">Sign In</a>
+
+</nav>
 
 <p>
 Built by Ayaan Kapoor 🚀
