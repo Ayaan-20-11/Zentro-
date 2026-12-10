@@ -294,6 +294,16 @@ async function serve404Page(req, res, root) {
   }
 }
 
+function matchesIfNoneMatch(headerValue, etag) {
+  if (typeof headerValue !== "string") return false;
+  const trimmed = headerValue.trim();
+  if (!trimmed) return false;
+  if (trimmed === "*") return true;
+  const normalize = (tag) => tag.trim().replace(/^W\//, "");
+  const target = normalize(etag);
+  return trimmed.split(",").some((candidate) => normalize(candidate) === target);
+}
+
 async function handleStatic(req, res, rawPath, root) {
   if (req.method !== "GET" && req.method !== "HEAD") {
     return sendText(res, 405, "Method Not Allowed", { Allow: "GET, HEAD" });
@@ -320,10 +330,24 @@ async function handleStatic(req, res, rawPath, root) {
     const stat = await fs.promises.stat(realFile);
     if (!stat.isFile()) return sendText(res, 404, "Not Found");
 
+    const etag = `W/"${stat.size}-${Math.trunc(stat.mtimeMs)}"`;
+    const cacheControl = "public, max-age=300";
+
+    if (matchesIfNoneMatch(req.headers["if-none-match"], etag)) {
+      res.writeHead(304, {
+        ETag: etag,
+        "Cache-Control": cacheControl,
+        "X-Content-Type-Options": "nosniff",
+      });
+      return res.end();
+    }
+
     const type = CONTENT_TYPES[path.extname(realFile).toLowerCase()] || "application/octet-stream";
     res.writeHead(200, {
       "Content-Type": type,
       "Content-Length": stat.size,
+      ETag: etag,
+      "Cache-Control": cacheControl,
       "X-Content-Type-Options": "nosniff",
     });
     if (req.method === "HEAD") return res.end();
