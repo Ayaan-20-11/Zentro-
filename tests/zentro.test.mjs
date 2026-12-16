@@ -1397,3 +1397,36 @@ test("home.html: searchProducts caches trimmed data-title and avoids whitespace 
   assert.equal(iphoneTitle.textContent, "iPhone 16");
   assert.match(iphoneTitle.innerHTML, /<mark>iPhone<\/mark>/);
 });
+
+test("home.html + style.css: addToCart pulses #cart-count badge, handles rapid clicks, and respects prefers-reduced-motion (#222)", () => {
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(css, /@keyframes\s+cart-bump\b/);
+  assert.match(css, /#cart-count\.cart-bump\s*\{[^}]*\banimation\s*:/);
+  assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{[\s\S]*?#cart-count\.cart-bump\s*\{[^}]*\banimation\s*:\s*none\s*;/);
+
+  const app = loadHtmlApp("home.html");
+  const { document, context, timers } = app;
+  const badge = document.getElementById("cart-count");
+
+  assert.equal(badge.classList.contains("cart-bump"), false);
+
+  // First click adds .cart-bump and animationend removes it cleanly.
+  context.addToCart("iPhone 16", 79999);
+  assert.equal(badge.classList.contains("cart-bump"), true);
+  badge.dispatchEvent({ type: "animationend" });
+  assert.equal(badge.classList.contains("cart-bump"), false);
+
+  // Rapid consecutive clicks re-trigger cleanly and fallback timer clears the class.
+  context.addToCart("iPhone 16", 79999);
+  context.addToCart("Smart Watch", 4999);
+  assert.equal(badge.classList.contains("cart-bump"), true);
+  const bumpTimers = timers.filter((t) => t.ms === 320);
+  assert.equal(bumpTimers.length, 1);
+  bumpTimers[0].fn();
+  assert.equal(badge.classList.contains("cart-bump"), false);
+
+  // Missing #cart-count node does not throw in pulseCartBadge().
+  const originalGetById = document.getElementById;
+  document.getElementById = (id) => (id === "cart-count" ? null : originalGetById.call(document, id));
+  assert.doesNotThrow(() => context.pulseCartBadge());
+});

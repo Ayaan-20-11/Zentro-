@@ -1001,6 +1001,30 @@ updateShippingProgress(totalPrice);
 }
 
 
+let cartBumpTimeout;
+let cartBumpBound = false;
+
+function pulseCartBadge(){
+    const badge = document.getElementById("cart-count");
+    if(!badge || !badge.classList){
+        return;
+    }
+    if(!cartBumpBound && typeof badge.addEventListener === "function"){
+        cartBumpBound = true;
+        badge.addEventListener("animationend", function(){
+            clearTimeout(cartBumpTimeout);
+            badge.classList.remove("cart-bump");
+        });
+    }
+    clearTimeout(cartBumpTimeout);
+    badge.classList.remove("cart-bump");
+    void badge.offsetWidth;
+    badge.classList.add("cart-bump");
+    cartBumpTimeout = setTimeout(function(){
+        badge.classList.remove("cart-bump");
+    }, 320);
+}
+
 function addToCart(productName, price, qty = 1){
     const unitPrice = Number(price);
     if(!productName || !Number.isFinite(unitPrice) || unitPrice < 0){
@@ -1018,6 +1042,7 @@ existingProduct.quantity += qty;
 saveCart();
 
 loadCart();
+pulseCartBadge();
 
 showToast(
 productName +
@@ -1038,6 +1063,7 @@ quantity: qty
 saveCart();
 
 loadCart();
+pulseCartBadge();
 showToast(
 productName +
 
