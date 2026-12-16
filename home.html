@@ -1319,6 +1319,87 @@ trigger.focus();
 }
 
 }
+const FOCUSABLE_SELECTOR =
+    'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+function getFocusableElements(container){
+    if(!container || typeof container.querySelectorAll !== "function"){
+        return [];
+    }
+    return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(function(el){
+        if(!el || el.disabled || el.hidden){
+            return false;
+        }
+        if(typeof el.getAttribute === "function" && el.getAttribute("aria-hidden") === "true"){
+            return false;
+        }
+        if(el.style && (el.style.display === "none" || el.style.visibility === "hidden")){
+            return false;
+        }
+        return true;
+    });
+}
+
+function getActiveDialog(){
+    const popup = document.getElementById("product-popup");
+    if(popup && popup.style && popup.style.display === "flex"){
+        return popup;
+    }
+    const sidebar = document.getElementById("cart-sidebar");
+    if(sidebar && sidebar.classList && sidebar.classList.contains("active")){
+        return sidebar;
+    }
+    return null;
+}
+
+function handleModalKeydown(event){
+    if(!event){
+        return;
+    }
+    const dialog = getActiveDialog();
+    if(!dialog){
+        return;
+    }
+    if(event.key === "Escape"){
+        if(dialog.id === "product-popup" && typeof closePopup === "function"){
+            closePopup();
+        }else if(dialog.id === "cart-sidebar" && typeof closeCart === "function"){
+            closeCart();
+        }
+        return;
+    }
+    if(event.key !== "Tab"){
+        return;
+    }
+    const focusables = getFocusableElements(dialog);
+    if(focusables.length === 0){
+        return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const current = document.activeElement;
+    const inDialog = focusables.indexOf(current) !== -1;
+
+    if(event.shiftKey){
+        if(!inDialog || current === first){
+            if(typeof event.preventDefault === "function"){
+                event.preventDefault();
+            }
+            if(typeof last.focus === "function"){
+                last.focus();
+            }
+        }
+    }else if(!inDialog || current === last){
+        if(typeof event.preventDefault === "function"){
+            event.preventDefault();
+        }
+        if(typeof first.focus === "function"){
+            first.focus();
+        }
+    }
+}
+
+document.addEventListener("keydown", handleModalKeydown);
 function animateCounters(){
 
 const counters =

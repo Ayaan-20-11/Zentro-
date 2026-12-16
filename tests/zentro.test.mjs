@@ -1397,3 +1397,90 @@ test("home.html: searchProducts caches trimmed data-title and avoids whitespace 
   assert.equal(iphoneTitle.textContent, "iPhone 16");
   assert.match(iphoneTitle.innerHTML, /<mark>iPhone<\/mark>/);
 });
+
+test("home.html: Tab and Shift+Tab trap focus inside #product-popup and #cart-sidebar while open (#221)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const makeFocusable = (id, extra = {}) => {
+    const el = {
+      id,
+      disabled: false,
+      hidden: false,
+      style: {},
+      getAttribute: () => null,
+      focus() {
+        document.activeElement = el;
+      },
+      ...extra,
+    };
+    return el;
+  };
+
+  // 1. #product-popup focus trap (including skipping disabled and hidden controls)
+  const popup = document.getElementById("product-popup");
+  const popupTrigger = makeFocusable("card-btn");
+  const closePopupBtn = document.getElementById("close-popup");
+  closePopupBtn.focus = () => { document.activeElement = closePopupBtn; };
+  const disabledMinus = makeFocusable("popup-qty-minus", { disabled: true });
+  const hiddenControl = makeFocusable("hidden-btn", { style: { display: "none" } });
+  const plusBtn = makeFocusable("popup-qty-plus");
+  const addCartBtn = document.getElementById("popup-cart-btn");
+  addCartBtn.focus = () => { document.activeElement = addCartBtn; };
+  popup.querySelectorAll = () => [closePopupBtn, disabledMinus, hiddenControl, plusBtn, addCartBtn];
+
+  document.activeElement = popupTrigger;
+  context.showProduct(productCards[0]);
+  assert.equal(document.activeElement, closePopupBtn);
+
+  // Shift+Tab on first focusable wraps to last enabled visible focusable (#popup-cart-btn).
+  let prevented = false;
+  context.handleModalKeydown({ key: "Tab", shiftKey: true, preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(document.activeElement, addCartBtn);
+
+  // Tab on last focusable wraps back to first (#close-popup).
+  prevented = false;
+  context.handleModalKeydown({ key: "Tab", shiftKey: false, preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(document.activeElement, closePopupBtn);
+
+  // Tab on a middle focusable does not call preventDefault.
+  document.activeElement = plusBtn;
+  prevented = false;
+  context.handleModalKeydown({ key: "Tab", shiftKey: false, preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, false);
+
+  // Escape closes popup and restores focus to trigger.
+  context.handleModalKeydown({ key: "Escape" });
+  assert.equal(popup.style.display, "none");
+  assert.equal(document.activeElement, popupTrigger);
+
+  // 2. #cart-sidebar focus trap (empty and populated)
+  const sidebar = document.getElementById("cart-sidebar");
+  const cartTrigger = makeFocusable("cart-trigger");
+  const closeCartBtn = document.getElementById("close-cart");
+  closeCartBtn.focus = () => { document.activeElement = closeCartBtn; };
+  const browseBtn = makeFocusable("browse-btn");
+  const checkoutBtn = makeFocusable("checkout-btn");
+  sidebar.querySelectorAll = () => [browseBtn, checkoutBtn, closeCartBtn];
+
+  document.activeElement = cartTrigger;
+  context.openCart();
+  assert.equal(document.activeElement, closeCartBtn);
+
+  // Tab on last (#close-cart) wraps to first (browseBtn in empty state).
+  prevented = false;
+  context.handleModalKeydown({ key: "Tab", shiftKey: false, preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(document.activeElement, browseBtn);
+
+  // Shift+Tab on first wraps back to last (#close-cart).
+  prevented = false;
+  context.handleModalKeydown({ key: "Tab", shiftKey: true, preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(document.activeElement, closeCartBtn);
+
+  // Escape closes sidebar and restores focus to cartTrigger.
+  context.handleModalKeydown({ key: "Escape" });
+  assert.equal(sidebar.classList.contains("active"), false);
+  assert.equal(document.activeElement, cartTrigger);
+});
