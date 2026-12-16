@@ -884,3 +884,28 @@ test("GET /api/products supports comma-separated ?category= and bulk ?ids= looku
   assert.equal(pagedIds.count, 1);
   assert.equal(pagedIds.products[0].id, "headphones");
 });
+
+test("HEAD requests hitting sendText() preserve Content-Length and suppress response body (#219)", async () => {
+  const cases = [
+    { path: "/missing.txt", status: 404, expectedText: "Not Found" },
+    { path: "/../secret", status: 403, expectedText: "Forbidden" },
+    { path: "/%E0%A4%A", status: 400, expectedText: "Bad Request" },
+  ];
+
+  for (const { path: reqPath, status, expectedText } of cases) {
+    const getRes = await rawRequest(reqPath, { method: "GET" });
+    assert.equal(getRes.status, status, `GET ${reqPath}`);
+    assert.equal(getRes.body, expectedText);
+
+    const headRes = await rawRequest(reqPath, { method: "HEAD" });
+    assert.equal(headRes.status, status, `HEAD ${reqPath}`);
+    assert.equal(headRes.body, "");
+    assert.equal(headRes.rawBody.length, 0);
+    assert.equal(
+      headRes.headers["content-length"],
+      String(Buffer.byteLength(expectedText)),
+      `HEAD ${reqPath} Content-Length`
+    );
+    assert.equal(headRes.headers["content-length"], getRes.headers["content-length"]);
+  }
+});

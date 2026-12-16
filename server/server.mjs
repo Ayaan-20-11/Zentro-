@@ -114,7 +114,7 @@ function sendText(res, status, text, extraHeaders = {}) {
     "X-Content-Type-Options": "nosniff",
     ...extraHeaders,
   });
-  res.end(text);
+  res.end(res._isHead ? undefined : text);
 }
 
 function decodeSegment(segment) {
