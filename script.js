@@ -127,14 +127,19 @@ reveal();
 
 // Floating back-to-top button (issue #23): show it after scrolling
 // 300px, and smooth-scroll back to the top on click.
-const backToTopButton = document.getElementById("back-to-top");
-if (backToTopButton) {
+document.addEventListener("DOMContentLoaded", () => {
+  const backToTopButton = document.getElementById("back-to-top");
+  if (!backToTopButton) return;
   const toggleBackToTop = () => {
-    backToTopButton.classList.toggle("visible", window.scrollY > 300);
+    if (window.scrollY > 300) {
+      backToTopButton.classList.add("visible");
+    } else {
+      backToTopButton.classList.remove("visible");
+    }
   };
   window.addEventListener("scroll", toggleBackToTop, { passive: true });
   toggleBackToTop();
   backToTopButton.addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-}
+});
