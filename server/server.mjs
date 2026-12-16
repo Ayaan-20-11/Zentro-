@@ -319,6 +319,40 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
     });
   }
 
+  // GET/HEAD /api/orders/stats
+  if (segments.length === 2 && segments[1] === "stats") {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return sendJson(res, 405, { error: "Method Not Allowed" }, { Allow: "GET, HEAD" });
+    }
+    const orders = ordersStore.listOrders().filter((order) => order && typeof order === "object");
+    let totalRevenue = 0;
+    let freeDeliveryOrders = 0;
+    const byStatus = {};
+
+    for (const order of orders) {
+      if (typeof order.total === "number" && Number.isFinite(order.total) && order.total >= 0) {
+        totalRevenue += order.total;
+      }
+      if (order.freeDelivery === true) {
+        freeDeliveryOrders += 1;
+      }
+      const status =
+        typeof order.status === "string" && order.status.trim()
+          ? order.status.trim().toLowerCase()
+          : "unknown";
+      byStatus[status] = (byStatus[status] || 0) + 1;
+    }
+
+    const totalOrders = orders.length;
+    return sendJson(res, 200, {
+      totalOrders,
+      totalRevenue,
+      averageOrderValue: totalOrders === 0 ? null : Math.round(totalRevenue / totalOrders),
+      freeDeliveryOrders,
+      byStatus,
+    });
+  }
+
   // GET/HEAD /api/orders/:id
   if (segments.length === 2 && (req.method === "GET" || req.method === "HEAD")) {
     const id = decodeSegment(segments[1]);

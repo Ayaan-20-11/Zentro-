@@ -242,3 +242,88 @@ test("DELETE /api/orders/:id deletes an existing order and returns 404/405 prope
   assert.equal(missingDel.status, 404);
   assert.deepEqual(await missingDel.json(), { error: "Order not found" });
 });
+
+test("GET/HEAD /api/orders/stats returns empty, populated, and malformed-safe summaries (#216)", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zentro-orders-stats-"));
+  const statsOrdersFile = path.join(dir, "orders.json");
+  const statsServer = createServer({ ordersFilePath: statsOrdersFile });
+  await new Promise((resolve) => statsServer.listen(0, "127.0.0.1", resolve));
+  const statsBase = `http://127.0.0.1:${statsServer.address().port}`;
+  t.after(async () => {
+    await new Promise((resolve) => statsServer.close(resolve));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  // 1. Empty store
+  const emptyRes = await fetch(`${statsBase}/api/orders/stats`);
+  assert.equal(emptyRes.status, 200);
+  assert.deepEqual(await emptyRes.json(), {
+    totalOrders: 0,
+    totalRevenue: 0,
+    averageOrderValue: null,
+    freeDeliveryOrders: 0,
+    byStatus: {},
+  });
+
+  // 2. Populated store with orders above and below ₹5,000
+  const postToStats = (payload) =>
+    fetch(`${statsBase}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+  const o1 = await (await postToStats(validPayload({ items: [{ name: "iPhone 16", price: 79999, quantity: 1 }] }))).json();
+  await postToStats(validPayload({ items: [{ name: "Camera", price: 42000, quantity: 1 }] }));
+  await postToStats(validPayload({ items: [{ name: "Headphones", price: 2998, quantity: 1 }] }));
+
+  const popRes = await fetch(`${statsBase}/api/orders/stats`);
+  assert.equal(popRes.status, 200);
+  assert.deepEqual(await popRes.json(), {
+    totalOrders: 3,
+    totalRevenue: 124997,
+    averageOrderValue: 41666,
+    freeDeliveryOrders: 2,
+    byStatus: { confirmed: 3 },
+  });
+
+  // 3. HEAD returns 200 with empty body and matching JSON content-type
+  const headRes = await fetch(`${statsBase}/api/orders/stats`, { method: "HEAD" });
+  assert.equal(headRes.status, 200);
+  assert.match(headRes.headers.get("content-type"), /application\/json/);
+  assert.equal(await headRes.text(), "");
+
+  // 4. Unsupported method returns 405 with Allow: GET, HEAD
+  const postStats = await fetch(`${statsBase}/api/orders/stats`, { method: "POST" });
+  assert.equal(postStats.status, 405);
+  assert.equal(postStats.headers.get("allow"), "GET, HEAD");
+
+  // 5. Normal GET /api/orders/:id still resolves order IDs
+  const lookupRes = await fetch(`${statsBase}/api/orders/${o1.orderId}`);
+  assert.equal(lookupRes.status, 200);
+  assert.equal((await lookupRes.json()).orderId, o1.orderId);
+
+  // 6. Malformed entries in orders.json do not crash stats
+  fs.writeFileSync(
+    statsOrdersFile,
+    JSON.stringify({
+      orders: [
+        null,
+        { orderId: "ZT1", total: 5000, freeDelivery: true, status: "shipped" },
+        { orderId: "ZT2" },
+        { orderId: "ZT3", total: "bad", freeDelivery: "yes", status: "  DELIVERED " },
+      ],
+    }),
+    "utf8"
+  );
+
+  const malformedRes = await fetch(`${statsBase}/api/orders/stats`);
+  assert.equal(malformedRes.status, 200);
+  assert.deepEqual(await malformedRes.json(), {
+    totalOrders: 3,
+    totalRevenue: 5000,
+    averageOrderValue: 1667,
+    freeDeliveryOrders: 1,
+    byStatus: { shipped: 1, unknown: 1, delivered: 1 },
+  });
+});
