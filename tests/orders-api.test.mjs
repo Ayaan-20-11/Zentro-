@@ -242,3 +242,79 @@ test("DELETE /api/orders/:id deletes an existing order and returns 404/405 prope
   assert.equal(missingDel.status, 404);
   assert.deepEqual(await missingDel.json(), { error: "Order not found" });
 });
+
+test("POST /api/orders enforces configurable in-memory rate limit and resets after windowMs (#227)", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zentro-rate-limit-"));
+  const filePath = path.join(dir, "orders.json");
+  let now = 1_000_000;
+  const limitedServer = createServer({
+    ordersFilePath: filePath,
+    orderRateLimit: { windowMs: 10_000, max: 2, now: () => now },
+  });
+  await new Promise((resolve) => limitedServer.listen(0, "127.0.0.1", resolve));
+  t.after(async () => {
+    await new Promise((resolve) => limitedServer.close(resolve));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const limitedBase = `http://127.0.0.1:${limitedServer.address().port}`;
+
+  const sendPost = () =>
+    fetch(`${limitedBase}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validPayload()),
+    });
+
+  // Requests within max succeed with 201.
+  const first = await sendPost();
+  assert.equal(first.status, 201);
+  now += 1_000;
+  const second = await sendPost();
+  assert.equal(second.status, 201);
+
+  // Third request within windowMs returns 429 with positive integer Retry-After.
+  now += 1_000;
+  const blocked = await sendPost();
+  assert.equal(blocked.status, 429);
+  const retryAfter = blocked.headers.get("retry-after");
+  assert.match(retryAfter || "", /^[1-9]\d*$/);
+  assert.equal(Number(retryAfter), 8);
+  assert.deepEqual(await blocked.json(), {
+    error: "Too many order requests, please try again later",
+  });
+
+  // GET /api/orders and GET /api/products are unaffected while POST is rate-limited.
+  const getOrders = await fetch(`${limitedBase}/api/orders`);
+  assert.equal(getOrders.status, 200);
+  const getProducts = await fetch(`${limitedBase}/api/products`);
+  assert.equal(getProducts.status, 200);
+
+  // Advancing time past windowMs resets the rate limit cleanly.
+  now += 9_000;
+  const afterReset = await sendPost();
+  assert.equal(afterReset.status, 201);
+});
+
+test("createServer({ orderRateLimit: false }) disables POST /api/orders rate limiting (#227)", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zentro-no-rate-limit-"));
+  const filePath = path.join(dir, "orders.json");
+  const unlimitedServer = createServer({
+    ordersFilePath: filePath,
+    orderRateLimit: false,
+  });
+  await new Promise((resolve) => unlimitedServer.listen(0, "127.0.0.1", resolve));
+  t.after(async () => {
+    await new Promise((resolve) => unlimitedServer.close(resolve));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const unlimitedBase = `http://127.0.0.1:${unlimitedServer.address().port}`;
+
+  for (let i = 0; i < 5; i += 1) {
+    const res = await fetch(`${unlimitedBase}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validPayload({ customerName: `Buyer ${i}` })),
+    });
+    assert.equal(res.status, 201);
+  }
+});

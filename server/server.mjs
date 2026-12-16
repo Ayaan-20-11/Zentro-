@@ -256,9 +256,67 @@ function validateOrderPayload(body) {
   };
 }
 
-async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
+const DEFAULT_ORDER_RATE_LIMIT = { windowMs: 60_000, max: 30 };
+
+function createRateLimiter(config) {
+  if (config === false) return null;
+  const opts = config && typeof config === "object" ? config : {};
+  const windowMs =
+    typeof opts.windowMs === "number" && Number.isFinite(opts.windowMs) && opts.windowMs > 0
+      ? opts.windowMs
+      : DEFAULT_ORDER_RATE_LIMIT.windowMs;
+  const max =
+    typeof opts.max === "number" && Number.isInteger(opts.max) && opts.max > 0
+      ? opts.max
+      : DEFAULT_ORDER_RATE_LIMIT.max;
+  const nowFn = typeof opts.now === "function" ? opts.now : Date.now;
+  const hitsByKey = new Map();
+
+  return function checkLimit(key) {
+    const now = nowFn();
+    const cutoff = now - windowMs;
+    const timestamps = (hitsByKey.get(key) || []).filter((ts) => ts > cutoff);
+
+    if (timestamps.length >= max) {
+      hitsByKey.set(key, timestamps);
+      const retryAfterMs = Math.max(1, timestamps[0] + windowMs - now);
+      return {
+        allowed: false,
+        retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / 1000)),
+      };
+    }
+
+    timestamps.push(now);
+    hitsByKey.set(key, timestamps);
+
+    if (hitsByKey.size > 1000) {
+      for (const [k, list] of hitsByKey) {
+        const active = list.filter((ts) => ts > cutoff);
+        if (active.length === 0) hitsByKey.delete(k);
+        else hitsByKey.set(k, active);
+      }
+    }
+
+    return { allowed: true };
+  };
+}
+
+async function handleOrdersApi(req, res, segments, searchParams, ordersStore, orderRateLimiter) {
   // POST /api/orders
   if (segments.length === 1 && req.method === "POST") {
+    if (orderRateLimiter) {
+      const clientKey = req.socket?.remoteAddress || "unknown";
+      const limitResult = orderRateLimiter(clientKey);
+      if (!limitResult.allowed) {
+        return sendJson(
+          res,
+          429,
+          { error: "Too many order requests, please try again later" },
+          { "Retry-After": String(limitResult.retryAfterSeconds) }
+        );
+      }
+    }
+
     let body;
     try {
       body = await readJsonBody(req);
@@ -363,12 +421,12 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
 
 // --- API -------------------------------------------------------------------
 
-async function handleApi(req, res, rawPath, searchParams, products, ordersStore) {
+async function handleApi(req, res, rawPath, searchParams, products, ordersStore, orderRateLimiter) {
   // "/api/products/" and "/api/products" are the same route.
   const segments = rawPath.split("/").filter(Boolean).slice(1); // drop "api"
 
   if (segments[0] === "orders") {
-    return handleOrdersApi(req, res, segments, searchParams, ordersStore);
+    return handleOrdersApi(req, res, segments, searchParams, ordersStore, orderRateLimiter);
   }
 
   // HEAD mirrors GET per RFC 9110 (same headers, no body) so uptime monitors
@@ -770,6 +828,7 @@ export function createServer(options = {}) {
   const ordersStore =
     options.ordersStore ||
     createOrdersStore(options.ordersFilePath ? { filePath: options.ordersFilePath } : {});
+  const orderRateLimiter = createRateLimiter(options.orderRateLimit);
 
   return http.createServer(async (req, res) => {
     // Use the raw path, not url.pathname: the URL parser silently resolves
@@ -806,7 +865,7 @@ export function createServer(options = {}) {
             return res.end();
           }
         }
-        return await handleApi(req, res, rawPath, searchParams, products, ordersStore);
+        return await handleApi(req, res, rawPath, searchParams, products, ordersStore, orderRateLimiter);
       }
       return await handleStatic(req, res, rawPath, root);
     } catch {
