@@ -1397,3 +1397,105 @@ test("home.html: searchProducts caches trimmed data-title and avoids whitespace 
   assert.equal(iphoneTitle.textContent, "iPhone 16");
   assert.match(iphoneTitle.innerHTML, /<mark>iPhone<\/mark>/);
 });
+
+test("404.html: displays missing pathname safely via textContent and handles Go Back navigation (#224)", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "404.html"), "utf8");
+  assert.match(html, /<code\s+id="missing-path"[\s>]/);
+  assert.match(html, /<button\s+type="button"\s+id="go-back-btn"[\s>]/);
+
+  const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/i);
+  assert.ok(scriptMatch, "404.html should include an inline script");
+  const scriptCode = scriptMatch[1];
+  assert.doesNotMatch(scriptCode, /\binnerHTML\b/, "404.html script must not use innerHTML");
+
+  function run404({ pathname, historyLength = 1 }) {
+    let backCalls = 0;
+    let innerHtmlWrites = 0;
+    const listeners = new Map();
+    const attrs = new Map([["hidden", ""]]);
+
+    const pathEl = {
+      id: "missing-path",
+      hidden: true,
+      _text: "",
+      get textContent() {
+        return this._text;
+      },
+      set textContent(v) {
+        this._text = String(v);
+      },
+      set innerHTML(_v) {
+        innerHtmlWrites += 1;
+      },
+      setAttribute(name, value) {
+        attrs.set(name, String(value));
+      },
+      removeAttribute(name) {
+        attrs.delete(name);
+      },
+      hasAttribute(name) {
+        return attrs.has(name);
+      },
+    };
+
+    const backBtn = {
+      id: "go-back-btn",
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      click() {
+        for (const fn of listeners.get("click") || []) fn();
+      },
+    };
+
+    const windowObj = {
+      location: {
+        href: `http://localhost:3000${pathname || ""}`,
+        pathname,
+      },
+      history: {
+        length: historyLength,
+        back() {
+          backCalls += 1;
+        },
+      },
+    };
+
+    const context = vm.createContext({
+      window: windowObj,
+      document: {
+        getElementById(id) {
+          if (id === "missing-path") return pathEl;
+          if (id === "go-back-btn") return backBtn;
+          return null;
+        },
+      },
+    });
+
+    vm.runInContext(scriptCode, context, { filename: "404.html" });
+    return { pathEl, backBtn, windowObj, getBackCalls: () => backCalls, getInnerHtmlWrites: () => innerHtmlWrites };
+  }
+
+  // XSS payload is rendered strictly as plain text via textContent.
+  const xssPayload = "/<img src=x onerror=alert(1)>";
+  const xssRun = run404({ pathname: xssPayload, historyLength: 2 });
+  assert.equal(xssRun.pathEl.textContent, xssPayload);
+  assert.equal(xssRun.pathEl.hidden, false);
+  assert.equal(xssRun.pathEl.hasAttribute("hidden"), false);
+  assert.equal(xssRun.getInnerHtmlWrites(), 0);
+
+  // Clicking Go Back calls history.back() when history exists.
+  xssRun.backBtn.click();
+  assert.equal(xssRun.getBackCalls(), 1);
+  assert.notEqual(xssRun.windowObj.location.href, "/home.html");
+
+  // Missing/unavailable pathname hides #missing-path, and Go Back falls back to /home.html when history.length <= 1.
+  const emptyRun = run404({ pathname: "", historyLength: 1 });
+  assert.equal(emptyRun.pathEl.textContent, "");
+  assert.equal(emptyRun.pathEl.hidden, true);
+  assert.equal(emptyRun.pathEl.hasAttribute("hidden"), true);
+  emptyRun.backBtn.click();
+  assert.equal(emptyRun.getBackCalls(), 0);
+  assert.equal(emptyRun.windowObj.location.href, "/home.html");
+});

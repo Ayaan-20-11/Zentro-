@@ -63,7 +63,25 @@ margin-bottom:12px;
 
 p{
 color:rgba(255,255,255,.8);
-margin-bottom:28px;
+margin-bottom:20px;
+}
+
+.missing-path{
+display:inline-block;
+max-width:100%;
+margin-bottom:24px;
+padding:6px 14px;
+background:rgba(15,23,42,.55);
+border:1px solid rgba(0,194,255,.3);
+border-radius:999px;
+color:#7dd3fc;
+font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+font-size:13px;
+word-break:break-all;
+}
+
+.missing-path[hidden]{
+display:none;
 }
 
 .links{
@@ -73,17 +91,22 @@ gap:14px;
 justify-content:center;
 }
 
-.links a{
+.links a,
+.links button{
 display:inline-block;
 padding:12px 25px;
 background:#00c2ff;
 color:white;
 text-decoration:none;
+border:none;
 border-radius:12px;
+font-size:16px;
 font-weight:500;
+cursor:pointer;
 }
 
-.links a.secondary{
+.links a.secondary,
+.links button.secondary{
 background:rgba(255,255,255,.12);
 }
 
@@ -114,11 +137,17 @@ Page Not Found
 The page you are looking for does not exist or may have moved.
 </p>
 
+<code id="missing-path" class="missing-path" hidden></code>
+
 <div class="links">
 
 <a href="/home.html">
 Back to Storefront
 </a>
+
+<button type="button" id="go-back-btn" class="secondary">
+Go Back
+</button>
 
 <a href="/index.html" class="secondary">
 Home / Login
@@ -127,6 +156,42 @@ Home / Login
 </div>
 
 </main>
+
+<script>
+(function () {
+  var pathEl = document.getElementById("missing-path");
+  var pathname = window.location && typeof window.location.pathname === "string"
+    ? window.location.pathname.trim()
+    : "";
+
+  if (pathEl) {
+    if (pathname) {
+      pathEl.textContent = pathname;
+      pathEl.hidden = false;
+      if (typeof pathEl.removeAttribute === "function") {
+        pathEl.removeAttribute("hidden");
+      }
+    } else {
+      pathEl.textContent = "";
+      pathEl.hidden = true;
+      if (typeof pathEl.setAttribute === "function") {
+        pathEl.setAttribute("hidden", "");
+      }
+    }
+  }
+
+  var backBtn = document.getElementById("go-back-btn");
+  if (backBtn) {
+    backBtn.addEventListener("click", function () {
+      if (window.history && window.history.length > 1 && typeof window.history.back === "function") {
+        window.history.back();
+      } else if (window.location) {
+        window.location.href = "/home.html";
+      }
+    });
+  }
+})();
+</script>
 
 </body>
 
