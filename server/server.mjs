@@ -189,6 +189,12 @@ function createOrderId() {
   return `ZT${Date.now()}${rand}`;
 }
 
+const MAX_CUSTOMER_NAME_LENGTH = 100;
+const MAX_ADDRESS_LENGTH = 500;
+const MAX_ORDER_ITEMS = 50;
+const MAX_ITEM_NAME_LENGTH = 150;
+const MAX_ITEM_QUANTITY = 99;
+
 function validateOrderPayload(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return { error: "Request body must be a JSON object" };
@@ -199,10 +205,16 @@ function validateOrderPayload(body) {
   if (!customerName) {
     return { error: "customerName must be a non-empty string" };
   }
+  if (customerName.length > MAX_CUSTOMER_NAME_LENGTH) {
+    return { error: `customerName must be at most ${MAX_CUSTOMER_NAME_LENGTH} characters` };
+  }
 
   const address = typeof body.address === "string" ? body.address.trim() : "";
   if (!address) {
     return { error: "address must be a non-empty string" };
+  }
+  if (address.length > MAX_ADDRESS_LENGTH) {
+    return { error: `address must be at most ${MAX_ADDRESS_LENGTH} characters` };
   }
 
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
@@ -213,8 +225,12 @@ function validateOrderPayload(body) {
   if (!Array.isArray(body.items) || body.items.length === 0) {
     return { error: "items must be a non-empty array" };
   }
+  if (body.items.length > MAX_ORDER_ITEMS) {
+    return { error: `items must contain at most ${MAX_ORDER_ITEMS} entries` };
+  }
 
   const items = [];
+  let subtotal = 0;
   for (const item of body.items) {
     if (!item || typeof item !== "object") {
       return { error: "each item must be an object" };
@@ -223,9 +239,15 @@ function validateOrderPayload(body) {
     if (!name) {
       return { error: "each item requires a non-empty name" };
     }
+    if (name.length > MAX_ITEM_NAME_LENGTH) {
+      return { error: `each item name must be at most ${MAX_ITEM_NAME_LENGTH} characters` };
+    }
     const price = typeof item.price === "number" ? item.price : Number.NaN;
     if (!Number.isFinite(price) || price < 0) {
       return { error: "each item requires a finite price >= 0" };
+    }
+    if (!Number.isSafeInteger(price)) {
+      return { error: "each item price must be a safe integer" };
     }
     const quantity =
       typeof item.quantity === "number" && Number.isInteger(item.quantity)
@@ -234,10 +256,17 @@ function validateOrderPayload(body) {
     if (!Number.isInteger(quantity) || quantity < 1) {
       return { error: "each item requires a positive integer quantity >= 1" };
     }
+    if (quantity > MAX_ITEM_QUANTITY) {
+      return { error: `each item quantity must be at most ${MAX_ITEM_QUANTITY}` };
+    }
+    const lineTotal = price * quantity;
+    if (!Number.isSafeInteger(lineTotal) || !Number.isSafeInteger(subtotal + lineTotal)) {
+      return { error: "order subtotal exceeds safe numeric range" };
+    }
+    subtotal += lineTotal;
     items.push({ name, price, quantity });
   }
 
-  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const freeDelivery = subtotal >= 5000;
 
   return {

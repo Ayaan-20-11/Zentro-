@@ -242,3 +242,70 @@ test("DELETE /api/orders/:id deletes an existing order and returns 404/405 prope
   assert.equal(missingDel.status, 404);
   assert.deepEqual(await missingDel.json(), { error: "Order not found" });
 });
+
+test("POST /api/orders enforces field length, item count, quantity, and safe subtotal bounds (#218)", async () => {
+  const halfSafe = Math.floor(Number.MAX_SAFE_INTEGER / 2) + 1;
+  const cases = [
+    [
+      validPayload({ customerName: "A".repeat(101) }),
+      "customerName must be at most 100 characters",
+    ],
+    [
+      validPayload({ address: "B".repeat(501) }),
+      "address must be at most 500 characters",
+    ],
+    [
+      validPayload({
+        items: Array.from({ length: 51 }, (_, i) => ({ name: `Item ${i}`, price: 100, quantity: 1 })),
+      }),
+      "items must contain at most 50 entries",
+    ],
+    [
+      validPayload({ items: [{ name: "C".repeat(151), price: 100, quantity: 1 }] }),
+      "each item name must be at most 150 characters",
+    ],
+    [
+      validPayload({ items: [{ name: "Watch", price: 100, quantity: 100 }] }),
+      "each item quantity must be at most 99",
+    ],
+    [
+      validPayload({ items: [{ name: "Watch", price: Number.MAX_SAFE_INTEGER + 1, quantity: 1 }] }),
+      "each item price must be a safe integer",
+    ],
+    [
+      validPayload({ items: [{ name: "Watch", price: halfSafe, quantity: 2 }] }),
+      "order subtotal exceeds safe numeric range",
+    ],
+    [
+      validPayload({
+        items: [
+          { name: "Watch A", price: halfSafe, quantity: 1 },
+          { name: "Watch B", price: halfSafe, quantity: 1 },
+        ],
+      }),
+      "order subtotal exceeds safe numeric range",
+    ],
+  ];
+
+  for (const [body, expectedError] of cases) {
+    const res = await postOrder(body);
+    assert.equal(res.status, 400, expectedError);
+    assert.deepEqual(await res.json(), { error: expectedError });
+  }
+
+  // Exact upper-bound valid payload succeeds with 201.
+  const atBounds = await postOrder(
+    validPayload({
+      customerName: "A".repeat(100),
+      address: "B".repeat(500),
+      items: Array.from({ length: 50 }, (_, i) => ({
+        name: i === 0 ? "C".repeat(150) : `Item ${i}`,
+        price: 10,
+        quantity: 99,
+      })),
+    })
+  );
+  assert.equal(atBounds.status, 201);
+  const created = await atBounds.json();
+  assert.equal(created.subtotal, 50 * 10 * 99);
+});
