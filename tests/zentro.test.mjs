@@ -1264,3 +1264,21 @@ test("storefront HTML pages contain a single <main> landmark (#182)", () => {
     );
   }
 });
+
+test("issue #23: home.html has a back-to-top button before the toast", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.match(home, /<button id="back-to-top"[^>]*aria-label="Back to top"/);
+  assert.ok(home.indexOf('id="back-to-top"') < home.indexOf('id="toast"'));
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(css, /#back-to-top\s*\{[^}]*position:\s*fixed/);
+  assert.match(css, /#back-to-top\s*\{[^}]*left:\s*20px/);
+  assert.match(css, /#back-to-top\.visible/);
+});
+
+test("issue #23: script.js toggles the button after 300px and smooth-scrolls", () => {
+  const script = fs.readFileSync(path.join(process.cwd(), "script.js"), "utf8");
+  assert.match(script, /getElementById\("back-to-top"\)/);
+  assert.match(script, /window\.scrollY > 300/);
+  assert.match(script, /classList\.toggle\("visible"/);
+  assert.match(script, /window\.scrollTo\(\{ top: 0, behavior: "smooth" \}\)/);
+});
