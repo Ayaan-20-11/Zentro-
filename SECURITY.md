@@ -2,16 +2,18 @@
 
 ## Project Security Status
 
-**Zentro is currently an early-stage static frontend prototype.**
+**Zentro is currently an early-stage e-commerce prototype for local development and learning.**
 
-At this stage, Zentro runs purely in the browser (`HTML`, `CSS`, `Vanilla JavaScript`, and `localStorage`) and does **not** yet provide:
+Zentro can run either as a static browser storefront (`HTML`, `CSS`, `Vanilla JavaScript`, and `localStorage`) or via its lightweight, zero-dependency local Node.js HTTP server (`server/server.mjs`), which serves static assets alongside local JSON REST APIs for products (`server/products.mjs`) and orders persisted to a local JSON file (`server/data/orders.json`, managed by `server/orders-store.mjs`).
 
-- Production-grade authentication or session management
-- A backend server or API layer
-- Database security or access-control rules
-- Real payment processing
+At this stage, Zentro is **not production-ready** and does **not** provide:
 
-Do not deploy the current prototype with sensitive user data or real transactions. Security hardening (including fixing client-side DOM/XSS risks and introducing proper backend/auth controls) is part of the project roadmap in [`README.md`](README.md).
+- Production-grade authentication, authorization, or session management
+- A hardened production database, encryption at rest, or access-control rules
+- Real payment processing or PCI-DSS compliance
+- Multi-tenant isolation or production deployment hardening
+
+Do not deploy the current prototype to the public internet with sensitive user data, personal information, or real transactions. Security hardening (including XSS prevention, HTTP security headers, input validation, and future auth/database controls) is tracked in the project roadmap in [`README.md`](README.md).
 
 ---
 

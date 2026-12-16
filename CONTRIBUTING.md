@@ -6,9 +6,9 @@
 
 Thank you for your interest in contributing to **Zentro**!
 
-Zentro is an **early-stage static e-commerce frontend prototype** built with plain HTML5, CSS3, and Vanilla JavaScript. All current functionality runs in the browser using static HTML pages (`index.html`, `home.html`, `checkout.html`, `success.html`) and browser `localStorage`—there is no backend server, database, real authentication, or payment gateway yet.
+Zentro is an **early-stage e-commerce storefront prototype** built with plain HTML5, CSS3, Vanilla JavaScript, and a **zero-dependency Node.js HTTP server** (`server/server.mjs`). It supports both a **static storefront mode** (`index.html`, `home.html`, `checkout.html`, `success.html`, and branded `404.html` using browser `localStorage`) and a **local Node.js API server mode** (`npm start`) serving static assets alongside JSON REST APIs for products (`server/products.mjs`) and orders (`server/orders-store.mjs`, persisted locally to `server/data/orders.json`). There is still no production database, real authentication, or payment gateway.
 
-First-time open-source contributors and experienced developers alike are warmly welcomed. Whether you are fixing a small CSS alignment bug, improving accessibility, writing tests, or building new frontend storefront features, we value respectful, thoughtful, and constructive collaboration.
+First-time open-source contributors and experienced developers alike are warmly welcomed. Whether you are fixing a small CSS alignment bug, improving accessibility, expanding the Node.js REST API, writing automated tests, or building new frontend storefront features, we value respectful, thoughtful, and constructive collaboration.
 
 ---
 
@@ -42,9 +42,17 @@ We welcome focused contributions across these areas (aligned with our [Planned R
 - **Responsive Design (`enhancement`):** Fixing mobile and tablet overflow or layout issues across `320px–1024px+` viewports.
 - **Accessibility (`accessibility`):** Missing `alt` attributes, `<label>` associations, keyboard navigation, and `:focus-visible` states.
 - **Performance (`enhancement`):** Image lazy loading, optimized asset sizes, and removing redundant DOM/listener work.
-- **Documentation (`documentation`):** Keeping [README.md](README.md), setup steps, and contributor docs accurate and up to date.
+- **Backend API & Server (`enhancement` / `backend`):** Expanding or hardening the zero-dependency Node.js server ([`server/server.mjs`](server/server.mjs)), product catalog endpoints ([`server/products.mjs`](server/products.mjs)), and file-backed Orders API ([`server/orders-store.mjs`](server/orders-store.mjs)) documented in [`docs/API.md`](docs/API.md).
+- **Documentation (`documentation`):** Keeping [README.md](README.md), [`docs/API.md`](docs/API.md), setup steps, and contributor docs accurate and up to date.
 - **Refactoring & Maintainability:** Removing dead/orphaned HTML/CSS, consolidating duplicate logic, and improving readability.
-- **Automated Tests:** Expanding test coverage in [`tests/`](tests/zentro.test.mjs) for existing and new frontend behaviors.
+- **Automated Tests:** Expanding test coverage across the dedicated suites in `tests/`:
+  - [`tests/zentro.test.mjs`](tests/zentro.test.mjs) (frontend DOM & storefront flows)
+  - [`tests/server.test.mjs`](tests/server.test.mjs) (HTTP server, static files, security headers, caching, and Products API)
+  - [`tests/orders-api.test.mjs`](tests/orders-api.test.mjs) (Orders REST API endpoints)
+  - [`tests/orders-store.test.mjs`](tests/orders-store.test.mjs) (atomic JSON orders persistence and recovery)
+  - [`tests/products.test.mjs`](tests/products.test.mjs) (product catalog data and filtering helpers)
+  - [`tests/storage.test.mjs`](tests/storage.test.mjs) (safe `localStorage` wrapper)
+  - [`tests/validate.test.mjs`](tests/validate.test.mjs) (repository static validator)
 
 > **Important:** Substantial changes (such as reorganizing the product catalog model or adding new dependencies) should always be discussed in a GitHub issue before implementation.
 
@@ -57,11 +65,13 @@ Zentro requires **no bundler, database, or third-party npm packages**.
 ### Required Software
 - [Git](https://git-scm.com/)
 - A modern web browser (Chrome, Brave, Firefox, Safari, or Edge)
-- [Node.js](https://nodejs.org/) `>= 20.0.0` (used to run the zero-dependency validation script and built-in `node --test` suite)
+- [Node.js](https://nodejs.org/) `>= 20.0.0` (used to run the zero-dependency local server via `npm start`, the static validation script, and the built-in `node --test` suites; CI runs on Node.js 20 and 22)
 - [Ruby](https://www.ruby-lang.org/) *(optional)*: when `ruby` is on your `PATH`, validation also fully parses `.github/` YAML. Without it, `npm run validate` still runs basic Node.js YAML checks (tabs, unclosed quotes/brackets, empty files, required keys) and prints a `WARN` that full parsing was skipped. CI runs on `ubuntu-latest`, which has Ruby.
-- **Local static server (pick one):**
-  - [Visual Studio Code](https://code.visualstudio.com/) with the **Live Server** extension (`ritwickdey.LiveServer`), preconfigured via [`.vscode/settings.json`](.vscode/settings.json) on port `5501`
-  - **Python 3** built-in HTTP server (`python3 -m http.server 5501`)
+- **Local server options:**
+  - **Node.js built-in server (Recommended):** Run `npm start` (`node server/server.mjs`) to serve the static storefront and live Products & Orders JSON REST APIs (default port `3000`; see [`docs/API.md`](docs/API.md)).
+  - **Static-only mode (optional fallback):**
+    - [Visual Studio Code](https://code.visualstudio.com/) with the **Live Server** extension (`ritwickdey.LiveServer`), preconfigured via [`.vscode/settings.json`](.vscode/settings.json) on port `5501`
+    - **Python 3** built-in HTTP server (`python3 -m http.server 5501`)
 
 ### Setup Steps
 
@@ -71,11 +81,12 @@ Zentro requires **no bundler, database, or third-party npm packages**.
    git clone https://github.com/<your-username>/Zentro-.git
    cd Zentro-
    ```
-3. **Start the application locally** using VS Code Live Server (**Go Live** on `index.html`) or Python:
+3. **Start the application locally** using the zero-dependency Node.js server (recommended, enables both static pages and the JSON API):
    ```bash
-   python3 -m http.server 5501
+   npm start
    ```
-4. **Open in your browser:** Visit [`http://localhost:5501/index.html`](http://localhost:5501/index.html) (entry screen) and test the flow through `home.html` → `checkout.html` → `success.html`.
+   *(Alternatively, for static-only frontend mode without API endpoints, use VS Code Live Server (**Go Live** on `index.html`) or `python3 -m http.server 5501`.)*
+4. **Open in your browser:** Visit [`http://localhost:3000/index.html`](http://localhost:3000/index.html) (or `http://localhost:5501/index.html` in static-only mode) and test the flow through `home.html` → `checkout.html` → `success.html` (and unknown routes for `404.html`).
 
 No `npm install` is required because `package.json` intentionally declares zero runtime or development dependencies.
 
@@ -186,7 +197,7 @@ Zentro **does not impose a strict one-commit-per-PR rule**:
 
 ## 9. Coding Standards
 
-Follow the conventions derived from Zentro's current static architecture:
+Follow the conventions derived from Zentro's zero-dependency frontend and Node.js server architecture:
 
 ### HTML
 - Include `<!DOCTYPE html>`, `<meta charset="UTF-8">`, and `<meta name="viewport" content="width=device-width, initial-scale=1.0">` on every page.
@@ -222,12 +233,12 @@ Zentro uses two lightweight, zero-dependency automated suites in addition to man
 | Test Name | Purpose | Prerequisites | Exact Execution Command | Expected Result | What Failure Means |
 |---|---|---|---|---|---|
 | **Static Repository Validation** | Validates `.js`/`.mjs` and inline `<script>` syntax, HTML document structure, unique IDs, `getElementById` targets, balanced CSS braces/comments, local asset/link targets, `.github/` YAML syntax, Markdown links/anchors, conflict markers, and `.env`/secret hygiene. | Node.js `>= 20`, Git; Ruby (`yaml`) optional for full YAML parsing | `npm run validate` *(or `node scripts/validate.mjs`)* | Prints `Validation passed cleanly across <N> repository files.` and exits `0`. | A syntax error, duplicate HTML `id`, broken local asset/link/anchor, invalid YAML, conflict marker, or forbidden file was detected—fix the reported file/line before pushing. |
-| **Automated Functional & Integration Tests** | Executes actual scripts from `index.html`, `home.html`, `checkout.html`, `success.html`, and `script.js` inside a Node `vm` DOM/`localStorage` harness (`tests/zentro.test.mjs`) covering entry validation, cart add/repeat/quantity/reset/persistence, search filtering, quick-view modal, mock checkout, and order confirmation. | Node.js `>= 20` | `npm test` *(or `node --test tests/*.test.mjs`)* | All tests pass (`fail 0`) and exits `0`. | Either a regression broke existing entry/cart/search/checkout behavior or an intentional change requires updating the corresponding test assertions in `tests/zentro.test.mjs`. |
+| **Automated Functional & Integration Tests** | Runs 155+ automated tests across `tests/*.test.mjs` covering the Node `vm` DOM/`localStorage` storefront harness ([`tests/zentro.test.mjs`](tests/zentro.test.mjs)), Node.js HTTP server & Products API ([`tests/server.test.mjs`](tests/server.test.mjs)), Orders REST API ([`tests/orders-api.test.mjs`](tests/orders-api.test.mjs)), atomic JSON orders store ([`tests/orders-store.test.mjs`](tests/orders-store.test.mjs)), product helpers ([`tests/products.test.mjs`](tests/products.test.mjs)), storage utilities ([`tests/storage.test.mjs`](tests/storage.test.mjs)), and static validator ([`tests/validate.test.mjs`](tests/validate.test.mjs)). | Node.js `>= 20` (tested on Node 20 & 22 in CI) | `npm test` *(or `node --test tests/*.test.mjs`)* | All tests pass (`fail 0`) and exits `0`. | Either a regression broke existing frontend/API behavior or an intentional change requires updating the corresponding test assertions in `tests/`. |
 | **Diff Whitespace & Conflict Check** | Detects trailing whitespace, blank lines at EOF added by your changes, and conflict markers across uncommitted changes or PR diff. | Git | `git diff --check` *(or `git diff --check origin/main...HEAD`)* | Exits `0` with no output. | Your edits introduced trailing whitespace or unresolved markers—clean up the reported lines. |
 
 ### Manual Browser Testing (Required for UI, CSS, and Interactive Changes)
 
-Automated DOM harness tests do not replace real browser rendering. Before submitting UI or interactive PRs, run `python3 -m http.server 5501` (or Live Server) and verify manually:
+Automated DOM harness and API tests do not replace real browser rendering. Before submitting UI or interactive PRs, run `npm start` (or `python3 -m http.server 5501` / Live Server for static-only mode) and verify manually:
 
 1. **Full Shopping Journey:** `index.html` validation & redirect → `home.html` greeting, search, quick-view modal, cart add/increment/decrement/reset, refresh persistence → `checkout.html` → `success.html`.
 2. **Console & Network Tabs:** Confirm zero new uncaught JavaScript errors or broken local assets in browser DevTools.
@@ -256,8 +267,8 @@ Typical pull request lifecycle:
 
 What to expect:
 - **Automated CI checks** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) run automatically on PRs targeting `main`:
-  - `validate` (*Repository & Static Validation*)
-  - `test` (*Automated Functional Tests*)
+  - `validate` (*Repository & Static Validation* + `git diff --check`)
+  - `test` (*Automated Functional Tests* across Node.js 20 and 22)
   - `pr-checks` (*Pull Request Hygiene*: PR title format, non-empty description, commit hygiene notices, newly added large binary warnings)
 - **Recommended Required Status Checks (Future Branch Protection):** Once CI is active on `main`, `Repository & Static Validation` (`validate`) and `Automated Functional Tests` (`test`) are intended to be configured as required status checks in GitHub branch protection rules. *(Note: branch protection is not currently enabled on `main`.)*
 - Passing CI is necessary for smooth review, though it does not automatically guarantee acceptance.
@@ -304,8 +315,7 @@ Before submitting your pull request, confirm:
 - [ ] Your branch name follows `<type>/<short-description>`.
 - [ ] Changes are focused on a single issue with no unrelated edits.
 - [ ] Code follows Zentro's HTML, CSS, JavaScript, and XSS-safety standards.
-- [ ] `npm run validate` and `npm test` both pass locally.
-- [ ] `git diff --check` reports zero whitespace or conflict errors.
+- [ ] `git diff --check`, `npm run validate`, and `npm test` all pass locally before opening the PR.
 - [ ] Affected flows were manually verified in a browser (desktop & mobile for UI changes).
 - [ ] Documentation and screenshots were updated if applicable.
 - [ ] Commit messages are clear and meaningful.
