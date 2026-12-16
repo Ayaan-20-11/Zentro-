@@ -964,7 +964,7 @@ plus.setAttribute("aria-label", "Increase quantity of " + item.name);
 plus.addEventListener("click", () => increaseQuantity(item.name));
 
 const price = document.createElement("p");
-price.textContent = "₹" + itemPrice;
+price.textContent = "₹" + itemPrice.toLocaleString("en-IN");
 
 row.appendChild(name);
 row.appendChild(minus);

@@ -1397,3 +1397,20 @@ test("home.html: searchProducts caches trimmed data-title and avoids whitespace 
   assert.equal(iphoneTitle.textContent, "iPhone 16");
   assert.match(iphoneTitle.innerHTML, /<mark>iPhone<\/mark>/);
 });
+
+test("home.html: loadCart formats per-item prices with en-IN locale commas (#220)", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "iPhone 16", price: 79999, quantity: 1 },
+      { name: "MacBook Pro", price: 129999, quantity: 2 },
+      { name: "T-Shirt", price: 799, quantity: 1 },
+    ]),
+  });
+  const rows = app.document.getElementById("cart-items")._children;
+  assert.equal(rows.length, 3);
+
+  const renderedPrices = rows.map((row) => row._children[4].textContent);
+  assert.deepEqual(renderedPrices, ["₹79,999", "₹1,29,999", "₹799"]);
+  assert.equal(app.document.getElementById("cart-count").innerText, 4);
+  assert.equal(app.document.getElementById("cart-total").innerText, "Total: ₹3,40,796");
+});
