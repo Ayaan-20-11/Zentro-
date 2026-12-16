@@ -884,3 +884,79 @@ test("GET /api/products supports comma-separated ?category= and bulk ?ids= looku
   assert.equal(pagedIds.count, 1);
   assert.equal(pagedIds.products[0].id, "headphones");
 });
+
+test("static assets emit Last-Modified and honor If-Modified-Since with If-None-Match precedence (#226)", async () => {
+  const first = await rawRequest("/style.css");
+  assert.equal(first.status, 200);
+  const etag = first.headers.etag;
+  const lastModified = first.headers["last-modified"];
+  assert.ok(lastModified, "200 response should include Last-Modified");
+  const lastModMs = Date.parse(lastModified);
+  assert.ok(Number.isFinite(lastModMs), "Last-Modified should be a valid HTTP date");
+
+  // Gzipped static 200 responses also include Last-Modified.
+  const gzipRes = await rawRequest("/home.html", {
+    headers: { "accept-encoding": "gzip" },
+  });
+  assert.equal(gzipRes.status, 200);
+  assert.equal(gzipRes.headers["content-encoding"], "gzip");
+  assert.ok(gzipRes.headers["last-modified"]);
+
+  // Exact matching If-Modified-Since returns 304 with empty body and caching headers.
+  const exactMatch = await rawRequest("/style.css", {
+    headers: { "if-modified-since": lastModified },
+  });
+  assert.equal(exactMatch.status, 304);
+  assert.equal(exactMatch.body, "");
+  assert.equal(exactMatch.headers.etag, etag);
+  assert.equal(exactMatch.headers["last-modified"], lastModified);
+  assert.equal(exactMatch.headers["cache-control"], "public, max-age=300");
+  assert.equal(exactMatch.headers["x-content-type-options"], "nosniff");
+
+  // Newer If-Modified-Since also returns 304 with empty body.
+  const newerDate = new Date(lastModMs + 60_000).toUTCString();
+  const newerMatch = await rawRequest("/style.css", {
+    headers: { "if-modified-since": newerDate },
+  });
+  assert.equal(newerMatch.status, 304);
+  assert.equal(newerMatch.body, "");
+  assert.equal(newerMatch.headers["last-modified"], lastModified);
+
+  // Older If-Modified-Since returns 200 with full body.
+  const olderDate = new Date(lastModMs - 60_000).toUTCString();
+  const olderRes = await rawRequest("/style.css", {
+    headers: { "if-modified-since": olderDate },
+  });
+  assert.equal(olderRes.status, 200);
+  assert.equal(olderRes.body, first.body);
+  assert.equal(olderRes.headers["last-modified"], lastModified);
+
+  // Invalid / unparseable If-Modified-Since is ignored gracefully and serves 200.
+  const invalidRes = await rawRequest("/style.css", {
+    headers: { "if-modified-since": "not-a-valid-date" },
+  });
+  assert.equal(invalidRes.status, 200);
+  assert.equal(invalidRes.body, first.body);
+
+  // RFC 9110 §13.1.3: If-None-Match takes precedence over If-Modified-Since.
+  // 1. Non-matching If-None-Match + newer If-Modified-Since => 200.
+  const etagMissNewDate = await rawRequest("/style.css", {
+    headers: {
+      "if-none-match": 'W/"0-0"',
+      "if-modified-since": newerDate,
+    },
+  });
+  assert.equal(etagMissNewDate.status, 200);
+  assert.equal(etagMissNewDate.body, first.body);
+
+  // 2. Matching If-None-Match + older If-Modified-Since => 304.
+  const etagHitOldDate = await rawRequest("/style.css", {
+    headers: {
+      "if-none-match": etag,
+      "if-modified-since": olderDate,
+    },
+  });
+  assert.equal(etagHitOldDate.status, 304);
+  assert.equal(etagHitOldDate.body, "");
+  assert.equal(etagHitOldDate.headers["last-modified"], lastModified);
+});

@@ -658,6 +658,16 @@ function matchesIfNoneMatch(headerValue, etag) {
   return trimmed.split(",").some((candidate) => normalize(candidate) === target);
 }
 
+function isNotModifiedSince(headerValue, mtimeMs) {
+  if (typeof headerValue !== "string") return false;
+  const trimmed = headerValue.trim();
+  if (!trimmed) return false;
+  const sinceMs = Date.parse(trimmed);
+  if (!Number.isFinite(sinceMs)) return false;
+  const fileMtimeSeconds = Math.floor(mtimeMs / 1000) * 1000;
+  return sinceMs >= fileMtimeSeconds;
+}
+
 async function handleStatic(req, res, rawPath, root) {
   if (req.method !== "GET" && req.method !== "HEAD") {
     return sendText(res, 405, "Method Not Allowed", { Allow: "GET, HEAD" });
@@ -685,11 +695,19 @@ async function handleStatic(req, res, rawPath, root) {
     if (!stat.isFile()) return sendText(res, 404, "Not Found");
 
     const etag = `W/"${stat.size}-${Math.trunc(stat.mtimeMs)}"`;
+    const lastModified = stat.mtime.toUTCString();
     const cacheControl = "public, max-age=300";
 
-    if (matchesIfNoneMatch(req.headers["if-none-match"], etag)) {
+    const ifNoneMatch = req.headers["if-none-match"];
+    const hasIfNoneMatch = typeof ifNoneMatch === "string" && ifNoneMatch.trim() !== "";
+    const isNotModified = hasIfNoneMatch
+      ? matchesIfNoneMatch(ifNoneMatch, etag)
+      : isNotModifiedSince(req.headers["if-modified-since"], stat.mtimeMs);
+
+    if (isNotModified) {
       res.writeHead(304, {
         ETag: etag,
+        "Last-Modified": lastModified,
         "Cache-Control": cacheControl,
         "X-Content-Type-Options": "nosniff",
       });
@@ -707,6 +725,7 @@ async function handleStatic(req, res, rawPath, root) {
         "Content-Length": compressed.length,
         Vary: mergeVaryHeader(res.getHeader("Vary"), "Accept-Encoding"),
         ETag: etag,
+        "Last-Modified": lastModified,
         "Cache-Control": cacheControl,
         "X-Content-Type-Options": "nosniff",
       });
@@ -717,6 +736,7 @@ async function handleStatic(req, res, rawPath, root) {
       "Content-Type": type,
       "Content-Length": stat.size,
       ETag: etag,
+      "Last-Modified": lastModified,
       "Cache-Control": cacheControl,
       "X-Content-Type-Options": "nosniff",
     });
