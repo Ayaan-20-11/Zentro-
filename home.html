@@ -793,7 +793,7 @@ Premium Shopping Experience For Everyone
 <button type="button" onclick="addToCart('Luxury Watch',12999)">Add To Cart</button>
 </div>
 </div>
-<p id="no-results" role="status"></p>
+<div id="no-results" role="status"></div>
 </div>
 
 </main>
@@ -1171,6 +1171,54 @@ function setTitleTextWithHighlight(target, title, input){
     target.appendChild(mark);
     target.appendChild(document.createTextNode(title.slice(index + input.length)));
 }
+const SUGGESTED_SEARCHES = ["iPhone", "Watch", "Shoes", "Laptop", "Headphones"];
+
+function applySuggestedSearch(term){
+    const searchInput = document.getElementById("searchInput");
+    if(!searchInput){
+        return;
+    }
+    searchInput.value = term;
+    searchProducts();
+    if(typeof searchInput.focus === "function"){
+        searchInput.focus();
+    }
+}
+
+function renderNoResults(container, query){
+    container.textContent = "";
+
+    const message = document.createElement("p");
+    message.className = "no-results-message";
+    message.textContent = `No products found matching "${query}".`;
+    container.appendChild(message);
+
+    const suggestions = document.createElement("div");
+    suggestions.className = "suggested-searches";
+
+    const label = document.createElement("span");
+    label.className = "suggested-searches-label";
+    label.textContent = "Try searching:";
+    suggestions.appendChild(label);
+
+    const chips = document.createElement("div");
+    chips.className = "suggested-search-chips";
+
+    SUGGESTED_SEARCHES.forEach(function(term){
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "suggested-search-chip";
+        chip.textContent = term;
+        chip.addEventListener("click", function(){
+            applySuggestedSearch(term);
+        });
+        chips.appendChild(chip);
+    });
+
+    suggestions.appendChild(chips);
+    container.appendChild(suggestions);
+}
+
 function searchProducts(){
     const query = document.getElementById("searchInput").value.trim();
     const input = query.toLowerCase();
@@ -1197,9 +1245,12 @@ function searchProducts(){
         setTitleTextWithHighlight(target, fullTitle, input);
     });
 
-    document.getElementById("no-results").textContent = matches === 0
-        ? `No products found matching "${query}".`
-        : "";
+    const noResults = document.getElementById("no-results");
+    if(matches === 0){
+        renderNoResults(noResults, query);
+    }else{
+        noResults.textContent = "";
+    }
 }
 let selectedProductName = "";
 let selectedProductPrice = 0;

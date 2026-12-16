@@ -232,7 +232,7 @@ test("home.html: product search trims whitespace, ignores case and restores all 
   input.value = "tablet";
   context.searchProducts();
   assert.equal(visibleNames().length, 0);
-  assert.equal(status.textContent, 'No products found matching "tablet".');
+  assert.equal(status._children[0].textContent, 'No products found matching "tablet".');
 
   for (const query of ["", "   "]) {
     input.value = "nonexistent";
@@ -247,15 +247,16 @@ test("home.html: product search trims whitespace, ignores case and restores all 
 test("home.html: product search displays an accessible empty state as plain text (#21)", () => {
   const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
   assert.match(home, /<input\b[^>]*type="search"[^>]*id="searchInput"[^>]*aria-label="Search products"[^>]*oninput="searchProducts\(\)"[^>]*>/);
-  assert.match(home, /<p id="no-results" role="status"><\/p>/);
+  assert.match(home, /<div id="no-results" role="status"><\/div>/);
 
   const { document, context, productCards } = loadHtmlApp("home.html");
   const payload = '<img src=x onerror=alert(1)>';
   document.getElementById("searchInput").value = payload;
   context.searchProducts();
   const status = document.getElementById("no-results");
-  assert.equal(status.textContent, `No products found matching "${payload}".`);
-  assert.equal(status.innerHTML, "");
+  assert.equal(status._children[0].textContent, `No products found matching "${payload}".`);
+  assert.match(status.innerHTML, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(status.innerHTML, /<img\b/);
   assert.ok(productCards.every((card) => card.style.display === "none"));
 
   document.getElementById("searchInput").value = "watch";
@@ -1396,4 +1397,53 @@ test("home.html: searchProducts caches trimmed data-title and avoids whitespace 
   assert.equal(productCards[0].style.display, "block");
   assert.equal(iphoneTitle.textContent, "iPhone 16");
   assert.match(iphoneTitle.innerHTML, /<mark>iPhone<\/mark>/);
+});
+
+test("home.html + style.css: empty search state renders clickable suggested search chips that filter and highlight matches (#223)", () => {
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(css, /\.suggested-search-chip\s*\{/);
+  assert.match(css, /\.suggested-search-chip:hover\s*\{/);
+  assert.match(css, /\.suggested-search-chip:focus-visible\s*\{[^}]*\boutline\s*:/);
+
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const searchInput = document.getElementById("searchInput");
+  let focused = false;
+  searchInput.focus = () => {
+    focused = true;
+    document.activeElement = searchInput;
+  };
+
+  searchInput.value = "nonexistent-xyz";
+  context.searchProducts();
+
+  const noResults = document.getElementById("no-results");
+  assert.ok(noResults._children.length >= 2, "empty state renders message and suggestion chips");
+
+  const suggestions = noResults._children.find((node) => node.className === "suggested-searches");
+  assert.ok(suggestions, "renders .suggested-searches container");
+  const chipsContainer = suggestions._children.find((node) => node.className === "suggested-search-chips");
+  assert.ok(chipsContainer, "renders .suggested-search-chips row");
+
+  const chips = chipsContainer._children;
+  assert.ok(chips.length >= 4, "renders multiple suggestion chips");
+  for (const chip of chips) {
+    assert.equal(chip.tagName, "BUTTON");
+    assert.equal(chip.type, "button");
+    assert.equal(chip.className, "suggested-search-chip");
+  }
+
+  const watchChip = chips.find((chip) => chip.textContent === "Watch");
+  assert.ok(watchChip, "includes a Watch suggestion chip");
+
+  watchChip.dispatchEvent({ type: "click" });
+
+  assert.equal(searchInput.value, "Watch");
+  assert.equal(focused, true);
+  assert.equal(noResults.textContent, "");
+
+  const visibleCards = productCards.filter((card) => card.style.display === "block");
+  assert.equal(visibleCards.length, 3);
+  for (const card of visibleCards) {
+    assert.match(card.querySelector("h3").innerHTML, /<mark>Watch<\/mark>/);
+  }
 });
