@@ -256,6 +256,22 @@ function validateOrderPayload(body) {
   };
 }
 
+const ORDER_STATUSES = Object.freeze([
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+]);
+const ORDER_STATUS_SET = new Set(ORDER_STATUSES);
+const VALID_STATUS_TRANSITIONS = Object.freeze({
+  confirmed: new Set(["processing", "shipped", "delivered", "cancelled"]),
+  processing: new Set(["shipped", "delivered", "cancelled"]),
+  shipped: new Set(["delivered", "cancelled"]),
+  delivered: new Set(),
+  cancelled: new Set(),
+});
+
 async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
   // POST /api/orders
   if (segments.length === 1 && req.method === "POST") {
@@ -332,6 +348,58 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
     return sendJson(res, 200, order);
   }
 
+  // PATCH /api/orders/:id
+  if (segments.length === 2 && req.method === "PATCH") {
+    const id = decodeSegment(segments[1]);
+    if (id === null) {
+      return sendJson(res, 400, { error: "Invalid order ID encoding" });
+    }
+
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      if (err && err.code === "PAYLOAD_TOO_LARGE") {
+        return sendJson(res, 413, { error: "Payload Too Large" });
+      }
+      if (err && err.code === "INVALID_JSON") {
+        return sendJson(res, 400, { error: "Invalid JSON" });
+      }
+      throw err;
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return sendJson(res, 400, { error: "Request body must be a JSON object" });
+    }
+
+    const nextStatus =
+      typeof body.status === "string" ? body.status.trim().toLowerCase() : "";
+    if (!ORDER_STATUS_SET.has(nextStatus)) {
+      return sendJson(res, 400, {
+        error: `status must be one of: ${ORDER_STATUSES.join(", ")}`,
+      });
+    }
+
+    const existing = ordersStore.getOrderById(id);
+    if (!existing) {
+      return sendJson(res, 404, { error: "Order not found" });
+    }
+
+    const currentStatus =
+      typeof existing.status === "string" && existing.status.trim()
+        ? existing.status.trim().toLowerCase()
+        : "confirmed";
+    const allowedTransitions = VALID_STATUS_TRANSITIONS[currentStatus];
+    if (!allowedTransitions || !allowedTransitions.has(nextStatus)) {
+      return sendJson(res, 400, {
+        error: `Cannot transition order from "${currentStatus}" to "${nextStatus}"`,
+      });
+    }
+
+    const updated = ordersStore.updateOrderStatus(id, nextStatus);
+    return sendJson(res, 200, updated);
+  }
+
   // DELETE /api/orders/:id
   if (segments.length === 2 && req.method === "DELETE") {
     const id = decodeSegment(segments[1]);
@@ -346,12 +414,12 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
   }
 
   if (segments[0] === "orders") {
-    const allow = segments.length === 1 ? "GET, HEAD, POST" : "GET, HEAD, DELETE";
+    const allow = segments.length === 1 ? "GET, HEAD, POST" : "GET, HEAD, PATCH, DELETE";
     if (
       req.method !== "GET" &&
       req.method !== "HEAD" &&
       !(segments.length === 1 && req.method === "POST") &&
-      !(segments.length === 2 && req.method === "DELETE")
+      !(segments.length === 2 && (req.method === "PATCH" || req.method === "DELETE"))
     ) {
       return sendJson(res, 405, { error: "Method Not Allowed" }, { Allow: allow });
     }

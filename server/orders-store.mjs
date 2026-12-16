@@ -90,6 +90,21 @@ export function createOrdersStore(options = {}) {
     return order;
   }
 
+  function updateOrderStatus(orderId, status) {
+    if (typeof orderId !== "string" || !orderId) return null;
+    const store = readOrders();
+    const index = store.orders.findIndex((order) => order && order.orderId === orderId);
+    if (index === -1) return null;
+    const updated = {
+      ...store.orders[index],
+      status,
+      updatedAt: new Date().toISOString(),
+    };
+    store.orders[index] = updated;
+    writeOrders(store);
+    return updated;
+  }
+
   function deleteOrder(orderId) {
     if (typeof orderId !== "string" || !orderId) return null;
     const store = readOrders();
@@ -105,6 +120,7 @@ export function createOrdersStore(options = {}) {
     listOrders,
     getOrderById,
     createOrder,
+    updateOrderStatus,
     deleteOrder,
   };
 }

@@ -108,3 +108,21 @@ test("getOrderById returns the exact matching order", (t) => {
 
   assert.deepEqual(store.getOrderById("ZT2"), second);
 });
+
+test("updateOrderStatus updates status, sets ISO updatedAt, and persists atomically (#215)", (t) => {
+  const { store, filePath } = createTempStore(t);
+  store.createOrder({ orderId: "ZT1", status: "confirmed", total: 5000 });
+
+  assert.equal(store.updateOrderStatus("", "processing"), null);
+  assert.equal(store.updateOrderStatus(null, "processing"), null);
+  assert.equal(store.updateOrderStatus("ZT404", "processing"), null);
+
+  const updated = store.updateOrderStatus("ZT1", "processing");
+  assert.equal(updated.orderId, "ZT1");
+  assert.equal(updated.status, "processing");
+  assert.equal(typeof updated.updatedAt, "string");
+  assert.ok(!Number.isNaN(Date.parse(updated.updatedAt)));
+
+  const reloaded = createOrdersStore({ filePath }).getOrderById("ZT1");
+  assert.deepEqual(reloaded, updated);
+});

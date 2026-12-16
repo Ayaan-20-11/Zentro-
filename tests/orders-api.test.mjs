@@ -226,7 +226,7 @@ test("DELETE /api/orders/:id deletes an existing order and returns 404/405 prope
 
   const methodRes = await fetch(`${base}/api/orders/${created.orderId}`, { method: "PUT" });
   assert.equal(methodRes.status, 405);
-  assert.equal(methodRes.headers.get("allow"), "GET, HEAD, DELETE");
+  assert.equal(methodRes.headers.get("allow"), "GET, HEAD, PATCH, DELETE");
   assert.deepEqual(await methodRes.json(), { error: "Method Not Allowed" });
 
   const delRes = await fetch(`${base}/api/orders/${created.orderId}`, { method: "DELETE" });
@@ -241,4 +241,77 @@ test("DELETE /api/orders/:id deletes an existing order and returns 404/405 prope
   const missingDel = await fetch(`${base}/api/orders/${created.orderId}`, { method: "DELETE" });
   assert.equal(missingDel.status, 404);
   assert.deepEqual(await missingDel.json(), { error: "Order not found" });
+});
+
+test("PATCH /api/orders/:id updates status across valid transitions and rejects invalid ones (#215)", async () => {
+  const created = await (await postOrder(validPayload({ customerName: "Status Buyer" }))).json();
+
+  const patchOrder = (id, body, { raw = false } = {}) =>
+    fetch(`${base}/api/orders/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: raw ? body : JSON.stringify(body),
+    });
+
+  // Valid transitions: confirmed -> processing -> shipped -> delivered
+  for (const status of ["processing", "shipped", "delivered"]) {
+    const res = await patchOrder(created.orderId, { status });
+    assert.equal(res.status, 200);
+    const updated = await res.json();
+    assert.equal(updated.orderId, created.orderId);
+    assert.equal(updated.status, status);
+    assert.equal(typeof updated.updatedAt, "string");
+    assert.ok(!Number.isNaN(Date.parse(updated.updatedAt)));
+  }
+
+  // Persisted to disk
+  const fetched = await (await fetch(`${base}/api/orders/${created.orderId}`)).json();
+  assert.equal(fetched.status, "delivered");
+
+  // Terminal state "delivered" rejects further transitions
+  const afterDelivered = await patchOrder(created.orderId, { status: "cancelled" });
+  assert.equal(afterDelivered.status, 400);
+  assert.deepEqual(await afterDelivered.json(), {
+    error: 'Cannot transition order from "delivered" to "cancelled"',
+  });
+
+  // Terminal state "cancelled" rejects further transitions
+  const toCancel = await (await postOrder(validPayload({ customerName: "Cancel Buyer" }))).json();
+  const cancelledRes = await patchOrder(toCancel.orderId, { status: "cancelled" });
+  assert.equal(cancelledRes.status, 200);
+  assert.equal((await cancelledRes.json()).status, "cancelled");
+
+  const afterCancelled = await patchOrder(toCancel.orderId, { status: "processing" });
+  assert.equal(afterCancelled.status, 400);
+  assert.deepEqual(await afterCancelled.json(), {
+    error: 'Cannot transition order from "cancelled" to "processing"',
+  });
+
+  // Invalid statuses, malformed JSON, missing order, oversized payload, bad ID encoding
+  const badStatus = await patchOrder(created.orderId, { status: "unknown" });
+  assert.equal(badStatus.status, 400);
+
+  const missingStatus = await patchOrder(created.orderId, {});
+  assert.equal(missingStatus.status, 400);
+
+  const badJson = await patchOrder(created.orderId, '{"status":', { raw: true });
+  assert.equal(badJson.status, 400);
+  assert.deepEqual(await badJson.json(), { error: "Invalid JSON" });
+
+  const notFound = await patchOrder("ZT-DOES-NOT-EXIST", { status: "processing" });
+  assert.equal(notFound.status, 404);
+  assert.deepEqual(await notFound.json(), { error: "Order not found" });
+
+  const badEncoding = await fetch(`${base}/api/orders/%E0%A4%A`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "processing" }),
+  });
+  assert.equal(badEncoding.status, 400);
+  assert.deepEqual(await badEncoding.json(), { error: "Invalid order ID encoding" });
+
+  const oversized = JSON.stringify({ status: "processing", pad: "x".repeat(70 * 1024) });
+  const tooLarge = await patchOrder(created.orderId, oversized, { raw: true });
+  assert.equal(tooLarge.status, 413);
+  assert.deepEqual(await tooLarge.json(), { error: "Payload Too Large" });
 });
