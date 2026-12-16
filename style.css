@@ -520,3 +520,33 @@ padding:0 2px;
     white-space: nowrap;
     border: 0;
 }
+
+/* Free Delivery badge on eligible product cards (#225) */
+.card .free-delivery-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    padding: 4px 10px;
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #6ee7b7;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+}
+
+@media (max-width: 768px) {
+    .card .free-delivery-badge {
+        top: 10px;
+        left: 10px;
+        padding: 3px 8px;
+        font-size: 0.68rem;
+    }
+}

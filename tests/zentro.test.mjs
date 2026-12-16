@@ -1397,3 +1397,40 @@ test("home.html: searchProducts caches trimmed data-title and avoids whitespace 
   assert.equal(iphoneTitle.textContent, "iPhone 16");
   assert.match(iphoneTitle.innerHTML, /<mark>iPhone<\/mark>/);
 });
+
+test("home.html + style.css: product cards priced >= ₹5,000 display Free Delivery badge and cards under ₹5,000 do not (#225)", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+
+  assert.match(css, /\.card\s+\.free-delivery-badge\s*\{[^}]*\bposition\s*:\s*absolute\s*;/);
+  assert.match(css, /\.card\s+\.free-delivery-badge\s*\{[^}]*\bpointer-events\s*:\s*none\s*;/);
+
+  const cardBlocks = html.split('<div class="card product-card">').slice(1);
+  assert.equal(cardBlocks.length, 16);
+
+  let eligibleCount = 0;
+  let ineligibleCount = 0;
+
+  for (const rawBlock of cardBlocks) {
+    const block = rawBlock.split("</div>\n</div>")[0];
+    const priceMatch = block.match(/<div class="price">\s*₹([\d,]+)\s*<\/div>/);
+    const titleMatch = block.match(/<h3[^>]*>[\s\S]*?<button[^>]*>([^<]+)<\/button>/);
+    assert.ok(priceMatch, "each product card declares a rupee price");
+    assert.ok(titleMatch, "each product card declares a title button");
+
+    const price = Number(priceMatch[1].replace(/,/g, ""));
+    const title = titleMatch[1].trim();
+    const hasBadge = /<span class="free-delivery-badge">Free Delivery<\/span>/.test(block);
+
+    if (price >= 5000) {
+      eligibleCount++;
+      assert.equal(hasBadge, true, `${title} (₹${price}) should display Free Delivery badge`);
+    } else {
+      ineligibleCount++;
+      assert.equal(hasBadge, false, `${title} (₹${price}) should not display Free Delivery badge`);
+    }
+  }
+
+  assert.equal(eligibleCount, 9);
+  assert.equal(ineligibleCount, 7);
+});
