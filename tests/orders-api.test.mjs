@@ -242,3 +242,41 @@ test("DELETE /api/orders/:id deletes an existing order and returns 404/405 prope
   assert.equal(missingDel.status, 404);
   assert.deepEqual(await missingDel.json(), { error: "Order not found" });
 });
+
+test("POST /api/orders requires Content-Type: application/json and returns 415 otherwise (#217)", async () => {
+  const payload = JSON.stringify(validPayload());
+
+  // Missing Content-Type header (use http.request or fetch without Content-Type).
+  // Note: fetch() with a string body sets text/plain;charset=UTF-8 by default, so test
+  // an explicit missing header via Buffer body with empty headers as well as explicit non-JSON types.
+  const missingHeader = await fetch(`${base}/api/orders`, {
+    method: "POST",
+    body: Buffer.from(payload, "utf8"),
+  });
+  assert.equal(missingHeader.status, 415);
+  assert.deepEqual(await missingHeader.json(), {
+    error: "Content-Type must be application/json",
+  });
+
+  for (const contentType of ["text/plain", "application/x-www-form-urlencoded", "text/html"]) {
+    const res = await fetch(`${base}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": contentType },
+      body: payload,
+    });
+    assert.equal(res.status, 415, contentType);
+    assert.deepEqual(await res.json(), {
+      error: "Content-Type must be application/json",
+    });
+  }
+
+  // Case-insensitive application/json with charset parameter succeeds with 201.
+  const withCharset = await fetch(`${base}/api/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "APPLICATION/JSON; charset=UTF-8" },
+    body: payload,
+  });
+  assert.equal(withCharset.status, 201);
+  const created = await withCharset.json();
+  assert.match(created.orderId, /^ZT\d+$/);
+});

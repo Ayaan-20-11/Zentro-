@@ -256,9 +256,19 @@ function validateOrderPayload(body) {
   };
 }
 
+function isJsonContentType(headerValue) {
+  if (typeof headerValue !== "string") return false;
+  const mediaType = headerValue.split(";")[0].trim().toLowerCase();
+  return mediaType === "application/json";
+}
+
 async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
   // POST /api/orders
   if (segments.length === 1 && req.method === "POST") {
+    if (!isJsonContentType(req.headers["content-type"])) {
+      return sendJson(res, 415, { error: "Content-Type must be application/json" });
+    }
+
     let body;
     try {
       body = await readJsonBody(req);
