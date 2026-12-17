@@ -1398,6 +1398,29 @@ test("home.html: searchProducts caches trimmed data-title and avoids whitespace 
   assert.match(iphoneTitle.innerHTML, /<mark>iPhone<\/mark>/);
 });
 
+test("home.html: addToCart pulses #cart-count badge and style.css respects prefers-reduced-motion (#222)", () => {
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(css, /@keyframes\s+cart-count-pulse/);
+  assert.match(css, /#cart-count\.cart-count-pulse/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+
+  const { document, context, timers } = loadHtmlApp("home.html");
+  const badge = document.getElementById("cart-count");
+  assert.equal(badge.classList.contains("cart-count-pulse"), false);
+
+  context.addToCart("iPhone 16", 79999);
+  assert.equal(badge.classList.contains("cart-count-pulse"), true);
+
+  const pulseTimer = timers.find((t) => t.ms === 450);
+  assert.ok(pulseTimer);
+  pulseTimer.fn();
+  assert.equal(badge.classList.contains("cart-count-pulse"), false);
+
+  // Adding an existing item also triggers the pulse again.
+  context.addToCart("iPhone 16", 79999);
+  assert.equal(badge.classList.contains("cart-count-pulse"), true);
+});
+
 test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and #cart-sidebar and restore trigger focus (#221)", () => {
   const origLoad = loadHtmlApp("home.html");
   const { document, context, productCards } = origLoad;
