@@ -1420,3 +1420,101 @@ test("home.html: addToCart pulses #cart-count badge and style.css respects prefe
   context.addToCart("iPhone 16", 79999);
   assert.equal(badge.classList.contains("cart-count-pulse"), true);
 });
+
+test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and #cart-sidebar and restore trigger focus (#221)", () => {
+  const origLoad = loadHtmlApp("home.html");
+  const { document, context, productCards } = origLoad;
+
+  const capturedListeners = new Map();
+  const sidebarEl = document.getElementById("cart-sidebar");
+  const popupEl = document.getElementById("product-popup");
+  const sandboxDoc = {
+    body: document.body,
+    activeElement: null,
+    getElementById(id) {
+      if (id === "close-cart") return cartLast;
+      if (id === "close-popup") return popupClose;
+      return document.getElementById(id);
+    },
+    querySelectorAll: () => [],
+    addEventListener(type, fn) {
+      if (!capturedListeners.has(type)) capturedListeners.set(type, []);
+      capturedListeners.get(type).push(fn);
+    },
+  };
+
+  const makeFocusable = (targetDoc, id, disabled = false) => {
+    const el = {
+      id,
+      disabled,
+      hidden: false,
+      style: {},
+      focus() {
+        targetDoc.activeElement = el;
+      },
+      getAttribute() {
+        return null;
+      },
+    };
+    return el;
+  };
+
+  const triggerBtn = makeFocusable(sandboxDoc, "trigger-btn");
+  const cartFirst = makeFocusable(sandboxDoc, "cart-checkout");
+  const cartLast = makeFocusable(sandboxDoc, "close-cart");
+  const popupTrigger = makeFocusable(document, "popup-trigger");
+  const popupClose = makeFocusable(sandboxDoc, "close-popup");
+  const popupMinusDisabled = makeFocusable(sandboxDoc, "popup-qty-minus", true);
+  const popupAddBtn = makeFocusable(sandboxDoc, "popup-cart-btn");
+
+  sandboxDoc.activeElement = triggerBtn;
+  sidebarEl.querySelectorAll = () => [cartFirst, cartLast];
+  popupEl.querySelectorAll = () => [popupClose, popupMinusDisabled, popupAddBtn];
+
+  const winListeners = new Map();
+  const vmCtx = vm.createContext({
+    document: sandboxDoc,
+    window: {
+      innerHeight: 900,
+      addEventListener(t, fn) {
+        if (!winListeners.has(t)) winListeners.set(t, []);
+        winListeners.get(t).push(fn);
+      },
+      dispatchEvent() {},
+    },
+    localStorage: origLoad.localStorage,
+    Event: class Event { constructor(t) { this.type = t; } },
+  });
+  vm.runInContext(fs.readFileSync(path.join(process.cwd(), "script.js"), "utf8"), vmCtx);
+
+  const keydown = (key, shiftKey = false) => {
+    let prevented = false;
+    const evt = { key, shiftKey, preventDefault() { prevented = true; } };
+    for (const fn of capturedListeners.get("keydown") || []) {
+      fn(evt);
+    }
+    return prevented;
+  };
+
+  // Cart sidebar Tab / Shift+Tab wrap + restore focus
+  vmCtx.openCart();
+  assert.equal(sandboxDoc.activeElement, cartLast);
+  assert.equal(keydown("Tab", false), true);
+  assert.equal(sandboxDoc.activeElement, cartFirst);
+  assert.equal(keydown("Tab", true), true);
+  assert.equal(sandboxDoc.activeElement, cartLast);
+  vmCtx.closeCart();
+  assert.equal(sandboxDoc.activeElement, triggerBtn);
+
+  // Popup focus trap (skips disabled minus button) + restore focus
+  document.activeElement = popupTrigger;
+  context.showProduct(productCards[0]);
+  assert.equal(popupEl.style.display, "flex");
+  sandboxDoc.activeElement = popupAddBtn;
+  assert.equal(keydown("Tab", false), true);
+  assert.equal(sandboxDoc.activeElement, popupClose);
+  assert.equal(keydown("Tab", true), true);
+  assert.equal(sandboxDoc.activeElement, popupAddBtn);
+  context.closePopup();
+  assert.equal(document.activeElement, popupTrigger);
+});

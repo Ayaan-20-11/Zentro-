@@ -242,3 +242,42 @@ test("DELETE /api/orders/:id deletes an existing order and returns 404/405 prope
   assert.equal(missingDel.status, 404);
   assert.deepEqual(await missingDel.json(), { error: "Order not found" });
 });
+
+test("POST /api/orders enforces configurable in-memory rate limit and resets after window (#227)", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zentro-rate-limit-"));
+  let nowMs = 1_000_000;
+  const limitedServer = createServer({
+    ordersFilePath: path.join(dir, "orders.json"),
+    orderRateLimit: { max: 2, windowMs: 1000, now: () => nowMs },
+  });
+  await new Promise((resolve) => limitedServer.listen(0, "127.0.0.1", resolve));
+  t.after(async () => {
+    await new Promise((resolve) => limitedServer.close(resolve));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const limitedBase = `http://127.0.0.1:${limitedServer.address().port}`;
+  const sendOrder = () =>
+    fetch(`${limitedBase}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validPayload()),
+    });
+
+  assert.equal((await sendOrder()).status, 201);
+  assert.equal((await sendOrder()).status, 201);
+
+  const blocked = await sendOrder();
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get("retry-after"), "1");
+  assert.deepEqual(await blocked.json(), {
+    error: "Too many order requests. Please try again later.",
+  });
+
+  // GET /api/orders remains available while POST is rate-limited.
+  assert.equal((await fetch(`${limitedBase}/api/orders`)).status, 200);
+
+  // Advance clock past windowMs -> requests succeed again.
+  nowMs += 1000;
+  assert.equal((await sendOrder()).status, 201);
+});
