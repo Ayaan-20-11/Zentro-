@@ -1019,6 +1019,8 @@ saveCart();
 
 loadCart();
 
+pulseCartBadge();
+
 showToast(
 productName +
 
@@ -1038,12 +1040,27 @@ quantity: qty
 saveCart();
 
 loadCart();
+pulseCartBadge();
 showToast(
 productName +
 
 " Added To Cart 🛒"
 );
 
+}
+let cartPulseTimeout;
+function pulseCartBadge(){
+    const badge = document.getElementById("cart-count");
+    if(!badge){
+        return;
+    }
+    badge.classList.remove("cart-count-pulse");
+    void badge.offsetWidth;
+    badge.classList.add("cart-count-pulse");
+    clearTimeout(cartPulseTimeout);
+    cartPulseTimeout = setTimeout(function(){
+        badge.classList.remove("cart-count-pulse");
+    }, 450);
 }
 let toastTimeout;
 
