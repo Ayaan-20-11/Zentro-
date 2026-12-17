@@ -794,6 +794,16 @@ Premium Shopping Experience For Everyone
 </div>
 </div>
 <p id="no-results" role="status"></p>
+<div id="suggested-searches" class="suggested-searches" hidden>
+<span class="suggested-searches-label">Try searching for:</span>
+<div class="suggested-chips">
+<button type="button" class="suggested-chip" onclick="applySuggestedSearch('Watch')">Watch</button>
+<button type="button" class="suggested-chip" onclick="applySuggestedSearch('Shoes')">Shoes</button>
+<button type="button" class="suggested-chip" onclick="applySuggestedSearch('Laptop')">Laptop</button>
+<button type="button" class="suggested-chip" onclick="applySuggestedSearch('Headphones')">Headphones</button>
+<button type="button" class="suggested-chip" onclick="applySuggestedSearch('iPhone 16')">iPhone 16</button>
+</div>
+</div>
 </div>
 
 </main>
@@ -1200,6 +1210,19 @@ function searchProducts(){
     document.getElementById("no-results").textContent = matches === 0
         ? `No products found matching "${query}".`
         : "";
+    const suggestedSearches = document.getElementById("suggested-searches");
+    if(suggestedSearches){
+        suggestedSearches.hidden = matches !== 0;
+    }
+}
+function applySuggestedSearch(term){
+    const input = document.getElementById("searchInput");
+    if(!input) return;
+    input.value = term;
+    searchProducts();
+    if(typeof input.focus === "function"){
+        input.focus();
+    }
 }
 let selectedProductName = "";
 let selectedProductPrice = 0;
