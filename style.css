@@ -520,3 +520,17 @@ padding:0 2px;
     white-space: nowrap;
     border: 0;
 }
+
+#popup-description {
+    margin: 12px 0 18px;
+    color: #cbd5e1;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+    #popup-description {
+        font-size: 13px;
+        line-height: 1.6;
+    }
+}
