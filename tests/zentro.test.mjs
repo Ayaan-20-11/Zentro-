@@ -1642,8 +1642,9 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
 });
 
 test ('verfy print-receipt exists with type button and window.print', () => {
-  const printBtn = document.getElementById("print-receipt-btn");
-  assert.ok(printBtn);
-  assert.equal(printBtn.type, "button");
-  assert.equal(typeof window.print, "function");
+  const html = fs.readFileSync(path.join(process.cwd(), "success.html"), "utf8");
+  assert.match(html, /<button[^>]*onclick="window\.print\(\)"[^>]*type="button"[^>]*id="print-receipt-btn"/);
+  assert.match(html, /@media\s+print\s*\{[\s\S]*#print-receipt-btn[\s\S]*display:\s*none/);
+  assert.match(html, /@media\s+print\s*\{[\s\S]*color:\s*#111827/);
+
 });
