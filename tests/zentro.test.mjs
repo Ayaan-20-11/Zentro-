@@ -290,6 +290,128 @@ test("home.html: product modal locks scrolling until closed or added to cart (#1
   assert.equal(body.style.overflow, "auto");
 });
 
+test("home.html: related products load, render safely, and open the selected product (#181)", async () => {
+  const app = loadHtmlApp("home.html");
+  const { document, context, productCards, window } = app;
+  window.location.protocol = "http:";
+
+  let requestedUrl = "";
+  context.fetch = async (url) => {
+    requestedUrl = url;
+    return {
+      ok: true,
+      async json() {
+        return {
+          products: [
+            { id: "apple-watch", name: "Apple Watch", price: 34999 },
+            { id: "luxury-watch", name: "Luxury Watch", price: 12999 },
+            { id: "headphones", name: '<img src=x onerror=alert(1)>', price: 1999 },
+          ],
+        };
+      },
+    };
+  };
+
+  context.showProduct(productCards[1]);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const section = document.getElementById("popup-related");
+  const list = document.getElementById("popup-related-list");
+
+  assert.equal(requestedUrl, "/api/products/smart-watch/related?limit=3");
+  assert.equal(section.hidden, false);
+  assert.equal(list._children.length, 3);
+  assert.equal(list._children[0]._children[0].textContent, "Apple Watch");
+  assert.equal(list._children[0]._children[1].textContent, "₹34,999");
+  assert.equal(list._children[1]._children[0].textContent, "Luxury Watch");
+
+  const maliciousName = list._children[2]._children[0];
+  assert.equal(maliciousName.tagName, "SPAN");
+  assert.equal(maliciousName.textContent, '<img src=x onerror=alert(1)>');
+  assert.match(list.innerHTML, /&lt;img/);
+
+  list._children[0].onclick();
+  assert.equal(document.getElementById("popup-title").innerText, "Apple Watch");
+});
+
+test("home.html: related products stay hidden in file mode and after API errors (#181)", async () => {
+  const fileApp = loadHtmlApp("home.html");
+  fileApp.window.location.protocol = "file:";
+  let fileFetchCalled = false;
+  fileApp.context.fetch = async () => {
+    fileFetchCalled = true;
+    throw new Error("Fetch should not run in file mode");
+  };
+
+  fileApp.context.showProduct(fileApp.productCards[1]);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(fileFetchCalled, false);
+  assert.equal(fileApp.document.getElementById("popup-related").hidden, true);
+
+  const errorApp = loadHtmlApp("home.html");
+  errorApp.window.location.protocol = "http:";
+  errorApp.context.fetch = async () => ({ ok: false });
+
+  errorApp.context.showProduct(errorApp.productCards[1]);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(errorApp.document.getElementById("popup-related").hidden, true);
+  assert.equal(errorApp.document.getElementById("popup-related-list")._children.length, 0);
+});
+test("home.html: stale related-product responses cannot overwrite a newer quick view (#181)", async () => {
+  const app = loadHtmlApp("home.html");
+  const { document, context, productCards, window } = app;
+  window.location.protocol = "http:";
+
+  const pending = [];
+  context.fetch = (url) => new Promise((resolve) => {
+    pending.push({ url, resolve });
+  });
+
+  context.showProduct(productCards[1]);
+  context.showProduct(productCards[4]);
+
+  assert.equal(pending.length, 2);
+  assert.equal(pending[0].url, "/api/products/smart-watch/related?limit=3");
+  assert.equal(pending[1].url, "/api/products/apple-watch/related?limit=3");
+
+  pending[0].resolve({
+    ok: true,
+    async json() {
+      return {
+        products: [{ id: "luxury-watch", name: "Luxury Watch", price: 12999 }],
+      };
+    },
+  });
+
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const section = document.getElementById("popup-related");
+  const list = document.getElementById("popup-related-list");
+
+  assert.equal(section.hidden, true);
+  assert.equal(list._children.length, 0);
+
+  pending[1].resolve({
+    ok: true,
+    async json() {
+      return {
+        products: [{ id: "smart-watch", name: "Smart Watch", price: 4999 }],
+      };
+    },
+  });
+
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(section.hidden, false);
+  assert.equal(list._children.length, 1);
+  assert.equal(list._children[0]._children[0].textContent, "Smart Watch");
+
+  context.closePopup();
+  assert.equal(section.hidden, true);
+  assert.equal(list._children.length, 0);
+});
 test("home.html: product modal tolerates an absent document body (#110)", () => {
   const { document, context, productCards } = loadHtmlApp("home.html");
   delete document.body;
