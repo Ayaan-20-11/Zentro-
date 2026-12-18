@@ -1270,12 +1270,120 @@ function changePopupQuantity(delta){
 popupQuantity = Math.min(POPUP_QUANTITY_MAX, Math.max(1, popupQuantity + delta));
 updatePopupQuantity();
 }
+let relatedProductsRequestId = 0;
+
+function slugifyProductName(name){
+    return String(name || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+}
+
+function clearRelatedProducts(){
+    const section = document.getElementById("popup-related");
+    const list = document.getElementById("popup-related-list");
+
+    if(section){ section.hidden = true; }
+    if(list){ list.textContent = ""; }
+}
+
+async function loadRelatedProducts(productId, requestId){
+    const section = document.getElementById("popup-related");
+    const list = document.getElementById("popup-related-list");
+
+    clearRelatedProducts();
+
+    if(
+        !section ||
+        !list ||
+        typeof fetch !== "function" ||
+        !window.location ||
+        !/^https?:$/.test(window.location.protocol || "")
+    ){
+        return;
+    }
+
+    try{
+        const response = await fetch(
+            "/api/products/" + encodeURIComponent(productId) + "/related?limit=3"
+        );
+
+        if(!response.ok){ return; }
+
+        const data = await response.json();
+
+        if(
+            requestId !== relatedProductsRequestId ||
+            document.getElementById("product-popup")?.style.display !== "flex" ||
+            slugifyProductName(selectedProductName) !== productId
+        ){
+            return;
+        }
+
+        if(!data || !Array.isArray(data.products) || data.products.length === 0){
+            return;
+        }
+
+        const cards = document.querySelectorAll(".product-card");
+
+        data.products.forEach(product => {
+            if(
+                !product ||
+                typeof product.id !== "string" ||
+                typeof product.name !== "string" ||
+                !Number.isFinite(Number(product.price)) ||
+                Number(product.price) < 0
+            ){
+                return;
+            }
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "popup-related-card";
+            button.setAttribute("aria-label", "View " + product.name);
+
+            const name = document.createElement("span");
+            name.className = "popup-related-name";
+            name.textContent = product.name;
+
+            const price = document.createElement("span");
+            price.className = "popup-related-price";
+            price.textContent = "₹" + Number(product.price).toLocaleString("en-IN");
+
+            button.appendChild(name);
+            button.appendChild(price);
+
+            button.onclick = function(){
+                const matchingCard = Array.from(cards).find(card => {
+                    const heading = card.querySelector("h3");
+                    return heading &&
+                        slugifyProductName(heading.innerText) === product.id;
+                });
+
+                if(matchingCard){ showProduct(matchingCard); }
+            };
+
+            list.appendChild(button);
+        });
+
+        if(list._children ? list._children.length > 0 : list.childElementCount > 0){
+            section.hidden = false;
+        }
+    }catch(error){
+        if(requestId === relatedProductsRequestId){
+            clearRelatedProducts();
+        }
+    }
+}
 function showProduct(card){
 
 const popup = document.getElementById("product-popup");
 if(!popup){
 return;
 }
+const requestId = ++relatedProductsRequestId;
+clearRelatedProducts();
 
 let title =
 card.querySelector("h3").innerText;
@@ -1343,9 +1451,12 @@ if(typeof closeButton?.focus === "function"){
 closeButton.focus();
 }
 
+loadRelatedProducts(slugifyProductName(title), requestId);
 }
 
 function closePopup(){
+relatedProductsRequestId++;
+clearRelatedProducts();
 if(document.body){
 document.body.classList.remove("modal-open");
 }
@@ -1546,6 +1657,10 @@ onclick="closePopup()" aria-label="Close">✖</button>
 <button type="button" id="popup-cart-btn">
 Add To Cart 🛒
 </button>
+<section id="popup-related" class="popup-related" aria-label="Related products" hidden>
+<h3>You may also like</h3>
+<div id="popup-related-list" class="popup-related-list"></div>
+</section>
 </div>
 
 </div>
