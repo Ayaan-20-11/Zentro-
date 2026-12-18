@@ -149,7 +149,7 @@ function sendText(res, status, text, extraHeaders = {}) {
     "X-Content-Type-Options": "nosniff",
     ...extraHeaders,
   });
-  res.end(text);
+  res.end(res._isHead ? undefined : text);
 }
 
 function decodeSegment(segment) {
@@ -234,10 +234,16 @@ function validateOrderPayload(body) {
   if (!customerName) {
     return { error: "customerName must be a non-empty string" };
   }
+  if (customerName.length > 100) {
+    return { error: "customerName must be at most 100 characters" };
+  }
 
   const address = typeof body.address === "string" ? body.address.trim() : "";
   if (!address) {
     return { error: "address must be a non-empty string" };
+  }
+  if (address.length > 500) {
+    return { error: "address must be at most 500 characters" };
   }
 
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
@@ -247,6 +253,9 @@ function validateOrderPayload(body) {
 
   if (!Array.isArray(body.items) || body.items.length === 0) {
     return { error: "items must be a non-empty array" };
+  }
+  if (body.items.length > 50) {
+    return { error: "items must contain at most 50 items" };
   }
 
   const items = [];
@@ -258,9 +267,15 @@ function validateOrderPayload(body) {
     if (!name) {
       return { error: "each item requires a non-empty name" };
     }
+    if (name.length > 150) {
+      return { error: "each item name must be at most 150 characters" };
+    }
     const price = typeof item.price === "number" ? item.price : Number.NaN;
     if (!Number.isFinite(price) || price < 0) {
       return { error: "each item requires a finite price >= 0" };
+    }
+    if (price > Number.MAX_SAFE_INTEGER) {
+      return { error: "each item price must not exceed Number.MAX_SAFE_INTEGER" };
     }
     const quantity =
       typeof item.quantity === "number" && Number.isInteger(item.quantity)
@@ -269,10 +284,16 @@ function validateOrderPayload(body) {
     if (!Number.isInteger(quantity) || quantity < 1) {
       return { error: "each item requires a positive integer quantity >= 1" };
     }
+    if (quantity > 99) {
+      return { error: "each item quantity must be at most 99" };
+    }
     items.push({ name, price, quantity });
   }
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  if (!Number.isFinite(subtotal) || subtotal > Number.MAX_SAFE_INTEGER) {
+    return { error: "order subtotal exceeds safe integer limit" };
+  }
   const freeDelivery = subtotal >= 5000;
 
   return {
@@ -366,17 +387,90 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore, or
   }
 
   // GET/HEAD /api/orders/:id
-  if (segments.length === 2 && (req.method === "GET" || req.method === "HEAD")) {
-    const id = decodeSegment(segments[1]);
-    if (id === null) {
-      return sendJson(res, 400, { error: "Invalid order ID encoding" });
-    }
-    const order = ordersStore.getOrderById(id);
-    if (!order) {
-      return sendJson(res, 404, { error: "Order not found" });
-    }
-    return sendJson(res, 200, order);
+  // GET/HEAD /api/orders/:id
+if (segments.length === 2 &&
+    (req.method === "GET" || req.method === "HEAD")) {
+
+  const id = decodeSegment(segments[1]);
+
+  if (id === null) {
+    return sendJson(res, 400, {
+      error: "Invalid order ID encoding",
+    });
   }
+
+  const order = ordersStore.getOrderById(id);
+
+  if (!order) {
+    return sendJson(res, 404, {
+      error: "Order not found",
+    });
+  }
+
+  return sendJson(res, 200, order);
+}
+  // PATCH /api/orders/:id
+if (segments.length === 2 && req.method === "PATCH") {
+  const id = decodeSegment(segments[1]);
+
+  if (id === null) {
+    return sendJson(res, 400, {
+      error: "Invalid order ID encoding",
+    });
+  }
+
+  try {
+    const body = await readJsonBody(req);
+
+    const validStatuses = [
+      "confirmed",
+      "processing",
+      "shipped",
+      "delivered",
+      "cancelled",
+    ];
+
+    if (!validStatuses.includes(body?.status)) {
+      return sendJson(res, 400, {
+        error: "Invalid or missing status",
+      });
+    }
+
+    const updated = ordersStore.updateOrderStatus(
+      id,
+      body.status
+    );
+
+    if (!updated) {
+      return sendJson(res, 404, {
+        error: "Order not found",
+      });
+    }
+
+    return sendJson(res, 200, updated);
+
+  } catch (err) {
+    if (err?.code === "PAYLOAD_TOO_LARGE") {
+      return sendJson(res, 413, {
+        error: "Payload Too Large",
+      });
+    }
+
+    if (err?.code === "INVALID_JSON") {
+      return sendJson(res, 400, {
+        error: "Invalid JSON",
+      });
+    }
+
+    if (err?.code === "INVALID_STATUS_TRANSITION") {
+      return sendJson(res, 400, {
+        error: "Invalid status transition",
+      });
+    }
+
+    throw err;
+  }
+}
 
   // DELETE /api/orders/:id
   if (segments.length === 2 && req.method === "DELETE") {
@@ -392,12 +486,12 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore, or
   }
 
   if (segments[0] === "orders") {
-    const allow = segments.length === 1 ? "GET, HEAD, POST" : "GET, HEAD, DELETE";
+    const allow = segments.length === 1 ? "GET, HEAD, POST" : "GET, HEAD, PATCH, DELETE";
     if (
       req.method !== "GET" &&
       req.method !== "HEAD" &&
       !(segments.length === 1 && req.method === "POST") &&
-      !(segments.length === 2 && req.method === "DELETE")
+      !(segments.length === 2 &&( req.method === "DELETE"||req.method === "PATCH"))
     ) {
       return sendJson(res, 405, { error: "Method Not Allowed" }, { Allow: allow });
     }

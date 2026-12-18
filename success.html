@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
 
@@ -36,6 +36,11 @@ align-items:center;
 
 color:white;
 
+}
+
+a:focus-visible, button:focus-visible{
+outline:2px solid #00c2ff;
+outline-offset:2px;
 }
 
 .success-card{
@@ -188,6 +193,8 @@ Order ID:
 <div class="delivery" id="estimated-delivery">
 📦 Estimated Delivery:
 </div>
+<div class="delivery" id="payment-method" hidden></div>
+
 <div class="order-summary">
 
 <h3>🛒 Order Summary</h3>
@@ -315,6 +322,22 @@ document.getElementById(
 ).textContent =
 "📦 Estimated Delivery: " +
 formatEstimatedDelivery();
+
+</script>
+<script>
+
+// lastPaymentMethod comes from localStorage: show it as text only, and
+// leave the line hidden when nothing usable is stored.
+const paymentMethod =
+safeGetStorage("lastPaymentMethod", "").trim();
+
+if(paymentMethod){
+const paymentLine =
+document.getElementById("payment-method");
+paymentLine.textContent =
+"💳 Payment Method: " + paymentMethod;
+paymentLine.hidden = false;
+}
 
 </script>
 </body>

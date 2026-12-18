@@ -404,6 +404,65 @@ test("checkout.html and success.html: mock checkout moves cart to lastOrder and 
 });
 
 
+test("checkout.html and success.html: selected payment method is saved and shown (#69)", () => {
+  const cartPayload = JSON.stringify([{ name: "Smart Watch", price: 4999, quantity: 1 }]);
+  const checkout = loadHtmlApp("checkout.html", { cart: cartPayload });
+
+  checkout.document.querySelector = (selector) =>
+    selector === 'input[name="payment-method"]:checked' ? { value: "Demo UPI" } : null;
+  checkout.document.getElementById("name").value = "Demo Shopper";
+  checkout.context.placeOrder();
+
+  assert.equal(checkout.localStorage.getItem("lastPaymentMethod"), "Demo UPI");
+
+  const success = loadHtmlApp("success.html", {
+    lastOrder: checkout.localStorage.getItem("lastOrder"),
+    lastPaymentMethod: checkout.localStorage.getItem("lastPaymentMethod"),
+  });
+  const line = success.document.getElementById("payment-method");
+
+  assert.equal(line.textContent, "💳 Payment Method: Demo UPI");
+  assert.equal(line.hidden, false);
+});
+
+test("checkout.html: payment method defaults to Cash on Delivery when nothing is selected (#69)", () => {
+  const checkout = loadHtmlApp("checkout.html", { cart: "[]" });
+
+  checkout.context.placeOrder();
+
+  assert.equal(checkout.localStorage.getItem("lastPaymentMethod"), "Cash on Delivery (COD)");
+});
+
+test("checkout.html: renders an accessible demo payment fieldset with a disclaimer (#69)", () => {
+  const html = fs.readFileSync("checkout.html", "utf8");
+  const fieldset = html.match(/<fieldset\b[^>]*>([\s\S]*?)<\/fieldset>/);
+
+  assert.ok(fieldset);
+  assert.match(fieldset[1], /<legend>Demo Payment Method<\/legend>/);
+  const radios = fieldset[1].match(/<input\b[^>]*type="radio"[^>]*>/g) || [];
+  assert.deepEqual(
+    radios.map((radio) => radio.match(/value="([^"]+)"/)[1]),
+    ["Cash on Delivery (COD)", "Demo UPI", "Demo Card"]
+  );
+  assert.equal(radios.filter((radio) => /\bchecked\b/.test(radio)).length, 1);
+  assert.match(radios[0], /\bchecked\b/);
+  assert.match(fieldset[1], /no real payment is processed/);
+});
+
+test("success.html: payment method is hidden when missing and rendered as text when tampered (#69)", () => {
+  const missing = loadHtmlApp("success.html");
+  assert.equal(missing.document.getElementById("payment-method").textContent, "");
+
+  const payload = "<img src=x onerror=alert(1)>";
+  const tampered = loadHtmlApp("success.html", { lastPaymentMethod: payload });
+  assert.equal(
+    tampered.document.getElementById("payment-method").textContent,
+    "💳 Payment Method: " + payload
+  );
+  assert.equal(tampered.document.getElementById("payment-method").innerHTML, "");
+});
+
+
 test("home.html: handles malformed cart data without crashing", () => {
   const app = loadHtmlApp("home.html", {
     cart: "{invalid",
@@ -799,7 +858,27 @@ test("home.html: showProduct prefers the card image's own alt and closePopup cle
   context.closePopup();
   assert.equal(popupImage.alt, "");
 });
+test("home.html: applyImageFallback replaces a failed image with the SVG placeholder only once", () => {
+  const { context, productCards } = loadHtmlApp("home.html");
+  const image = productCards[0].querySelector("img");
 
+  image.onerror = () => context.applyImageFallback(image);
+
+  image.onerror();
+
+  assert.match(image.src, /^data:image\/svg\+xml;charset=UTF-8,/);
+  assert.equal(image.onerror, null);
+  assert.equal(image._fallbackApplied, true);
+
+  const fallbackSrc = image.src;
+
+  // Calling the helper again must not replace the fallback or cause a loop.
+  context.applyImageFallback(image);
+
+  assert.equal(image.src, fallbackSrc);
+  assert.match(decodeURIComponent(image.src.split(",")[1]), /#1e293b/);
+  assert.match(decodeURIComponent(image.src.split(",")[1]), /#00c2ff/);
+});
 function runFrame(frames, timestamp) {
   frames.splice(0).forEach((fn) => fn(timestamp));
 }
@@ -1190,6 +1269,21 @@ test("home.html: loadCart rejects null, empty-string and boolean prices/quantiti
   assert.ok(!items.includes("BoolPrice"));
   assert.ok(!items.includes("BoolQty"));
   assert.match(items, /Good/);
+});
+
+test("home.html: loadCart formats per-item prices with en-IN locale commas (#220)", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "Smart Watch", price: 12999, quantity: 1 },
+      { name: "Laptop Pro", price: 125000, quantity: 2 },
+    ]),
+  });
+  const { document } = app;
+  const itemsHtml = document.getElementById("cart-items").innerHTML;
+
+  assert.match(itemsHtml, /₹12,999/);
+  assert.match(itemsHtml, /₹1,25,000/);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹2,62,999");
 });
 
 test("script.js initializes when localStorage.getItem throws SecurityError (#144)", () => {
@@ -1641,10 +1735,9 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
   assert.equal(document.activeElement, popupTrigger);
 });
 
-test ('verfy print-receipt exists with type button and window.print', () => {
+test ('verify print-receipt exists with type button and window.print', () => {
   const html = fs.readFileSync(path.join(process.cwd(), "success.html"), "utf8");
   assert.match(html, /<button[^>]*onclick="window\.print\(\)"[^>]*type="button"[^>]*id="print-receipt-btn"/);
   assert.match(html, /@media\s+print\s*\{[\s\S]*#print-receipt-btn[\s\S]*display:\s*none/);
   assert.match(html, /@media\s+print\s*\{[\s\S]*color:\s*#111827/);
-
 });
