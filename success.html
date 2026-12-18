@@ -117,6 +117,18 @@ background:rgba(255,255,255,.05);
 border-radius:10px;
 }
 
+@media print {
+
+    #print-receipt-btn {
+        background: white;
+        color: #111827;
+    }
+    .home-btn,
+    #print-receipt-btn {
+        visibility: hidden;
+}  
+}
+
 </style>
 
 
@@ -165,6 +177,7 @@ class="home-btn">
 Continue Shopping
 
 </a>
+<button onclick="window.print()" type="button" id="print-receipt-btn">Print Receipt</button>
 
 </main>
 <script>
