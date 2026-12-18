@@ -423,6 +423,18 @@ async function handleApi(req, res, rawPath, searchParams, products, ordersStore,
     return sendJson(res, 405, { error: "Method Not Allowed" }, { Allow: "GET, HEAD" });
   }
 
+  if (segments.length === 0) {
+    return sendJson(res, 200, {
+      service: "zentro",
+      endpoints: [
+        "/api/health",
+        "/api/products",
+        "/api/products/:id",
+        "/api/categories",
+      ],
+    });
+  }
+
   if (segments.length === 1 && segments[0] === "health") {
     return sendJson(res, 200, {
       status: "ok",
@@ -881,9 +893,18 @@ export function createServer(options = {}) {
   });
 }
 
-function parsePort(value) {
+export function parsePort(value) {
+  if (typeof value !== "number" && typeof value !== "string") {
+    return DEFAULT_PORT;
+  }
+  if (typeof value === "string" && value.trim() === "") {
+    return DEFAULT_PORT;
+  }
+
   const port = Number(value);
-  return Number.isInteger(port) && port >= 0 && port <= 65535 ? port : DEFAULT_PORT;
+  return Number.isInteger(port) && port >= 0 && port <= 65535
+    ? port
+    : DEFAULT_PORT;
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -903,7 +924,15 @@ if (isMain) {
     logger: ({ method, path: reqPath, status, durationMs }) =>
       console.log(`${method} ${reqPath} ${status} (${durationMs}ms)`),
   });
-  server.listen(port, () => {
-    console.log(`Zentro server running at http://localhost:${server.address().port}`);
-  });
+  const host = typeof process.env.HOST === "string" ? process.env.HOST.trim() : "";
+  const onListening = () => {
+    const displayHost = host || "localhost";
+    console.log(`Zentro server running at http://${displayHost}:${server.address().port}`);
+  };
+
+  if (host) {
+    server.listen(port, host, onListening);
+  } else {
+    server.listen(port, onListening);
+  }
 }
