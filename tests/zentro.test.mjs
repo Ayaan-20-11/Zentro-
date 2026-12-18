@@ -1640,3 +1640,10 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
   context.closePopup();
   assert.equal(document.activeElement, popupTrigger);
 });
+
+test ('verfy print-receipt exists with type button and window.print', () => {
+  const printBtn = document.getElementById("print-receipt-btn");
+  assert.ok(printBtn);
+  assert.equal(printBtn.type, "button");
+  assert.equal(typeof window.print, "function");
+});

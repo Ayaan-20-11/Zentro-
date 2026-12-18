@@ -35,6 +35,7 @@ justify-content:center;
 align-items:center;
 
 color:white;
+
 }
 
 .success-card{
@@ -117,16 +118,41 @@ background:rgba(255,255,255,.05);
 border-radius:10px;
 }
 
-@media print {
+#print-receipt-btn {
+    display: inline-block;
+    background: #00c2ff;
+    color: white;
+    padding: 12px 25px;
+    border-radius: 12px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+}
 
-    #print-receipt-btn {
+#print-receipt-btn:focus-visible {
+    outline: 2px solid #00c2ff;
+}
+
+
+@media print {
+    body, .success-card {
         background: white;
         color: #111827;
+        height: auto;
+        box-shadow: none;
+        backdrop-filter: none;
     }
     .home-btn,
     #print-receipt-btn {
-        visibility: hidden;
-}  
+        display: none;
+    }
+    .order-summary, .order-item {
+        border: 1px solid white;
+    }
+    .order-id {
+        color: #111827;
+    }
 }
 
 </style>
