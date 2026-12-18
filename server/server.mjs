@@ -27,6 +27,14 @@ const COMPRESSIBLE_EXTS = new Set([".html", ".css", ".js", ".mjs", ".json", ".sv
 const DEFAULT_ORDER_RATE_LIMIT_WINDOW_MS = 60_000;
 const DEFAULT_ORDER_RATE_LIMIT_MAX = 30;
 
+// Shared security headers (#105).
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+};
+
 function createOrderRateLimiter(config = {}) {
   if (config === false) return null;
   const max =
@@ -125,8 +133,8 @@ function sendJson(res, status, body, extraHeaders = {}) {
       "Content-Length": compressed.length,
       Vary: mergeVaryHeader(res.getHeader("Vary"), "Accept-Encoding"),
       "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
       ...extraHeaders,
+      ...SECURITY_HEADERS,
     });
     res.end(res._isHead ? undefined : compressed);
     return;
@@ -136,8 +144,8 @@ function sendJson(res, status, body, extraHeaders = {}) {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": rawBuffer.length,
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
     ...extraHeaders,
+    ...SECURITY_HEADERS,
   });
   res.end(res._isHead ? undefined : rawBuffer);
 }
@@ -146,8 +154,8 @@ function sendText(res, status, text, extraHeaders = {}) {
   res.writeHead(status, {
     "Content-Type": "text/plain; charset=utf-8",
     "Content-Length": Buffer.byteLength(text),
-    "X-Content-Type-Options": "nosniff",
     ...extraHeaders,
+    ...SECURITY_HEADERS,
   });
   res.end(text);
 }
@@ -682,7 +690,7 @@ async function serve404Page(req, res, root) {
     res.writeHead(404, {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Length": stat.size,
-      "X-Content-Type-Options": "nosniff",
+      ...SECURITY_HEADERS,
     });
     if (req.method === "HEAD") return res.end();
     const stream = fs.createReadStream(filePath);
@@ -750,7 +758,7 @@ async function handleStatic(req, res, rawPath, root) {
         ETag: etag,
         "Last-Modified": lastModified,
         "Cache-Control": cacheControl,
-        "X-Content-Type-Options": "nosniff",
+        ...SECURITY_HEADERS,
       });
       return res.end();
     }
@@ -768,7 +776,7 @@ async function handleStatic(req, res, rawPath, root) {
         ETag: etag,
         "Last-Modified": lastModified,
         "Cache-Control": cacheControl,
-        "X-Content-Type-Options": "nosniff",
+        ...SECURITY_HEADERS,
       });
       return res.end(req.method === "HEAD" ? undefined : compressed);
     }
@@ -779,7 +787,7 @@ async function handleStatic(req, res, rawPath, root) {
       ETag: etag,
       "Last-Modified": lastModified,
       "Cache-Control": cacheControl,
-      "X-Content-Type-Options": "nosniff",
+      ...SECURITY_HEADERS,
     });
     if (req.method === "HEAD") return res.end();
 
@@ -864,6 +872,7 @@ export function createServer(options = {}) {
             res.writeHead(204, {
               ...corsHeaders,
               "Access-Control-Allow-Headers": "Content-Type",
+              ...SECURITY_HEADERS,
             });
             return res.end();
           }
@@ -906,4 +915,13 @@ if (isMain) {
   server.listen(port, () => {
     console.log(`Zentro server running at http://localhost:${server.address().port}`);
   });
+
+  // Gracefully close the server when the process receives a termination signal.
+  const shutdown = (signal) => {
+    console.log(`Received ${signal}. Shutting down gracefully...`);
+    server.close(() => process.exit(0));
+  };
+
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
