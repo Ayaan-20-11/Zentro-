@@ -626,8 +626,26 @@ Premium Shopping Experience For Everyone
 <h2 class="section-title reveal">
 🔥 Featured Products
 </h2>
+<div class="price-filter reveal">
+    <label for="priceFilter">Filter by price</label>
 
+    <select id="priceFilter" onchange="searchProducts()">
+        <option value="all">All Prices</option>
+        <option value="under-5000">Under ₹5,000</option>
+        <option value="5000-30000">₹5,000 – ₹30,000</option>
+        <option value="above-30000">Above ₹30,000</option>
+    </select>
+
+    <button
+        id="reset-price-filter"
+        type="button"
+        onclick="resetPriceFilter()"
+    >
+        Reset
+    </button>
+</div>
 <div class="products reveal">
+
 
 <div class="card product-card">
 <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9" alt="iPhone 16">
@@ -1233,37 +1251,135 @@ function setTitleTextWithHighlight(target, title, input){
     target.appendChild(mark);
     target.appendChild(document.createTextNode(title.slice(index + input.length)));
 }
-function searchProducts(){
+function getStorefrontProductPrice(product) {
+    const priceElement = product.querySelector(".price");
+
+    if (!priceElement) {
+        return NaN;
+    }
+
+    const rawPrice =
+        priceElement.innerText || priceElement.textContent || "";
+
+    const numericPrice = Number(
+        rawPrice.replace(/[^\d.]/g, "")
+    );
+
+    return Number.isFinite(numericPrice) ? numericPrice : NaN;
+}
+
+function matchesSelectedPriceRange(price, range) {
+    if (!range || range === "all") {
+        return true;
+    }
+
+    if (!Number.isFinite(price)) {
+        return false;
+    }
+
+    if (range === "under-5000") {
+        return price < 5000;
+    }
+
+    if (range === "5000-30000") {
+        return price >= 5000 && price <= 30000;
+    }
+
+    if (range === "above-30000") {
+        return price > 30000;
+    }
+
+    return true;
+}
+
+function resetPriceFilter() {
+    const priceFilter = document.getElementById("priceFilter");
+
+    if (priceFilter) {
+        priceFilter.value = "all";
+    }
+
+    searchProducts();
+}
+function searchProducts() {
     const query = document.getElementById("searchInput").value.trim();
     const input = query.toLowerCase();
+
+    const priceFilter = document.getElementById("priceFilter");
+    const selectedPriceRange =
+        priceFilter && priceFilter.value
+            ? priceFilter.value
+            : "all";
+
+    const rangeDescriptions = {
+        "under-5000": "under ₹5,000",
+        "5000-30000": "between ₹5,000 and ₹30,000",
+        "above-30000": "above ₹30,000"
+    };
+
     const products = document.querySelectorAll(".product-card");
     let matches = 0;
 
-    products.forEach(function(product){
+    products.forEach(function(product) {
         const titleEl = product.querySelector("h3");
+
         let fullTitle = titleEl.getAttribute("data-title");
+
         if (!fullTitle) {
             fullTitle = titleEl.innerText.trim();
             titleEl.setAttribute("data-title", fullTitle);
         }
-        const visible = fullTitle.toLowerCase().includes(input);
-        product.style.display = visible ? "block" : "none";
-        if(visible) matches++;
 
-        // Rebuild the title button with a <mark> around the matched part.
-        // Safe DOM nodes only: product names may contain user-controlled text
-        // and must never be parsed as HTML. The original title is cached on
-        // data-title so hidden cards never introduce stray whitespace or force
-        // repeated innerText layout reflows.
+        const matchesTitle = fullTitle.toLowerCase().includes(input);
+
+        const productPrice = getStorefrontProductPrice(product);
+
+        const matchesPrice = matchesSelectedPriceRange(
+            productPrice,
+            selectedPriceRange
+        );
+
+        const visible = matchesTitle && matchesPrice;
+
+        product.style.display = visible ? "block" : "none";
+
+        if (visible) {
+            matches++;
+        }
+
+        // Preserve the existing search highlighting.
         const target = titleEl.querySelector("button") || titleEl;
+
         setTitleTextWithHighlight(target, fullTitle, input);
     });
 
-    document.getElementById("no-results").textContent = matches === 0
-        ? `No products found matching "${query}".`
-        : "";
-    const suggestedSearches = document.getElementById("suggested-searches");
-    if(suggestedSearches){
+    // Show a useful message when no products match.
+    const rangeDescription = rangeDescriptions[selectedPriceRange];
+
+    let noResultsMessage = "";
+
+    if (matches === 0) {
+        if (query && rangeDescription) {
+            noResultsMessage =
+                `No products found matching "${query}" ${rangeDescription}.`;
+        } else if (query) {
+            noResultsMessage =
+                `No products found matching "${query}".`;
+        } else if (rangeDescription) {
+            noResultsMessage =
+                `No products found ${rangeDescription}.`;
+        } else {
+            noResultsMessage = "No products found.";
+        }
+    }
+
+    document.getElementById("no-results").textContent =
+        noResultsMessage;
+
+    const suggestedSearches =
+        document.getElementById("suggested-searches");
+
+    if (suggestedSearches) {
         suggestedSearches.hidden = matches !== 0;
     }
 }

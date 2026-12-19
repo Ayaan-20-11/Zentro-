@@ -583,3 +583,58 @@ padding:0 2px;
     background: rgba(0, 194, 255, 0.25);
     transform: translateY(-2px);
 }
+/* Price range filter - issue #39 */
+
+.price-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 60px 20px;
+}
+
+.price-filter label {
+    color: #cbd5e1;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.price-filter select {
+    min-width: 220px;
+    padding: 10px 14px;
+    border: 1px solid rgba(0, 194, 255, 0.35);
+    border-radius: 10px;
+    background: #1e293b;
+    color: white;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.price-filter button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 10px;
+    background: #00c2ff;
+    color: #0f172a;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.price-filter button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 15px rgba(0, 194, 255, 0.35);
+}
+
+/* Mobile layout */
+@media (max-width: 768px) {
+    .price-filter {
+        margin: 0 20px 18px;
+        align-items: stretch;
+    }
+
+    .price-filter select {
+        flex: 1;
+        min-width: 0;
+    }
+}

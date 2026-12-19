@@ -1743,3 +1743,83 @@ test("verifying all 4 html pages declare lang='en'", () => {
     assert.match(html, /<html lang="en">/, `${file} does not declare lang='en'`);
   }
 });
+test("home.html: price ranges filter products correctly (#39)", () => {
+    const { document, context, productCards } = loadHtmlApp("home.html");
+
+    const priceFilter = document.getElementById("priceFilter");
+
+    const visibleNames = () =>
+        productCards
+            .filter(card => card.style.display !== "none")
+            .map(card => card.querySelector("h3").innerText.trim());
+
+    // Under ₹5,000
+    priceFilter.value = "under-5000";
+    context.searchProducts();
+
+    assert.ok(visibleNames().includes("T-Shirt"));
+    assert.ok(visibleNames().includes("Gaming Mouse"));
+    assert.ok(!visibleNames().includes("MacBook Air"));
+
+    // ₹5,000 to ₹30,000
+    priceFilter.value = "5000-30000";
+    context.searchProducts();
+
+    assert.ok(visibleNames().includes("Luxury Watch"));
+    assert.ok(!visibleNames().includes("iPhone 16"));
+
+    // Above ₹30,000
+    priceFilter.value = "above-30000";
+    context.searchProducts();
+
+    assert.ok(visibleNames().includes("MacBook Air"));
+    assert.ok(!visibleNames().includes("T-Shirt"));
+});
+
+test("home.html: price filter works together with search and reset (#39)", () => {
+    const { document, context, productCards } = loadHtmlApp("home.html");
+
+    const priceFilter = document.getElementById("priceFilter");
+    const searchInput = document.getElementById("searchInput");
+
+    const visibleNames = () =>
+        productCards
+            .filter(card => card.style.display !== "none")
+            .map(card => card.querySelector("h3").innerText.trim());
+
+    searchInput.value = "watch";
+    priceFilter.value = "under-5000";
+
+    context.searchProducts();
+
+    assert.deepEqual(visibleNames(), ["Smart Watch"]);
+
+    // Reset price filter. The search term must remain active.
+    context.resetPriceFilter();
+
+    assert.equal(priceFilter.value, "all");
+
+    assert.deepEqual(
+        visibleNames(),
+        ["Smart Watch", "Apple Watch", "Luxury Watch"]
+    );
+});
+
+test("home.html: price filter shows a helpful message when nothing matches (#39)", () => {
+    const { document, context } = loadHtmlApp("home.html");
+
+    document.getElementById("searchInput").value = "no-such-product";
+    document.getElementById("priceFilter").value = "under-5000";
+
+    context.searchProducts();
+
+    assert.equal(
+        document.getElementById("no-results").textContent,
+        'No products found matching "no-such-product" under ₹5,000.'
+    );
+
+    assert.equal(
+        document.getElementById("suggested-searches").hidden,
+        false
+    );
+});
