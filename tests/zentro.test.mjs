@@ -244,6 +244,32 @@ test("home.html: product search trims whitespace, ignores case and restores all 
   }
 });
 
+test("home.html: product search announces visible result counts to screen readers (#289)", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.ok(home.includes('<p id="search-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>'));
+
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const input = document.getElementById("searchInput");
+  const status = document.getElementById("search-status");
+
+  input.value = "watch";
+  context.searchProducts();
+  assert.equal(status.textContent, "Showing 3 of 16 products");
+
+  input.value = "iphone 16";
+  context.searchProducts();
+  assert.equal(status.textContent, "Showing 1 of 16 products");
+
+  input.value = "";
+  context.searchProducts();
+  assert.equal(status.textContent, "Showing 16 of 16 products");
+
+  input.value = "tablet";
+  context.searchProducts();
+  assert.equal(status.textContent, "No products found");
+  assert.equal(productCards.filter((card) => card.style.display !== "none").length, 0);
+});
+
 test("home.html: product search displays an accessible empty state as plain text (#21)", () => {
   const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
   assert.match(home, /<input\b[^>]*type="search"[^>]*id="searchInput"[^>]*aria-label="Search products"[^>]*oninput="searchProducts\(\)"[^>]*>/);

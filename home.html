@@ -793,6 +793,7 @@ Premium Shopping Experience For Everyone
 <button type="button" onclick="addToCart('Luxury Watch',12999)">Add To Cart</button>
 </div>
 </div>
+<p id="search-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 <p id="no-results" role="status"></p>
 <div id="suggested-searches" class="suggested-searches" hidden>
 <span class="suggested-searches-label">Try searching for:</span>
@@ -1236,6 +1237,14 @@ function searchProducts(){
     document.getElementById("no-results").textContent = matches === 0
         ? `No products found matching "${query}".`
         : "";
+
+    const searchStatus = document.getElementById("search-status");
+    if (searchStatus) {
+        searchStatus.textContent = matches === 0
+            ? "No products found"
+            : `Showing ${matches} of ${products.length} products`;
+    }
+
     const suggestedSearches = document.getElementById("suggested-searches");
     if(suggestedSearches){
         suggestedSearches.hidden = matches !== 0;
