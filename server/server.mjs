@@ -26,6 +26,31 @@ const GZIP_MIN_BYTES = 1024;
 const COMPRESSIBLE_EXTS = new Set([".html", ".css", ".js", ".mjs", ".json", ".svg"]);
 const DEFAULT_ORDER_RATE_LIMIT_WINDOW_MS = 60_000;
 const DEFAULT_ORDER_RATE_LIMIT_MAX = 30;
+const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
+const MAX_IDEMPOTENCY_CACHE_ENTRIES = 1000;
+
+function parseIdempotencyKey(req) {
+  const raw = req.headers?.["idempotency-key"];
+  if (raw === undefined) return { provided: false, key: null };
+  if (typeof raw !== "string") return { provided: true, error: "Invalid Idempotency-Key header" };
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_IDEMPOTENCY_KEY_LENGTH) {
+    return { provided: true, error: "Invalid Idempotency-Key header" };
+  }
+  return { provided: true, key: trimmed };
+}
+
+function rememberIdempotencyKey(cache, key, orderId) {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= MAX_IDEMPOTENCY_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) {
+      cache.delete(oldestKey);
+    }
+  }
+  cache.set(key, orderId);
+}
 
 function createOrderRateLimiter(config = {}) {
   if (config === false) return null;
@@ -312,7 +337,15 @@ function validateOrderPayload(body) {
   };
 }
 
-async function handleOrdersApi(req, res, segments, searchParams, ordersStore, orderRateLimiter) {
+async function handleOrdersApi(
+  req,
+  res,
+  segments,
+  searchParams,
+  ordersStore,
+  orderRateLimiter,
+  idempotencyCache
+) {
   // POST /api/orders
   if (segments.length === 1 && req.method === "POST") {
     if (orderRateLimiter) {
@@ -326,6 +359,25 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore, or
         );
       }
     }
+
+    const idempotency = parseIdempotencyKey(req);
+    if (idempotency.error) {
+      return sendJson(res, 400, { error: idempotency.error });
+    }
+    if (idempotency.provided) {
+      const cachedOrderId = idempotencyCache.get(idempotency.key);
+      if (cachedOrderId) {
+        const existing = ordersStore.getOrderById(cachedOrderId);
+        if (existing) {
+          return sendJson(res, 200, existing, {
+            Location: `/api/orders/${existing.orderId}`,
+            "Idempotent-Replayed": "true",
+          });
+        }
+        idempotencyCache.delete(idempotency.key);
+      }
+    }
+
     let body;
     try {
       body = await readJsonBody(req);
@@ -345,6 +397,9 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore, or
     }
 
     const created = ordersStore.createOrder(result.order);
+    if (idempotency.provided) {
+      rememberIdempotencyKey(idempotencyCache, idempotency.key, created.orderId);
+    }
     return sendJson(res, 201, created, {
       Location: `/api/orders/${created.orderId}`,
     });
@@ -503,12 +558,29 @@ if (segments.length === 2 && req.method === "PATCH") {
 
 // --- API -------------------------------------------------------------------
 
-async function handleApi(req, res, rawPath, searchParams, products, ordersStore, orderRateLimiter) {
+async function handleApi(
+  req,
+  res,
+  rawPath,
+  searchParams,
+  products,
+  ordersStore,
+  orderRateLimiter,
+  idempotencyCache
+) {
   // "/api/products/" and "/api/products" are the same route.
   const segments = rawPath.split("/").filter(Boolean).slice(1); // drop "api"
 
   if (segments[0] === "orders") {
-    return handleOrdersApi(req, res, segments, searchParams, ordersStore, orderRateLimiter);
+    return handleOrdersApi(
+      req,
+      res,
+      segments,
+      searchParams,
+      ordersStore,
+      orderRateLimiter,
+      idempotencyCache
+    );
   }
 
   // HEAD mirrors GET per RFC 9110 (same headers, no body) so uptime monitors
@@ -926,6 +998,7 @@ export function createServer(options = {}) {
     options.ordersStore ||
     createOrdersStore(options.ordersFilePath ? { filePath: options.ordersFilePath } : {});
   const orderRateLimiter = createOrderRateLimiter(options.orderRateLimit);
+  const idempotencyCache = new Map();
 
   return http.createServer(async (req, res) => {
     // Use the raw path, not url.pathname: the URL parser silently resolves
@@ -962,7 +1035,16 @@ export function createServer(options = {}) {
             return res.end();
           }
         }
-        return await handleApi(req, res, rawPath, searchParams, products, ordersStore, orderRateLimiter);
+        return await handleApi(
+          req,
+          res,
+          rawPath,
+          searchParams,
+          products,
+          ordersStore,
+          orderRateLimiter,
+          idempotencyCache
+        );
       }
       return await handleStatic(req, res, rawPath, root);
     } catch {
