@@ -244,6 +244,32 @@ test("home.html: product search trims whitespace, ignores case and restores all 
   }
 });
 
+test("home.html: product search announces visible result counts to screen readers (#289)", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.ok(home.includes('<p id="search-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>'));
+
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const input = document.getElementById("searchInput");
+  const status = document.getElementById("search-status");
+
+  input.value = "watch";
+  context.searchProducts();
+  assert.equal(status.textContent, "Showing 3 of 16 products");
+
+  input.value = "iphone 16";
+  context.searchProducts();
+  assert.equal(status.textContent, "Showing 1 of 16 products");
+
+  input.value = "";
+  context.searchProducts();
+  assert.equal(status.textContent, "Showing 16 of 16 products");
+
+  input.value = "tablet";
+  context.searchProducts();
+  assert.equal(status.textContent, "No products found");
+  assert.equal(productCards.filter((card) => card.style.display !== "none").length, 0);
+});
+
 test("home.html: product search displays an accessible empty state as plain text (#21)", () => {
   const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
   assert.match(home, /<input\b[^>]*type="search"[^>]*id="searchInput"[^>]*aria-label="Search products"[^>]*oninput="searchProducts\(\)"[^>]*>/);
@@ -401,6 +427,65 @@ test("checkout.html and success.html: mock checkout moves cart to lastOrder and 
     "Thank you for shopping with us, Demo Shopper ❤️"
   );
   assert.match(success.document.getElementById("order-items").innerHTML, /Smart Watch\s*\(2\)/);
+});
+
+
+test("checkout.html and success.html: selected payment method is saved and shown (#69)", () => {
+  const cartPayload = JSON.stringify([{ name: "Smart Watch", price: 4999, quantity: 1 }]);
+  const checkout = loadHtmlApp("checkout.html", { cart: cartPayload });
+
+  checkout.document.querySelector = (selector) =>
+    selector === 'input[name="payment-method"]:checked' ? { value: "Demo UPI" } : null;
+  checkout.document.getElementById("name").value = "Demo Shopper";
+  checkout.context.placeOrder();
+
+  assert.equal(checkout.localStorage.getItem("lastPaymentMethod"), "Demo UPI");
+
+  const success = loadHtmlApp("success.html", {
+    lastOrder: checkout.localStorage.getItem("lastOrder"),
+    lastPaymentMethod: checkout.localStorage.getItem("lastPaymentMethod"),
+  });
+  const line = success.document.getElementById("payment-method");
+
+  assert.equal(line.textContent, "💳 Payment Method: Demo UPI");
+  assert.equal(line.hidden, false);
+});
+
+test("checkout.html: payment method defaults to Cash on Delivery when nothing is selected (#69)", () => {
+  const checkout = loadHtmlApp("checkout.html", { cart: "[]" });
+
+  checkout.context.placeOrder();
+
+  assert.equal(checkout.localStorage.getItem("lastPaymentMethod"), "Cash on Delivery (COD)");
+});
+
+test("checkout.html: renders an accessible demo payment fieldset with a disclaimer (#69)", () => {
+  const html = fs.readFileSync("checkout.html", "utf8");
+  const fieldset = html.match(/<fieldset\b[^>]*>([\s\S]*?)<\/fieldset>/);
+
+  assert.ok(fieldset);
+  assert.match(fieldset[1], /<legend>Demo Payment Method<\/legend>/);
+  const radios = fieldset[1].match(/<input\b[^>]*type="radio"[^>]*>/g) || [];
+  assert.deepEqual(
+    radios.map((radio) => radio.match(/value="([^"]+)"/)[1]),
+    ["Cash on Delivery (COD)", "Demo UPI", "Demo Card"]
+  );
+  assert.equal(radios.filter((radio) => /\bchecked\b/.test(radio)).length, 1);
+  assert.match(radios[0], /\bchecked\b/);
+  assert.match(fieldset[1], /no real payment is processed/);
+});
+
+test("success.html: payment method is hidden when missing and rendered as text when tampered (#69)", () => {
+  const missing = loadHtmlApp("success.html");
+  assert.equal(missing.document.getElementById("payment-method").textContent, "");
+
+  const payload = "<img src=x onerror=alert(1)>";
+  const tampered = loadHtmlApp("success.html", { lastPaymentMethod: payload });
+  assert.equal(
+    tampered.document.getElementById("payment-method").textContent,
+    "💳 Payment Method: " + payload
+  );
+  assert.equal(tampered.document.getElementById("payment-method").innerHTML, "");
 });
 
 
@@ -799,7 +884,27 @@ test("home.html: showProduct prefers the card image's own alt and closePopup cle
   context.closePopup();
   assert.equal(popupImage.alt, "");
 });
+test("home.html: applyImageFallback replaces a failed image with the SVG placeholder only once", () => {
+  const { context, productCards } = loadHtmlApp("home.html");
+  const image = productCards[0].querySelector("img");
 
+  image.onerror = () => context.applyImageFallback(image);
+
+  image.onerror();
+
+  assert.match(image.src, /^data:image\/svg\+xml;charset=UTF-8,/);
+  assert.equal(image.onerror, null);
+  assert.equal(image._fallbackApplied, true);
+
+  const fallbackSrc = image.src;
+
+  // Calling the helper again must not replace the fallback or cause a loop.
+  context.applyImageFallback(image);
+
+  assert.equal(image.src, fallbackSrc);
+  assert.match(decodeURIComponent(image.src.split(",")[1]), /#1e293b/);
+  assert.match(decodeURIComponent(image.src.split(",")[1]), /#00c2ff/);
+});
 function runFrame(frames, timestamp) {
   frames.splice(0).forEach((fn) => fn(timestamp));
 }
@@ -1192,6 +1297,21 @@ test("home.html: loadCart rejects null, empty-string and boolean prices/quantiti
   assert.match(items, /Good/);
 });
 
+test("home.html: loadCart formats per-item prices with en-IN locale commas (#220)", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([
+      { name: "Smart Watch", price: 12999, quantity: 1 },
+      { name: "Laptop Pro", price: 125000, quantity: 2 },
+    ]),
+  });
+  const { document } = app;
+  const itemsHtml = document.getElementById("cart-items").innerHTML;
+
+  assert.match(itemsHtml, /₹12,999/);
+  assert.match(itemsHtml, /₹1,25,000/);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹2,62,999");
+});
+
 test("script.js initializes when localStorage.getItem throws SecurityError (#144)", () => {
   const throwingStorage = {
     getItem() {
@@ -1310,6 +1430,75 @@ test("storefront HTML pages contain a single <main> landmark (#182)", () => {
   }
 });
 
+test("issue #57: updateCardBadges renders an In Cart badge", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.match(home, /function updateCardBadges\(\) \{/);
+  assert.match(home, /Number\.isInteger\(item\.quantity\) && item\.quantity > 0/);
+  assert.match(home, /querySelectorAll\("\.product-card"\)/);
+  assert.match(home, /badge\.className = "in-cart-badge"/);
+  assert.match(home, /"In Cart: " \+ item\.quantity/);
+});
+
+test("issue #57: loadCart refreshes card badges", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.match(home, /updateShippingProgress\(totalPrice\);\s*updateCardBadges\(\);/);
+});
+
+test("issue #57: clearCart refreshes card badges and badges can be removed", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.match(home, /updateShippingProgress\(0\);\s*updateCardBadges\(\);/);
+  assert.match(home, /badge\.remove\(\)/);
+});
+
+test("issue #57: in-cart badge is styled in style.css", () => {
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(css, /\.in-cart-badge\s*\{[^}]*position:\s*absolute/);
+  assert.match(css, /\.in-cart-badge\s*\{[^}]*top:\s*12px/);
+  assert.match(css, /\.in-cart-badge\s*\{[^}]*right:\s*12px/);
+});
+
+test("issue #57: in-cart badge appears, updates and disappears with the cart", () => {
+  const app = loadHtmlApp("home.html");
+  const { context, document } = app;
+  const card = document
+    .querySelectorAll(".product-card")
+    .find((entry) => entry.querySelector("h3").innerText.trim() === "iPhone 16");
+  assert.ok(card, "expected a iPhone 16 product card");
+  const badge = () => card.querySelector(".in-cart-badge");
+  const badgeCount = () =>
+    card._children.filter((child) => child.className === "in-cart-badge").length;
+  assert.equal(badge(), null);
+  context.addToCart("iPhone 16", 79999);
+  assert.equal(badge().textContent, "In Cart: 1");
+  assert.equal(badgeCount(), 1);
+  context.increaseQuantity("iPhone 16");
+  assert.equal(badge().textContent, "In Cart: 2");
+  assert.equal(badgeCount(), 1);
+  context.decreaseQuantity("iPhone 16");
+  assert.equal(badge().textContent, "In Cart: 1");
+  context.decreaseQuantity("iPhone 16");
+  assert.equal(badge(), null);
+  context.addToCart("iPhone 16", 79999);
+  assert.equal(badge().textContent, "In Cart: 1");
+  context.clearCart();
+  assert.equal(badge(), null);
+});
+
+test("issue #57: in-cart badge is hidden for non-positive or non-integer quantities", () => {
+  for (const quantity of [0, -1, 1.5, "2", null]) {
+    const app = loadHtmlApp("home.html", {
+      cart: JSON.stringify([{ name: "iPhone 16", price: 79999, quantity }]),
+    });
+    const card = app.document
+      .querySelectorAll(".product-card")
+      .find((entry) => entry.querySelector("h3").innerText.trim() === "iPhone 16");
+    assert.equal(
+      card.querySelector(".in-cart-badge"),
+      null,
+      `quantity ${String(quantity)} should not render a badge`,
+    );
+  }
+});
 test("issue #13: index.html and home.html inputs have sr-only labels", () => {
   const index = fs.readFileSync(path.join(process.cwd(), "index.html"), "utf8");
   const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
@@ -1396,6 +1585,82 @@ test("home.html: searchProducts caches trimmed data-title and avoids whitespace 
   assert.equal(productCards[0].style.display, "block");
   assert.equal(iphoneTitle.textContent, "iPhone 16");
   assert.match(iphoneTitle.innerHTML, /<mark>iPhone<\/mark>/);
+});
+
+test("404.html: displays requested missing pathname via textContent and wires Go Back button (#224)", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "404.html"), "utf8");
+  assert.doesNotMatch(html, /innerHTML\s*=/);
+  assert.match(html, /id="missing-path"/);
+  assert.match(html, /id="go-back-btn"/);
+
+  const scriptMatch = /<script>([\s\S]*?)<\/script>/i.exec(html);
+  assert.ok(scriptMatch);
+
+  const makeHarness = (pathname, historyLength) => {
+    const missingEl = { id: "missing-path", hidden: true, _text: "", get textContent() { return this._text; }, set textContent(v) { this._text = String(v); } };
+    const backBtn = { id: "go-back-btn", listeners: {}, addEventListener(t, fn) { this.listeners[t] = fn; } };
+    const docListeners = {};
+    let backed = false;
+    const win = {
+      location: { pathname, href: `http://localhost:5501${pathname}` },
+      history: { length: historyLength, back() { backed = true; } },
+    };
+    const ctx = vm.createContext({
+      window: win,
+      document: {
+        getElementById(id) {
+          if (id === "missing-path") return missingEl;
+          if (id === "go-back-btn") return backBtn;
+          return null;
+        },
+        addEventListener(t, fn) {
+          docListeners[t] = fn;
+        },
+      },
+    });
+    vm.runInContext(scriptMatch[1], ctx);
+    docListeners.DOMContentLoaded();
+    return { missingEl, backBtn, win, wasBacked: () => backed };
+  };
+
+  const xssAttempt = "/missing/<img src=x onerror=alert(1)>";
+  const withHistory = makeHarness(xssAttempt, 2);
+  assert.equal(withHistory.missingEl.hidden, false);
+  assert.equal(withHistory.missingEl.textContent, "Requested path: " + xssAttempt);
+  withHistory.backBtn.listeners.click();
+  assert.equal(withHistory.wasBacked(), true);
+
+  const withoutHistory = makeHarness("/no-history", 1);
+  withoutHistory.backBtn.listeners.click();
+  assert.equal(withoutHistory.wasBacked(), false);
+  assert.equal(withoutHistory.win.location.href, "/home.html");
+});
+
+test("home.html: empty search shows suggested search chips and applySuggestedSearch filters catalog (#223)", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(html, /id="suggested-searches"/);
+  assert.match(html, /applySuggestedSearch\('Watch'\)/);
+  assert.match(css, /\.suggested-chip\s*\{/);
+
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const suggested = document.getElementById("suggested-searches");
+  const input = document.getElementById("searchInput");
+
+  input.value = "nonexistent-product";
+  context.searchProducts();
+  assert.equal(suggested.hidden, false);
+  assert.equal(productCards.filter((card) => card.style.display !== "none").length, 0);
+
+  context.applySuggestedSearch("Watch");
+  assert.equal(input.value, "Watch");
+  assert.equal(suggested.hidden, true);
+  assert.deepEqual(
+    productCards
+      .filter((card) => card.style.display !== "none")
+      .map((card) => card.querySelector("h3").innerText),
+    ["Smart Watch", "Apple Watch", "Luxury Watch"]
+  );
 });
 
 test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and #cart-sidebar and restore trigger focus (#221)", () => {
@@ -1521,4 +1786,13 @@ test("home.html: Add To Cart button shows temporary Added feedback", () => {
 
   assert.equal(button.innerText, "Add To Cart");
   assert.equal(button.classList.contains("added"), false);
+});
+
+test("verifying all 4 html pages declare lang='en'", () => {
+  const pages = ["home.html", "success.html", "index.html", "checkout.html"];
+
+  for (const file of pages) {
+    const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    assert.match(html, /<html lang="en">/, `${file} does not declare lang='en'`);
+  }
 });
