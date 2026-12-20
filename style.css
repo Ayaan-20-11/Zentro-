@@ -521,6 +521,7 @@ padding:0 2px;
     border: 0;
 }
 
+
 #popup-description {
     margin: 12px 0 18px;
     color: #cbd5e1;
@@ -534,3 +535,47 @@ padding:0 2px;
         line-height: 1.6;
     }
 }
+
+/* Suggested Search chips inside empty search state (#223) */
+.suggested-searches {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 24px;
+}
+
+.suggested-searches[hidden] {
+    display: none;
+}
+
+.suggested-searches-label {
+    color: #94a3b8;
+    font-size: 0.9rem;
+}
+
+.suggested-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.suggested-chip {
+    padding: 8px 16px;
+    border: 1px solid rgba(0, 194, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(0, 194, 255, 0.12);
+    color: #7dd3fc;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.suggested-chip:hover {
+    background: rgba(0, 194, 255, 0.25);
+    transform: translateY(-2px);
+}
+ main

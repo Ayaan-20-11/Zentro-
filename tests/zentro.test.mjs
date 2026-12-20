@@ -1422,6 +1422,82 @@ test("home.html: searchProducts caches trimmed data-title and avoids whitespace 
   assert.match(iphoneTitle.innerHTML, /<mark>iPhone<\/mark>/);
 });
 
+test("404.html: displays requested missing pathname via textContent and wires Go Back button (#224)", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "404.html"), "utf8");
+  assert.doesNotMatch(html, /innerHTML\s*=/);
+  assert.match(html, /id="missing-path"/);
+  assert.match(html, /id="go-back-btn"/);
+
+  const scriptMatch = /<script>([\s\S]*?)<\/script>/i.exec(html);
+  assert.ok(scriptMatch);
+
+  const makeHarness = (pathname, historyLength) => {
+    const missingEl = { id: "missing-path", hidden: true, _text: "", get textContent() { return this._text; }, set textContent(v) { this._text = String(v); } };
+    const backBtn = { id: "go-back-btn", listeners: {}, addEventListener(t, fn) { this.listeners[t] = fn; } };
+    const docListeners = {};
+    let backed = false;
+    const win = {
+      location: { pathname, href: `http://localhost:5501${pathname}` },
+      history: { length: historyLength, back() { backed = true; } },
+    };
+    const ctx = vm.createContext({
+      window: win,
+      document: {
+        getElementById(id) {
+          if (id === "missing-path") return missingEl;
+          if (id === "go-back-btn") return backBtn;
+          return null;
+        },
+        addEventListener(t, fn) {
+          docListeners[t] = fn;
+        },
+      },
+    });
+    vm.runInContext(scriptMatch[1], ctx);
+    docListeners.DOMContentLoaded();
+    return { missingEl, backBtn, win, wasBacked: () => backed };
+  };
+
+  const xssAttempt = "/missing/<img src=x onerror=alert(1)>";
+  const withHistory = makeHarness(xssAttempt, 2);
+  assert.equal(withHistory.missingEl.hidden, false);
+  assert.equal(withHistory.missingEl.textContent, "Requested path: " + xssAttempt);
+  withHistory.backBtn.listeners.click();
+  assert.equal(withHistory.wasBacked(), true);
+
+  const withoutHistory = makeHarness("/no-history", 1);
+  withoutHistory.backBtn.listeners.click();
+  assert.equal(withoutHistory.wasBacked(), false);
+  assert.equal(withoutHistory.win.location.href, "/home.html");
+});
+
+test("home.html: empty search shows suggested search chips and applySuggestedSearch filters catalog (#223)", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(html, /id="suggested-searches"/);
+  assert.match(html, /applySuggestedSearch\('Watch'\)/);
+  assert.match(css, /\.suggested-chip\s*\{/);
+
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const suggested = document.getElementById("suggested-searches");
+  const input = document.getElementById("searchInput");
+
+  input.value = "nonexistent-product";
+  context.searchProducts();
+  assert.equal(suggested.hidden, false);
+  assert.equal(productCards.filter((card) => card.style.display !== "none").length, 0);
+
+  context.applySuggestedSearch("Watch");
+  assert.equal(input.value, "Watch");
+  assert.equal(suggested.hidden, true);
+  assert.deepEqual(
+    productCards
+      .filter((card) => card.style.display !== "none")
+      .map((card) => card.querySelector("h3").innerText),
+    ["Smart Watch", "Apple Watch", "Luxury Watch"]
+  );
+});
+
 test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and #cart-sidebar and restore trigger focus (#221)", () => {
   const origLoad = loadHtmlApp("home.html");
   const { document, context, productCards } = origLoad;

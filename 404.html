@@ -83,8 +83,32 @@ border-radius:12px;
 font-weight:500;
 }
 
-.links a.secondary{
+.links a.secondary,
+.links button.secondary{
 background:rgba(255,255,255,.12);
+}
+
+.links button{
+display:inline-block;
+padding:12px 25px;
+border:none;
+color:white;
+font-size:inherit;
+border-radius:12px;
+font-weight:500;
+cursor:pointer;
+}
+
+.missing-path{
+font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+font-size:.9rem;
+color:#7dd3fc;
+background:rgba(0,194,255,.1);
+border:1px solid rgba(0,194,255,.25);
+padding:8px 12px;
+border-radius:10px;
+margin:-12px auto 24px;
+word-break:break-all;
 }
 
 a:focus-visible,
@@ -114,7 +138,13 @@ Page Not Found
 The page you are looking for does not exist or may have moved.
 </p>
 
+<p id="missing-path" class="missing-path" hidden></p>
+
 <div class="links">
+
+<button type="button" id="go-back-btn" class="secondary">
+Go Back
+</button>
 
 <a href="/home.html">
 Back to Storefront
@@ -127,6 +157,30 @@ Home / Login
 </div>
 
 </main>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  const pathEl = document.getElementById("missing-path");
+  const pathname = window.location && typeof window.location.pathname === "string"
+    ? window.location.pathname
+    : "";
+  if(pathEl && pathname){
+    pathEl.textContent = "Requested path: " + pathname;
+    pathEl.hidden = false;
+  }
+
+  const goBackBtn = document.getElementById("go-back-btn");
+  if(goBackBtn){
+    goBackBtn.addEventListener("click", function(){
+      if(window.history && window.history.length > 1 && typeof window.history.back === "function"){
+        window.history.back();
+      }else{
+        window.location.href = "/home.html";
+      }
+    });
+  }
+});
+</script>
 
 </body>
 
