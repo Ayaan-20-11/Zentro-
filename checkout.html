@@ -31,7 +31,7 @@ linear-gradient(
 
 min-height:100vh;
 
-overflow-x:hidden;
+overflow:hidden;
 }
 
 /* Floating Background */
@@ -115,9 +115,7 @@ flex-direction:column;
 justify-content:center;
 align-items:center;
 
-min-height:100vh;
-
-padding:20px 0;
+height:100vh;
 
 position:relative;
 
@@ -206,58 +204,6 @@ transition:.3s;
 transform:translateY(-3px);
 }
 
-.payment-methods{
-
-display:flex;
-
-flex-direction:column;
-
-gap:10px;
-
-padding:15px;
-
-border:1px solid rgba(255,255,255,.2);
-
-border-radius:12px;
-
-color:white;
-}
-
-.payment-methods legend{
-
-padding:0 8px;
-
-font-weight:600;
-}
-
-.checkout-card .payment-option{
-
-display:flex;
-
-align-items:center;
-
-gap:10px;
-
-cursor:pointer;
-}
-
-.checkout-card .payment-option input{
-
-width:auto;
-
-padding:0;
-
-accent-color:#00c2ff;
-}
-
-.payment-note{
-
-margin:0;
-
-color:#cbd5e1;
-
-font-size:13px;
-}
 
 /* Keyboard accessibility (#14) */
 
@@ -304,44 +250,6 @@ maxlength="10"
 autocomplete="tel-national"
 placeholder="Phone Number" id="phone"><label class="sr-only" for="phone">Phone Number</label>
 
-<fieldset class="payment-methods">
-
-<legend>Demo Payment Method</legend>
-
-<label class="payment-option" for="payment-cod">
-<input
-type="radio"
-name="payment-method"
-id="payment-cod"
-value="Cash on Delivery (COD)"
-checked>
-Cash on Delivery (COD)
-</label>
-
-<label class="payment-option" for="payment-upi">
-<input
-type="radio"
-name="payment-method"
-id="payment-upi"
-value="Demo UPI">
-Demo UPI
-</label>
-
-<label class="payment-option" for="payment-card">
-<input
-type="radio"
-name="payment-method"
-id="payment-card"
-value="Demo Card">
-Demo Card
-</label>
-
-<p class="payment-note">
-Prototype checkout — no real payment is processed.
-</p>
-
-</fieldset>
-
 <button type="button" onclick="placeOrder()">
 Place Order
 </button>
@@ -352,21 +260,6 @@ Place Order
 <script src="storage.js"></script>
 <script>
 
-const DEFAULT_PAYMENT_METHOD =
-"Cash on Delivery (COD)";
-
-function getSelectedPaymentMethod(){
-
-const selected =
-document.querySelector(
-'input[name="payment-method"]:checked'
-);
-
-return (selected && selected.value) ||
-DEFAULT_PAYMENT_METHOD;
-
-}
-
 function placeOrder(){
 
 let customerName =
@@ -375,11 +268,6 @@ document.getElementById("name").value;
 safeSetStorage(
 "customerName",
 customerName
-);
-
-safeSetStorage(
-"lastPaymentMethod",
-getSelectedPaymentMethod()
 );
 
 safeSetStorage(

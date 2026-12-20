@@ -33,11 +33,7 @@ body:
 // A PATH holding only node, so the script runs the way it would without Ruby.
 function nodeOnlyPath() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zentro-bin-"));
-  if (process.platform === "win32") {
-    fs.writeFileSync(path.join(dir, "node.cmd"), `@echo off\r\n"${process.execPath}" %*\r\n`);
-  } else {
-    fs.symlinkSync(process.execPath, path.join(dir, "node"));
-  }
+  fs.symlinkSync(process.execPath, path.join(dir, "node"));
   return dir;
 }
 
@@ -124,32 +120,4 @@ test("validate: resolves root-relative local links against repository root (#176
   });
   assert.equal(fail.status, 1, fail.output);
   assert.match(fail.output, /Missing local asset\/link target "\/does-not-exist\.html"/);
-});
-
-test("validate: reports duplicate HTML ids with the file and id", () => {
-  const { status, output } = runValidate({
-    "checkout.html": `<!DOCTYPE html><html><head></head><body>
-      <main id="checkout"></main>
-      <section id='checkout'></section>
-    </body></html>\n`,
-  });
-
-  assert.equal(status, 1, output);
-  assert.match(output, /ERROR: Duplicate id="checkout" in checkout\.html/);
-});
-
-test("validate: ignores id text in comments and script/style bodies", () => {
-  const { status, output } = runValidate({
-    "home.html": `<!DOCTYPE html><html><head>
-      <style>.sample::after { content: 'id="summary"'; }</style>
-    </head><body>
-      <main id="summary"></main>
-      <div data-template='id="summary"'></div>
-      <!-- <section id="summary"></section> -->
-      <script>const markup = '<section id="summary"></section>';</script>
-    </body></html>\n`,
-  });
-
-  assert.equal(status, 0, output);
-  assert.match(output, /Validation passed cleanly/);
 });

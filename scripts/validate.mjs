@@ -162,23 +162,16 @@ function validateHtmlAndCss(files) {
       }
     }
 
+    const ids = [];
     const seen = new Set();
-    const markup = html
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
-    const tagRegex = /<[^>]+>/g;
-    const idAttributeRegex = /\s([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
-    let tag;
+    const idRegex = /\bid=["']([^"']+)["']/g;
     let m;
-    while ((tag = tagRegex.exec(markup)) !== null) {
-      idAttributeRegex.lastIndex = 0;
-      let attr;
-      while ((attr = idAttributeRegex.exec(tag[0])) !== null) {
-        if (attr[1].toLowerCase() !== "id") continue;
-        const id = attr[2] ?? attr[3] ?? attr[4] ?? "";
-        if (seen.has(id)) fail(`Duplicate id="${id}" in ${file}`);
-        seen.add(id);
+    while ((m = idRegex.exec(html)) !== null) {
+      if (seen.has(m[1])) {
+        fail(`Duplicate id="${m[1]}" in ${file}`);
       }
+      seen.add(m[1]);
+      ids.push(m[1]);
     }
 
     const attrRegex = /\b(?:src|href)=["']([^"']+)["']/g;

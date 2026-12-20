@@ -1762,10 +1762,24 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
 });
 
 test("verifying all 4 html pages declare lang='en'", () => {
-  const pages = ["home.html", "success.html", "index.html", "checkout.html"];
-
-  for (const file of pages) {
+const pages = ["home.html", "success.html", "index.html", "checkout.html"];
+for (const file of pages) {
     const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
     assert.match(html, /<html lang="en">/, `${file} does not declare lang='en'`);
   }
+});
+
+test("verifying all 4 html pages declare lang='en'", () => {
+const pages = ["home.html", "success.html", "index.html", "checkout.html"];
+for (const file of pages) {
+    const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    assert.match(html, /<html lang="en">/, `${file} does not declare lang='en'`);
+  }
+});
+
+test ('verify print-receipt exists with type button and window.print', () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "success.html"), "utf8");
+  assert.match(html, /<button[^>]*onclick="window\.print\(\)"[^>]*type="button"[^>]*id="print-receipt-btn"/);
+  assert.match(html, /@media\s+print\s*\{[\s\S]*#print-receipt-btn[\s\S]*display:\s*none/);
+  assert.match(html, /@media\s+print\s*\{[\s\S]*color:\s*#111827/);
 });

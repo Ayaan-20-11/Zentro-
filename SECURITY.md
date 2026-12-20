@@ -2,16 +2,16 @@
 
 ## Project Security Status
 
-**Zentro is currently an early-stage e-commerce prototype.**
+**Zentro is currently an early-stage static frontend prototype.**
 
-Zentro combines a client-side storefront (`HTML`, `CSS`, `Vanilla JavaScript`, and `localStorage`) with a zero-dependency local Node.js HTTP server ([`server/server.mjs`](server/server.mjs)) and atomic JSON-file order persistence ([`server/orders-store.mjs`](server/orders-store.mjs)). The server enforces public-allowlist static serving with path-traversal and symlink-escape checks, request size limits, security headers (`X-Content-Type-Options: nosniff`), and configurable CORS options (`corsOrigin`). However, Zentro does **not** yet provide:
+At this stage, Zentro runs purely in the browser (`HTML`, `CSS`, `Vanilla JavaScript`, and `localStorage`) and does **not** yet provide:
 
-- Production-grade authentication, user accounts, or session management
-- Authorization or access-control rules on the `/api/orders` endpoints (`GET`, `POST`, `DELETE`)
-- A hardened production database or encrypted storage at rest
-- TLS/HTTPS termination or real payment processing
+- Production-grade authentication or session management
+- A backend server or API layer
+- Database security or access-control rules
+- Real payment processing
 
-Do not deploy the current prototype to the public internet with sensitive user data, personal order details, or real transactions. Security hardening (including DOM XSS prevention, server input validation, and future authentication/access controls) is tracked in [`README.md`](README.md).
+Do not deploy the current prototype with sensitive user data or real transactions. Security hardening (including fixing client-side DOM/XSS risks and introducing proper backend/auth controls) is part of the project roadmap in [`README.md`](README.md).
 
 ---
 
@@ -42,7 +42,7 @@ To help evaluate and reproduce the issue quickly, please include:
 
 - A clear description of the vulnerability and the affected component, file(s), or flow
 - Step-by-step instructions to reproduce the issue
-- Potential security impact (for example, DOM XSS, path traversal, symlink escape, CORS/header misconfiguration, request body handling, or unauthorized order data exposure)
+- Potential security impact (for example, XSS, data exposure, or client-side bypass)
 - A minimal supporting proof of concept, if safe to provide
 - Browser/environment details, if relevant
 - Any suggested fix or mitigation, if you have one

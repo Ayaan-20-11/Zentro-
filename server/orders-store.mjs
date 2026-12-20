@@ -100,50 +100,11 @@ export function createOrdersStore(options = {}) {
     return removed;
   }
 
-function updateOrderStatus(orderId, status) {
-
-    if (typeof orderId !== "string" || !orderId)
-        return null;
-
-    const store = readOrders();
-
-    const order = store.orders.find(
-        (order) => order && order.orderId === orderId
-    );
-
-    if (!order) return null;
-
-    const transitions = {
-        confirmed: ["processing", "cancelled"],
-        processing: ["shipped", "cancelled"],
-        shipped: ["delivered"],
-        delivered: [],
-        cancelled: []
-    };
-
-    const allowed = Object.hasOwn(transitions, order.status)
-        ? transitions[order.status]
-        : [];
-
-    if (!allowed.includes(status)) {
-        const err = new Error("Invalid status transition");
-        err.code = "INVALID_STATUS_TRANSITION";
-        throw err;
-    }
-
-    order.status = status;
-    order.updatedAt = new Date().toISOString();
-
-    writeOrders(store);
-
-    return order;
-}
- return {
+  return {
     filePath,
     listOrders,
     getOrderById,
     createOrder,
     deleteOrder,
-    updateOrderStatus,
   };
 }

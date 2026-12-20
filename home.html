@@ -76,7 +76,6 @@ border-radius:12px;
 .icons{
 
 display:flex;
-align-items:center;
 gap:20px;
 
 font-size:1.5rem;
@@ -232,15 +231,6 @@ ease-in-out infinite;
 
 transform:scale(1.08);
 
-}
-/* Fallback styling when a product image cannot load */
-.card img.image-fallback,
-#popup-image.image-fallback {
-    object-fit: contain;
-    background: #1e293b;
-    animation: none;
-    transform: none;
-    padding: 20px;
 }
 
 .card-content{
@@ -528,22 +518,6 @@ outline:2px solid #00c2ff;
 outline-offset:2px;
 }
 
-#reset-cart-btn {
-    background:#00c2ff;
-    color:#0f172a;
-    font-weight:600;
-    border:none;
-    border-radius:10px;
-    padding: 8px 14px;
-    font-size: 0.9rem;
-    cursor:pointer;
-}
-
-#reset-cart-btn:hover {
-    background:#00b0e6;
-}
-
-
 </style>
 </head>
 <body>
@@ -575,7 +549,7 @@ oninput="searchProducts()">
 🛍️ <span id="cart-count" aria-live="polite">0</span>
 </button>
 
-<button id="reset-cart-btn" type="button" onclick="clearCart()">
+<button type="button" onclick="clearCart()">
 Reset
 </button>
 
@@ -1025,7 +999,7 @@ plus.setAttribute("aria-label", "Increase quantity of " + item.name);
 plus.addEventListener("click", () => increaseQuantity(item.name));
 
 const price = document.createElement("p");
-price.textContent = "₹" + itemPrice.toLocaleString("en-IN");
+price.textContent = "₹" + itemPrice;
 
 row.appendChild(name);
 row.appendChild(minus);
@@ -1305,47 +1279,6 @@ function changePopupQuantity(delta){
 popupQuantity = Math.min(POPUP_QUANTITY_MAX, Math.max(1, popupQuantity + delta));
 updatePopupQuantity();
 }
-
-const FALLBACK_IMAGE =
-    "data:image/svg+xml;charset=UTF-8," +
-    encodeURIComponent(`
-        <svg xmlns="http://www.w3.org/2000/svg"
-             width="400" height="250" viewBox="0 0 400 250">
-            <rect width="400" height="250" fill="#1e293b"/>
-            <g fill="none"
-               stroke="#00c2ff"
-               stroke-width="5"
-               stroke-linecap="round"
-               stroke-linejoin="round">
-                <rect x="165" y="65" width="70" height="65" rx="8"/>
-                <circle cx="200" cy="97" r="16"/>
-                <path d="M165 115l-15 20h100l-15-20"/>
-            </g>
-            <text x="200" y="170"
-                  text-anchor="middle"
-                  fill="#00c2ff"
-                  font-size="17"
-                  font-family="Arial, sans-serif">
-                Image unavailable
-            </text>
-        </svg>
-    `);
-
-function applyImageFallback(image) {
-    if (!image || image._fallbackApplied) {
-        return;
-    }
-
-    // Prevent the fallback image from triggering another error handler.
-    image.onerror = null;
-    image._fallbackApplied = true;
-
-    if (image.classList) {
-        image.classList.add("image-fallback");
-    }
-
-    image.src = FALLBACK_IMAGE;
-}
 function showProduct(card){
 
 const popup = document.getElementById("product-popup");
@@ -1380,21 +1313,14 @@ document.getElementById(
 "popup-price"
 ).innerText = price;
 
-const popupImage = document.getElementById("popup-image");
-
-if (popupImage.classList) {
-    popupImage.classList.remove("image-fallback");
-}
-
-// A new product is being opened, so reset the previous fallback state.
-popupImage._fallbackApplied = false;
-
-popupImage.onerror = function () {
-    applyImageFallback(this);
-};
+let popupImage =
+document.getElementById(
+"popup-image"
+);
 
 popupImage.src = image;
 popupImage.alt = imageAlt;
+
 popupQuantity = 1;
 updatePopupQuantity();
 
@@ -1546,33 +1472,6 @@ document.addEventListener("DOMContentLoaded", function(){
 
 loadCart();
 checkApiHealth();
-
-// Attach fallback handling to every product card image.
-document.querySelectorAll(".product-card").forEach(function (card) {
-    const image = card.querySelector("img");
-
-    if (!image) {
-        return;
-    }
-
-    image.onerror = function () {
-        applyImageFallback(this);
-    };
-
-    // Handle an image that failed before the handler was attached.
-    if (image.complete && image.naturalWidth === 0) {
-        applyImageFallback(image);
-    }
-});
-
-// Attach fallback handling to the quick-view popup image.
-const popupImage = document.getElementById("popup-image");
-
-if (popupImage) {
-    popupImage.onerror = function () {
-        applyImageFallback(this);
-    };
-}
 
 const statsSection =
 document.querySelector(".stats");

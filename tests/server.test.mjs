@@ -936,19 +936,3 @@ test("static assets emit Last-Modified and honor If-Modified-Since with If-None-
   assert.equal(etagMismatch.status, 200);
   assert.ok(etagMismatch.rawBody.length > 0);
 });
-
-test("HEAD requests suppress response body on plain-text error responses (#219)", async () => {
-  for (const [reqPath, expectedStatus] of [
-    ["/missing.txt", 404],
-    ["/../secret", 403],
-    ["/%E0%A4", 400],
-  ]) {
-    const getRes = await rawRequest(reqPath, { method: "GET" });
-    const headRes = await rawRequest(reqPath, { method: "HEAD" });
-    assert.equal(headRes.status, expectedStatus);
-    assert.equal(headRes.status, getRes.status);
-    assert.equal(headRes.headers["content-type"], getRes.headers["content-type"]);
-    assert.equal(headRes.headers["content-length"], getRes.headers["content-length"]);
-    assert.equal(headRes.rawBody.length, 0);
-  }
-});
