@@ -1255,7 +1255,11 @@ document.getElementById(
 document.getElementById(
 "popup-price"
 ).innerText = price;
-document.getElementById("popup-description").textContent = description;
+const popupDescription = document.getElementById("popup-description");
+
+if (popupDescription) {
+    popupDescription.textContent = description;
+}
 
 let popupImage =
 document.getElementById(
