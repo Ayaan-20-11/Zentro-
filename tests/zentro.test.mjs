@@ -1649,7 +1649,7 @@ for (const file of pages) {
   }
 });
 
-test ('verfy print-receipt exists with type button and window.print', () => {
+test ('verify print-receipt exists with type button and window.print', () => {
   const html = fs.readFileSync(path.join(process.cwd(), "success.html"), "utf8");
   assert.match(html, /<button[^>]*onclick="window\.print\(\)"[^>]*type="button"[^>]*id="print-receipt-btn"/);
   assert.match(html, /@media\s+print\s*\{[\s\S]*#print-receipt-btn[\s\S]*display:\s*none/);
