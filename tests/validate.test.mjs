@@ -126,6 +126,46 @@ test("validate: resolves root-relative local links against repository root (#176
   assert.match(fail.output, /Missing local asset\/link target "\/does-not-exist\.html"/);
 });
 
+test("validate: each button needs its own explicit type and the error names the file", () => {
+  const { status, output } = runValidate({
+    "checkout.html": `<!DOCTYPE html><html><head></head><body>
+      <button type="submit">Pay</button>
+      <button>Click</button>
+    </body></html>\n`,
+  });
+  assert.equal(status, 1, output);
+  assert.match(output, /ERROR: <button>.*type.*checkout\.html/);
+});
+
+test("validate: rejects invalid button types and lookalike attributes", () => {
+  for (const attrs of ['type="send"', 'type=""', "type", 'data-type="button"', `title='use type="reset"'`]) {
+    const { status, output } = runValidate({
+      "home.html": `<!DOCTYPE html><html><head></head><body><button ${attrs}>Go</button></body></html>\n`,
+    });
+    assert.equal(status, 1, `${attrs}: ${output}`);
+    assert.match(output, /ERROR: <button>.*type.*home\.html/);
+  }
+});
+
+test("validate: accepts all button types and ignores button text outside opening tags", () => {
+  const { status, output } = runValidate({
+    "index.html": `<!DOCTYPE html><html><head>
+      <style>.sample::after { content: '<button>'; }</style>
+    </head><body>
+      <button type="button">View</button>
+      <button title="Total > 0"
+        type="submit">Pay</button>
+      <BUTTON TYPE = 'RESET'>Clear</BUTTON>
+      <button type=button>Close</button>
+      <button-group></button-group>
+      <div data-template="<button>"></div>
+      <!-- <button> -->
+      <script>const example = '<button>';</script>
+    </body></html>\n`,
+  });
+  assert.equal(status, 0, output);
+});
+
 test("validate: reports duplicate HTML ids with the file and id", () => {
   const { status, output } = runValidate({
     "checkout.html": `<!DOCTYPE html><html><head></head><body>
