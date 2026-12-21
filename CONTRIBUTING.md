@@ -103,7 +103,7 @@ No `npm install` is required because `package.json` intentionally declares zero 
    git checkout -b fix/cart-empty-state
    ```
 5. **Make focused changes** addressing only the target issue.
-6. **Run automated checks and test manually in a browser:**
+6. **Run automated checks and test manually in a browser** (see [`docs/TESTING.md`](docs/TESTING.md) for the test commands and patterns):
    ```bash
    npm run validate
    npm test
