@@ -222,7 +222,7 @@ test("GET /api/orders supports ?phone= filtering and ?page=/&limit= pagination (
 });
 
 
-test("GET /api/orders combines status, phone, and pagination filters (#271)", async () => {
+test("GET /api/orders combines status, sort, phone, and pagination filters (#271)", async () => {
   const phone = "9234567893";
   const orderIds = [];
 
@@ -245,29 +245,43 @@ test("GET /api/orders combines status, phone, and pagination filters (#271)", as
     assert.equal(updateRes.status, 200);
   }
 
-  await postOrder(validPayload({
-    customerName: "Confirmed",
-    phone,
-  }));
+  await postOrder(validPayload({ phone }));
 
-  const res = await fetch(`${base}/api/orders?phone=${phone}&status=PROCESSING&page=1&limit=2`);
+  for (const sort of ["newest", "oldest"]) {
+    const res = await fetch(
+      `${base}/api/orders?phone=${phone}&status=PROCESSING&sort=${sort}&page=1&limit=2`
+    );
+    assert.equal(res.status, 200);
 
-  assert.equal(res.status, 200);
+    const { orders, count, total, page, limit, totalPages } = await res.json();
 
-  const body = await res.json();
-  assert.equal(body.count, 2);
-  assert.equal(body.total, 3);
-  assert.equal(body.page, 1);
-  assert.equal(body.limit, 2);
-  assert.equal(body.totalPages, 2);
+    assert.equal(count, 2);
+    assert.equal(total, 3);
+    assert.equal(page, 1);
+    assert.equal(limit, 2);
+    assert.equal(totalPages, 2);
 
-  assert.ok(body.orders.every((order) => order.phone === phone));
-  assert.ok(body.orders.every((order) => order.status === "processing"));
-  assert.ok(body.orders.every((order) => orderIds.includes(order.orderId)));
+    assert.ok(orders.every((order) =>
+      order.phone === phone &&
+      order.status === "processing" &&
+      orderIds.includes(order.orderId)
+    ));
 
-  const invalidRes = await fetch(`${base}/api/orders?status=unknown`);
-  assert.equal(invalidRes.status, 400);
-  assert.deepEqual(await invalidRes.json(), { error: "Invalid status filter" });
+    const dates = orders.map((order) => Date.parse(order.createdAt));
+    assert.deepEqual(
+      dates,
+      [...dates].sort((a, b) => sort === "newest" ? b - a : a - b)
+    );
+  }
+
+  for (const [query, error] of [
+    ["status=unknown", "Invalid status filter"],
+    ["sort=invalid", "sort must be newest or oldest"],
+  ]) {
+    const res = await fetch(`${base}/api/orders?${query}`);
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { error });
+  }
 });
 
 test("GET /api/orders accepts all valid status values (#271)", async () => {
