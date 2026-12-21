@@ -416,6 +416,13 @@ async function handleOrdersApi(
       "delivered",
       "cancelled",
     ]);
+    const sort = (searchParams.get("sort") || "newest").trim().toLowerCase();
+
+    if (sort !== "newest" && sort !== "oldest") {
+      return sendJson(res, 400, {
+        error: "sort must be newest or oldest",
+      });
+    }
 
     if (statusFilter && !validStatuses.has(statusFilter)) {
       return sendJson(res, 400, {
@@ -426,6 +433,12 @@ async function handleOrdersApi(
     const orders = ordersStore.listOrders()
     .filter((order) => !phone || (order && order.phone === phone))
     .filter((order) => !statusFilter || (order && order.status === statusFilter));
+
+    orders.sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return sort === "newest" ? dateB - dateA : dateA - dateB;
+    })
 
     const pageParam = searchParams.get("page");
     const limitParam = searchParams.get("limit");
