@@ -1608,6 +1608,32 @@ test("home.html: searchProducts caches trimmed data-title and avoids whitespace 
   assert.match(iphoneTitle.innerHTML, /<mark>iPhone<\/mark>/);
 });
 
+test("home.html: Free Delivery badge appears only on product cards priced >= 5000 (#225)", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(css, /\.free-delivery-badge\s*\{/);
+
+  const cardRegex = /<div class="card product-card">[\s\S]*?<div class="price">₹([\d,]+)<\/div>([\s\S]*?)<\/div>\s*<\/div>/g;
+  const cards = [...html.matchAll(cardRegex)];
+  assert.equal(cards.length, 16);
+
+  let eligibleCount = 0;
+  let ineligibleCount = 0;
+  for (const [, rawPrice, tail] of cards) {
+    const numericPrice = Number(rawPrice.replaceAll(",", ""));
+    const hasBadge = /<span class="free-delivery-badge">Free Delivery<\/span>/.test(tail);
+    if (numericPrice >= 5000) {
+      eligibleCount += 1;
+      assert.equal(hasBadge, true, `Expected Free Delivery badge for ₹${rawPrice}`);
+    } else {
+      ineligibleCount += 1;
+      assert.equal(hasBadge, false, `Unexpected Free Delivery badge for ₹${rawPrice}`);
+    }
+  }
+  assert.equal(eligibleCount, 9);
+  assert.equal(ineligibleCount, 7);
+});
+
 test("404.html: displays requested missing pathname via textContent and wires Go Back button (#224)", () => {
   const html = fs.readFileSync(path.join(process.cwd(), "404.html"), "utf8");
   assert.doesNotMatch(html, /innerHTML\s*=/);
