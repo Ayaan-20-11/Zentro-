@@ -108,3 +108,29 @@ test("getOrderById returns the exact matching order", (t) => {
 
   assert.deepEqual(store.getOrderById("ZT2"), second);
 });
+test("Status persists and terminal orders stay unchanged (#215)", (t) => {
+  const { store, filePath } = createTempStore(t);
+
+  store.createOrder({ orderId: "A", status: "confirmed" });
+
+  const updated = store.updateOrderStatus("A", "processing");
+
+  assert.equal(updated.status, "processing");
+  assert.equal(new Date(updated.updatedAt).toISOString(), updated.updatedAt);
+
+  const reopened = createOrdersStore({ filePath });
+
+  assert.deepEqual(reopened.getOrderById("A"), updated);
+
+  for (const status of ["delivered", "cancelled"]) {
+    const order = { orderId: status, status };
+
+    store.createOrder(order);
+
+    assert.throws(() => store.updateOrderStatus(status, "processing"), {
+      code: "INVALID_STATUS_TRANSITION",
+    });
+
+    assert.deepEqual(reopened.getOrderById(status), order);
+  }
+});

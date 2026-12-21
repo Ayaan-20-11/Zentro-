@@ -76,6 +76,7 @@ border-radius:12px;
 .icons{
 
 display:flex;
+align-items:center;
 gap:20px;
 
 font-size:1.5rem;
@@ -231,6 +232,15 @@ ease-in-out infinite;
 
 transform:scale(1.08);
 
+}
+/* Fallback styling when a product image cannot load */
+.card img.image-fallback,
+#popup-image.image-fallback {
+    object-fit: contain;
+    background: #1e293b;
+    animation: none;
+    transform: none;
+    padding: 20px;
 }
 
 .card-content{
@@ -518,6 +528,22 @@ outline:2px solid #00c2ff;
 outline-offset:2px;
 }
 
+#reset-cart-btn {
+    background:#00c2ff;
+    color:#0f172a;
+    font-weight:600;
+    border:none;
+    border-radius:10px;
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    cursor:pointer;
+}
+
+#reset-cart-btn:hover {
+    background:#00b0e6;
+}
+
+
 </style>
 </head>
 <body>
@@ -549,7 +575,7 @@ oninput="searchProducts()">
 🛍️ <span id="cart-count" aria-live="polite">0</span>
 </button>
 
-<button type="button" onclick="clearCart()">
+<button id="reset-cart-btn" type="button" onclick="clearCart()">
 Reset
 </button>
 
@@ -793,7 +819,18 @@ Premium Shopping Experience For Everyone
 <button type="button" onclick="addToCart('Luxury Watch',12999)">Add To Cart</button>
 </div>
 </div>
+<p id="search-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 <p id="no-results" role="status"></p>
+<div id="suggested-searches" class="suggested-searches" hidden>
+<span class="suggested-searches-label">Try searching for:</span>
+<div class="suggested-chips">
+<button type="button" class="suggested-chip" onclick="applySuggestedSearch('Watch')">Watch</button>
+<button type="button" class="suggested-chip" onclick="applySuggestedSearch('Shoes')">Shoes</button>
+<button type="button" class="suggested-chip" onclick="applySuggestedSearch('Laptop')">Laptop</button>
+<button type="button" class="suggested-chip" onclick="applySuggestedSearch('Headphones')">Headphones</button>
+<button type="button" class="suggested-chip" onclick="applySuggestedSearch('iPhone 16')">iPhone 16</button>
+</div>
+</div>
 </div>
 
 </main>
@@ -890,6 +927,30 @@ container.appendChild(emptyState);
 
 }
 
+function updateCardBadges() {
+  if (typeof document.querySelectorAll !== "function") return;
+  const cards = document.querySelectorAll(".product-card");
+  if (!cards || typeof cards.forEach !== "function") return;
+  cards.forEach((card) => {
+    if (!card || typeof card.querySelector !== "function") return;
+    const title = card.querySelector("h3");
+    const name = title ? (title.textContent || title.innerText || "").trim() : "";
+    const item = cart.find((entry) => entry && entry.name === name);
+    let badge = card.querySelector(".in-cart-badge");
+    if (item && Number.isInteger(item.quantity) && item.quantity > 0) {
+      if (!badge) {
+        if (typeof document.createElement !== "function" || typeof card.appendChild !== "function") return;
+        badge = document.createElement("span");
+        badge.className = "in-cart-badge";
+        card.appendChild(badge);
+      }
+      badge.textContent = "In Cart: " + item.quantity;
+    } else if (badge) {
+      if (typeof badge.remove === "function") badge.remove();
+      else badge.textContent = "";
+    }
+  });
+}
 function loadCart(){
 
 const cartItems = document.getElementById("cart-items");
@@ -964,7 +1025,7 @@ plus.setAttribute("aria-label", "Increase quantity of " + item.name);
 plus.addEventListener("click", () => increaseQuantity(item.name));
 
 const price = document.createElement("p");
-price.textContent = "₹" + itemPrice;
+price.textContent = "₹" + itemPrice.toLocaleString("en-IN");
 
 row.appendChild(name);
 row.appendChild(minus);
@@ -997,6 +1058,7 @@ document.getElementById(
 totalPrice.toLocaleString("en-IN");
 
 updateShippingProgress(totalPrice);
+updateCardBadges();
 
 }
 
@@ -1071,6 +1133,8 @@ document.getElementById(
 "toast"
 );
 
+if(!toast) return;
+
 toast.innerText =
 message;
 
@@ -1117,11 +1181,7 @@ function clearCart(){
     cart = [];
 
 safeRemoveStorage("cart");
-
-safeSetStorage(
-"cartCount",
-0
-);
+safeRemoveStorage("cartCount");
 
     document.getElementById("cart-count")
     .innerText = 0;
@@ -1134,6 +1194,7 @@ safeSetStorage(
     .innerText = "Total: ₹0";
 
     updateShippingProgress(0);
+    updateCardBadges();
 
     showToast(
 "Cart Reset 🛍️"
@@ -1217,6 +1278,27 @@ function searchProducts(){
     document.getElementById("no-results").textContent = matches === 0
         ? `No products found matching "${query}".`
         : "";
+
+    const searchStatus = document.getElementById("search-status");
+    if (searchStatus) {
+        searchStatus.textContent = matches === 0
+            ? "No products found"
+            : `Showing ${matches} of ${products.length} products`;
+    }
+
+    const suggestedSearches = document.getElementById("suggested-searches");
+    if(suggestedSearches){
+        suggestedSearches.hidden = matches !== 0;
+    }
+}
+function applySuggestedSearch(term){
+    const input = document.getElementById("searchInput");
+    if(!input) return;
+    input.value = term;
+    searchProducts();
+    if(typeof input.focus === "function"){
+        input.focus();
+    }
 }
 let selectedProductName = "";
 let selectedProductPrice = 0;
@@ -1237,6 +1319,47 @@ plus.disabled = popupQuantity >= POPUP_QUANTITY_MAX;
 function changePopupQuantity(delta){
 popupQuantity = Math.min(POPUP_QUANTITY_MAX, Math.max(1, popupQuantity + delta));
 updatePopupQuantity();
+}
+
+const FALLBACK_IMAGE =
+    "data:image/svg+xml;charset=UTF-8," +
+    encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="400" height="250" viewBox="0 0 400 250">
+            <rect width="400" height="250" fill="#1e293b"/>
+            <g fill="none"
+               stroke="#00c2ff"
+               stroke-width="5"
+               stroke-linecap="round"
+               stroke-linejoin="round">
+                <rect x="165" y="65" width="70" height="65" rx="8"/>
+                <circle cx="200" cy="97" r="16"/>
+                <path d="M165 115l-15 20h100l-15-20"/>
+            </g>
+            <text x="200" y="170"
+                  text-anchor="middle"
+                  fill="#00c2ff"
+                  font-size="17"
+                  font-family="Arial, sans-serif">
+                Image unavailable
+            </text>
+        </svg>
+    `);
+
+function applyImageFallback(image) {
+    if (!image || image._fallbackApplied) {
+        return;
+    }
+
+    // Prevent the fallback image from triggering another error handler.
+    image.onerror = null;
+    image._fallbackApplied = true;
+
+    if (image.classList) {
+        image.classList.add("image-fallback");
+    }
+
+    image.src = FALLBACK_IMAGE;
 }
 function showProduct(card){
 
@@ -1272,14 +1395,21 @@ document.getElementById(
 "popup-price"
 ).innerText = price;
 
-let popupImage =
-document.getElementById(
-"popup-image"
-);
+const popupImage = document.getElementById("popup-image");
+
+if (popupImage.classList) {
+    popupImage.classList.remove("image-fallback");
+}
+
+// A new product is being opened, so reset the previous fallback state.
+popupImage._fallbackApplied = false;
+
+popupImage.onerror = function () {
+    applyImageFallback(this);
+};
 
 popupImage.src = image;
 popupImage.alt = imageAlt;
-
 popupQuantity = 1;
 updatePopupQuantity();
 
@@ -1431,6 +1561,33 @@ document.addEventListener("DOMContentLoaded", function(){
 
 loadCart();
 checkApiHealth();
+
+// Attach fallback handling to every product card image.
+document.querySelectorAll(".product-card").forEach(function (card) {
+    const image = card.querySelector("img");
+
+    if (!image) {
+        return;
+    }
+
+    image.onerror = function () {
+        applyImageFallback(this);
+    };
+
+    // Handle an image that failed before the handler was attached.
+    if (image.complete && image.naturalWidth === 0) {
+        applyImageFallback(image);
+    }
+});
+
+// Attach fallback handling to the quick-view popup image.
+const popupImage = document.getElementById("popup-image");
+
+if (popupImage) {
+    popupImage.onerror = function () {
+        applyImageFallback(this);
+    };
+}
 
 const statsSection =
 document.querySelector(".stats");
