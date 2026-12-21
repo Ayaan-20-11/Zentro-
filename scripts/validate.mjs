@@ -166,18 +166,27 @@ function validateHtmlAndCss(files) {
     const markup = html
       .replace(/<!--[\s\S]*?-->/g, "")
       .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
-    const tagRegex = /<[^>]+>/g;
-    const idAttributeRegex = /\s([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+    // Keep quoted attribute values intact, even when they contain < or >.
+    const tagRegex = /<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+    const attributeRegex = /\s([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
     let tag;
     let m;
     while ((tag = tagRegex.exec(markup)) !== null) {
-      idAttributeRegex.lastIndex = 0;
+      const isButton = /^<button(?=[\s/>])/i.test(tag[0]);
+      let buttonType;
+      attributeRegex.lastIndex = 0;
       let attr;
-      while ((attr = idAttributeRegex.exec(tag[0])) !== null) {
-        if (attr[1].toLowerCase() !== "id") continue;
-        const id = attr[2] ?? attr[3] ?? attr[4] ?? "";
-        if (seen.has(id)) fail(`Duplicate id="${id}" in ${file}`);
-        seen.add(id);
+      while ((attr = attributeRegex.exec(tag[0])) !== null) {
+        const name = attr[1].toLowerCase();
+        const value = attr[2] ?? attr[3] ?? attr[4] ?? "";
+        if (name === "id") {
+          if (seen.has(value)) fail(`Duplicate id="${value}" in ${file}`);
+          seen.add(value);
+        }
+        if (isButton && name === "type") buttonType ??= value.toLowerCase();
+      }
+      if (isButton && !["button", "submit", "reset"].includes(buttonType)) {
+        fail(`<button> needs an explicit type="button", type="submit" or type="reset" in ${file}`);
       }
     }
 
