@@ -884,3 +884,71 @@ test("GET /api/products supports comma-separated ?category= and bulk ?ids= looku
   assert.equal(pagedIds.count, 1);
   assert.equal(pagedIds.products[0].id, "headphones");
 });
+
+test("static assets emit Last-Modified and honor If-Modified-Since with If-None-Match precedence", async () => {
+  const initial = await rawRequest("/style.css");
+  assert.equal(initial.status, 200);
+  const lastModified = initial.headers["last-modified"];
+  assert.ok(lastModified, "expected Last-Modified header on static response");
+  assert.ok(Number.isFinite(Date.parse(lastModified)), "expected valid HTTP date");
+  assert.ok(initial.rawBody.length > 0);
+
+  const notModified = await rawRequest("/style.css", {
+    headers: { "if-modified-since": lastModified },
+  });
+  assert.equal(notModified.status, 304);
+  assert.equal(notModified.headers["last-modified"], lastModified);
+  assert.equal(notModified.headers["etag"], initial.headers["etag"]);
+  assert.equal(notModified.rawBody.length, 0);
+
+  const headNotModified = await rawRequest("/style.css", {
+    method: "HEAD",
+    headers: { "if-modified-since": lastModified },
+  });
+  assert.equal(headNotModified.status, 304);
+  assert.equal(headNotModified.rawBody.length, 0);
+
+  const newerDate = new Date(Date.parse(lastModified) + 60_000).toUTCString();
+  const newerRes = await rawRequest("/style.css", {
+    headers: { "if-modified-since": newerDate },
+  });
+  assert.equal(newerRes.status, 304);
+
+  const olderDate = new Date(Date.parse(lastModified) - 60_000).toUTCString();
+  const olderRes = await rawRequest("/style.css", {
+    headers: { "if-modified-since": olderDate },
+  });
+  assert.equal(olderRes.status, 200);
+  assert.ok(olderRes.rawBody.length > 0);
+
+  const invalidRes = await rawRequest("/style.css", {
+    headers: { "if-modified-since": "not-a-valid-http-date" },
+  });
+  assert.equal(invalidRes.status, 200);
+
+  // Per RFC 9110, If-None-Match takes precedence over If-Modified-Since when present.
+  const etagMismatch = await rawRequest("/style.css", {
+    headers: {
+      "if-none-match": '"stale-etag"',
+      "if-modified-since": lastModified,
+    },
+  });
+  assert.equal(etagMismatch.status, 200);
+  assert.ok(etagMismatch.rawBody.length > 0);
+});
+
+test("HEAD requests suppress response body on plain-text error responses (#219)", async () => {
+  for (const [reqPath, expectedStatus] of [
+    ["/missing.txt", 404],
+    ["/../secret", 403],
+    ["/%E0%A4", 400],
+  ]) {
+    const getRes = await rawRequest(reqPath, { method: "GET" });
+    const headRes = await rawRequest(reqPath, { method: "HEAD" });
+    assert.equal(headRes.status, expectedStatus);
+    assert.equal(headRes.status, getRes.status);
+    assert.equal(headRes.headers["content-type"], getRes.headers["content-type"]);
+    assert.equal(headRes.headers["content-length"], getRes.headers["content-length"]);
+    assert.equal(headRes.rawBody.length, 0);
+  }
+});

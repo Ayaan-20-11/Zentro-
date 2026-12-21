@@ -24,6 +24,66 @@ import { createOrdersStore } from "./orders-store.mjs";
 const MAX_ORDER_BODY_BYTES = 64 * 1024;
 const GZIP_MIN_BYTES = 1024;
 const COMPRESSIBLE_EXTS = new Set([".html", ".css", ".js", ".mjs", ".json", ".svg"]);
+const DEFAULT_ORDER_RATE_LIMIT_WINDOW_MS = 60_000;
+const DEFAULT_ORDER_RATE_LIMIT_MAX = 30;
+const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
+const MAX_IDEMPOTENCY_CACHE_ENTRIES = 1000;
+
+function parseIdempotencyKey(req) {
+  const raw = req.headers?.["idempotency-key"];
+  if (raw === undefined) return { provided: false, key: null };
+  if (typeof raw !== "string") return { provided: true, error: "Invalid Idempotency-Key header" };
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_IDEMPOTENCY_KEY_LENGTH) {
+    return { provided: true, error: "Invalid Idempotency-Key header" };
+  }
+  return { provided: true, key: trimmed };
+}
+
+function rememberIdempotencyKey(cache, key, orderId) {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= MAX_IDEMPOTENCY_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) {
+      cache.delete(oldestKey);
+    }
+  }
+  cache.set(key, orderId);
+}
+
+function createOrderRateLimiter(config = {}) {
+  if (config === false) return null;
+  const max =
+    Number.isInteger(config.max) && config.max > 0 ? config.max : DEFAULT_ORDER_RATE_LIMIT_MAX;
+  const windowMs =
+    Number.isFinite(config.windowMs) && config.windowMs > 0
+      ? config.windowMs
+      : DEFAULT_ORDER_RATE_LIMIT_WINDOW_MS;
+  const nowFn = typeof config.now === "function" ? config.now : Date.now;
+  const hits = new Map();
+
+  return function check(req) {
+    const now = nowFn();
+    const key = req.socket?.remoteAddress || "unknown";
+    let entry = hits.get(key);
+    if (!entry || now >= entry.resetAt) {
+      entry = { count: 0, resetAt: now + windowMs };
+      hits.set(key, entry);
+      if (hits.size > 1000) {
+        for (const [k, v] of hits) {
+          if (now >= v.resetAt) hits.delete(k);
+        }
+      }
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+      return { allowed: false, retryAfterSec };
+    }
+    return { allowed: true };
+  };
+}
 
 function acceptsGzip(req) {
   const header = req.headers?.["accept-encoding"];
@@ -114,7 +174,7 @@ function sendText(res, status, text, extraHeaders = {}) {
     "X-Content-Type-Options": "nosniff",
     ...extraHeaders,
   });
-  res.end(text);
+  res.end(res._isHead ? undefined : text);
 }
 
 function decodeSegment(segment) {
@@ -199,10 +259,16 @@ function validateOrderPayload(body) {
   if (!customerName) {
     return { error: "customerName must be a non-empty string" };
   }
+  if (customerName.length > 100) {
+    return { error: "customerName must be at most 100 characters" };
+  }
 
   const address = typeof body.address === "string" ? body.address.trim() : "";
   if (!address) {
     return { error: "address must be a non-empty string" };
+  }
+  if (address.length > 500) {
+    return { error: "address must be at most 500 characters" };
   }
 
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
@@ -212,6 +278,9 @@ function validateOrderPayload(body) {
 
   if (!Array.isArray(body.items) || body.items.length === 0) {
     return { error: "items must be a non-empty array" };
+  }
+  if (body.items.length > 50) {
+    return { error: "items must contain at most 50 items" };
   }
 
   const items = [];
@@ -223,9 +292,15 @@ function validateOrderPayload(body) {
     if (!name) {
       return { error: "each item requires a non-empty name" };
     }
+    if (name.length > 150) {
+      return { error: "each item name must be at most 150 characters" };
+    }
     const price = typeof item.price === "number" ? item.price : Number.NaN;
     if (!Number.isFinite(price) || price < 0) {
       return { error: "each item requires a finite price >= 0" };
+    }
+    if (price > Number.MAX_SAFE_INTEGER) {
+      return { error: "each item price must not exceed Number.MAX_SAFE_INTEGER" };
     }
     const quantity =
       typeof item.quantity === "number" && Number.isInteger(item.quantity)
@@ -234,10 +309,16 @@ function validateOrderPayload(body) {
     if (!Number.isInteger(quantity) || quantity < 1) {
       return { error: "each item requires a positive integer quantity >= 1" };
     }
+    if (quantity > 99) {
+      return { error: "each item quantity must be at most 99" };
+    }
     items.push({ name, price, quantity });
   }
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  if (!Number.isFinite(subtotal) || subtotal > Number.MAX_SAFE_INTEGER) {
+    return { error: "order subtotal exceeds safe integer limit" };
+  }
   const freeDelivery = subtotal >= 5000;
 
   return {
@@ -256,9 +337,47 @@ function validateOrderPayload(body) {
   };
 }
 
-async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
+async function handleOrdersApi(
+  req,
+  res,
+  segments,
+  searchParams,
+  ordersStore,
+  orderRateLimiter,
+  idempotencyCache
+) {
   // POST /api/orders
   if (segments.length === 1 && req.method === "POST") {
+    if (orderRateLimiter) {
+      const limitResult = orderRateLimiter(req);
+      if (!limitResult.allowed) {
+        return sendJson(
+          res,
+          429,
+          { error: "Too many order requests. Please try again later." },
+          { "Retry-After": String(limitResult.retryAfterSec) }
+        );
+      }
+    }
+
+    const idempotency = parseIdempotencyKey(req);
+    if (idempotency.error) {
+      return sendJson(res, 400, { error: idempotency.error });
+    }
+    if (idempotency.provided) {
+      const cachedOrderId = idempotencyCache.get(idempotency.key);
+      if (cachedOrderId) {
+        const existing = ordersStore.getOrderById(cachedOrderId);
+        if (existing) {
+          return sendJson(res, 200, existing, {
+            Location: `/api/orders/${existing.orderId}`,
+            "Idempotent-Replayed": "true",
+          });
+        }
+        idempotencyCache.delete(idempotency.key);
+      }
+    }
+
     let body;
     try {
       body = await readJsonBody(req);
@@ -278,6 +397,9 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
     }
 
     const created = ordersStore.createOrder(result.order);
+    if (idempotency.provided) {
+      rememberIdempotencyKey(idempotencyCache, idempotency.key, created.orderId);
+    }
     return sendJson(res, 201, created, {
       Location: `/api/orders/${created.orderId}`,
     });
@@ -320,17 +442,90 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
   }
 
   // GET/HEAD /api/orders/:id
-  if (segments.length === 2 && (req.method === "GET" || req.method === "HEAD")) {
-    const id = decodeSegment(segments[1]);
-    if (id === null) {
-      return sendJson(res, 400, { error: "Invalid order ID encoding" });
-    }
-    const order = ordersStore.getOrderById(id);
-    if (!order) {
-      return sendJson(res, 404, { error: "Order not found" });
-    }
-    return sendJson(res, 200, order);
+  // GET/HEAD /api/orders/:id
+if (segments.length === 2 &&
+    (req.method === "GET" || req.method === "HEAD")) {
+
+  const id = decodeSegment(segments[1]);
+
+  if (id === null) {
+    return sendJson(res, 400, {
+      error: "Invalid order ID encoding",
+    });
   }
+
+  const order = ordersStore.getOrderById(id);
+
+  if (!order) {
+    return sendJson(res, 404, {
+      error: "Order not found",
+    });
+  }
+
+  return sendJson(res, 200, order);
+}
+  // PATCH /api/orders/:id
+if (segments.length === 2 && req.method === "PATCH") {
+  const id = decodeSegment(segments[1]);
+
+  if (id === null) {
+    return sendJson(res, 400, {
+      error: "Invalid order ID encoding",
+    });
+  }
+
+  try {
+    const body = await readJsonBody(req);
+
+    const validStatuses = [
+      "confirmed",
+      "processing",
+      "shipped",
+      "delivered",
+      "cancelled",
+    ];
+
+    if (!validStatuses.includes(body?.status)) {
+      return sendJson(res, 400, {
+        error: "Invalid or missing status",
+      });
+    }
+
+    const updated = ordersStore.updateOrderStatus(
+      id,
+      body.status
+    );
+
+    if (!updated) {
+      return sendJson(res, 404, {
+        error: "Order not found",
+      });
+    }
+
+    return sendJson(res, 200, updated);
+
+  } catch (err) {
+    if (err?.code === "PAYLOAD_TOO_LARGE") {
+      return sendJson(res, 413, {
+        error: "Payload Too Large",
+      });
+    }
+
+    if (err?.code === "INVALID_JSON") {
+      return sendJson(res, 400, {
+        error: "Invalid JSON",
+      });
+    }
+
+    if (err?.code === "INVALID_STATUS_TRANSITION") {
+      return sendJson(res, 400, {
+        error: "Invalid status transition",
+      });
+    }
+
+    throw err;
+  }
+}
 
   // DELETE /api/orders/:id
   if (segments.length === 2 && req.method === "DELETE") {
@@ -346,12 +541,12 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
   }
 
   if (segments[0] === "orders") {
-    const allow = segments.length === 1 ? "GET, HEAD, POST" : "GET, HEAD, DELETE";
+    const allow = segments.length === 1 ? "GET, HEAD, POST" : "GET, HEAD, PATCH, DELETE";
     if (
       req.method !== "GET" &&
       req.method !== "HEAD" &&
       !(segments.length === 1 && req.method === "POST") &&
-      !(segments.length === 2 && req.method === "DELETE")
+      !(segments.length === 2 &&( req.method === "DELETE"||req.method === "PATCH"))
     ) {
       return sendJson(res, 405, { error: "Method Not Allowed" }, { Allow: allow });
     }
@@ -363,12 +558,29 @@ async function handleOrdersApi(req, res, segments, searchParams, ordersStore) {
 
 // --- API -------------------------------------------------------------------
 
-async function handleApi(req, res, rawPath, searchParams, products, ordersStore) {
+async function handleApi(
+  req,
+  res,
+  rawPath,
+  searchParams,
+  products,
+  ordersStore,
+  orderRateLimiter,
+  idempotencyCache
+) {
   // "/api/products/" and "/api/products" are the same route.
   const segments = rawPath.split("/").filter(Boolean).slice(1); // drop "api"
 
   if (segments[0] === "orders") {
-    return handleOrdersApi(req, res, segments, searchParams, ordersStore);
+    return handleOrdersApi(
+      req,
+      res,
+      segments,
+      searchParams,
+      ordersStore,
+      orderRateLimiter,
+      idempotencyCache
+    );
   }
 
   // HEAD mirrors GET per RFC 9110 (same headers, no body) so uptime monitors
@@ -685,11 +897,24 @@ async function handleStatic(req, res, rawPath, root) {
     if (!stat.isFile()) return sendText(res, 404, "Not Found");
 
     const etag = `W/"${stat.size}-${Math.trunc(stat.mtimeMs)}"`;
+    const mtimeSecondsMs = Math.floor(stat.mtimeMs / 1000) * 1000;
+    const lastModified = new Date(mtimeSecondsMs).toUTCString();
     const cacheControl = "public, max-age=300";
 
-    if (matchesIfNoneMatch(req.headers["if-none-match"], etag)) {
+    const hasIfNoneMatch = typeof req.headers["if-none-match"] === "string";
+    const isNotModified = hasIfNoneMatch
+      ? matchesIfNoneMatch(req.headers["if-none-match"], etag)
+      : (() => {
+          const ims = req.headers["if-modified-since"];
+          if (typeof ims !== "string" || !ims.trim()) return false;
+          const sinceMs = Date.parse(ims);
+          return Number.isFinite(sinceMs) && mtimeSecondsMs <= sinceMs;
+        })();
+
+    if (isNotModified) {
       res.writeHead(304, {
         ETag: etag,
+        "Last-Modified": lastModified,
         "Cache-Control": cacheControl,
         "X-Content-Type-Options": "nosniff",
       });
@@ -707,6 +932,7 @@ async function handleStatic(req, res, rawPath, root) {
         "Content-Length": compressed.length,
         Vary: mergeVaryHeader(res.getHeader("Vary"), "Accept-Encoding"),
         ETag: etag,
+        "Last-Modified": lastModified,
         "Cache-Control": cacheControl,
         "X-Content-Type-Options": "nosniff",
       });
@@ -717,6 +943,7 @@ async function handleStatic(req, res, rawPath, root) {
       "Content-Type": type,
       "Content-Length": stat.size,
       ETag: etag,
+      "Last-Modified": lastModified,
       "Cache-Control": cacheControl,
       "X-Content-Type-Options": "nosniff",
     });
@@ -770,6 +997,8 @@ export function createServer(options = {}) {
   const ordersStore =
     options.ordersStore ||
     createOrdersStore(options.ordersFilePath ? { filePath: options.ordersFilePath } : {});
+  const orderRateLimiter = createOrderRateLimiter(options.orderRateLimit);
+  const idempotencyCache = new Map();
 
   return http.createServer(async (req, res) => {
     // Use the raw path, not url.pathname: the URL parser silently resolves
@@ -806,7 +1035,16 @@ export function createServer(options = {}) {
             return res.end();
           }
         }
-        return await handleApi(req, res, rawPath, searchParams, products, ordersStore);
+        return await handleApi(
+          req,
+          res,
+          rawPath,
+          searchParams,
+          products,
+          ordersStore,
+          orderRateLimiter,
+          idempotencyCache
+        );
       }
       return await handleStatic(req, res, rawPath, root);
     } catch {
@@ -827,8 +1065,17 @@ function parsePort(value) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const port = parsePort(process.env.PORT ?? DEFAULT_PORT);
+  const maxEnv = parsePositiveInt(process.env.ORDER_RATE_LIMIT_MAX || "");
+  const windowEnv = parsePositiveInt(process.env.ORDER_RATE_LIMIT_WINDOW_MS || "");
   const server = createServer({
     corsOrigin: process.env.CORS_ORIGIN || null,
+    orderRateLimit:
+      maxEnv || windowEnv
+        ? {
+            ...(maxEnv ? { max: maxEnv } : {}),
+            ...(windowEnv ? { windowMs: windowEnv } : {}),
+          }
+        : undefined,
     logger: ({ method, path: reqPath, status, durationMs }) =>
       console.log(`${method} ${reqPath} ${status} (${durationMs}ms)`),
   });

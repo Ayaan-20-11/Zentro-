@@ -76,6 +76,78 @@ trigger.focus();
 }
 
 }
+
+const FOCUSABLE_SELECTOR =
+"a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+function getModalFocusableElements(container){
+if(!container || typeof container.querySelectorAll !== "function"){
+return [];
+}
+return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(function(el){
+if(!el || el.disabled || el.hidden){
+return false;
+}
+if(typeof el.getAttribute === "function" && el.getAttribute("aria-hidden") === "true"){
+return false;
+}
+if(el.style && el.style.display === "none"){
+return false;
+}
+return true;
+});
+}
+
+function getActiveModalDialog(){
+const popup = document.getElementById("product-popup");
+if(popup && popup.style && popup.style.display === "flex"){
+return popup;
+}
+const cartSidebar = document.getElementById("cart-sidebar");
+if(cartSidebar && cartSidebar.classList && typeof cartSidebar.classList.contains === "function" && cartSidebar.classList.contains("active")){
+return cartSidebar;
+}
+return null;
+}
+
+if(typeof document.addEventListener === "function"){
+document.addEventListener("keydown", function(event){
+if(!event || event.key !== "Tab"){
+return;
+}
+const dialog = getActiveModalDialog();
+if(!dialog){
+return;
+}
+const focusables = getModalFocusableElements(dialog);
+if(focusables.length === 0){
+if(typeof event.preventDefault === "function"){
+event.preventDefault();
+}
+return;
+}
+const first = focusables[0];
+const last = focusables[focusables.length - 1];
+const active = document.activeElement;
+if(event.shiftKey){
+if(!focusables.includes(active) || active === first){
+if(typeof event.preventDefault === "function"){
+event.preventDefault();
+}
+if(typeof last.focus === "function"){
+last.focus();
+}
+}
+}else if(!focusables.includes(active) || active === last){
+if(typeof event.preventDefault === "function"){
+event.preventDefault();
+}
+if(typeof first.focus === "function"){
+first.focus();
+}
+}
+});
+}
 window.addEventListener("scroll", function(){
 
 let reveals =

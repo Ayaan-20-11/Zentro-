@@ -508,6 +508,26 @@ padding:0 2px;
 }
 
 
+/* Live "In Cart: N" badge on product cards (issue #57) */
+.product-card {
+    position: relative;
+}
+
+.in-cart-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    pointer-events: none;
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #16a34a;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
 /* Visually hidden but available to screen readers (issue #13) */
 .sr-only {
     position: absolute;
@@ -532,4 +552,47 @@ padding:0 2px;
     color: #34d399;
     background: rgba(16, 185, 129, 0.14);
     border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+/* Suggested Search chips inside empty search state (#223) */
+.suggested-searches {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 24px;
+}
+
+.suggested-searches[hidden] {
+    display: none;
+}
+
+.suggested-searches-label {
+    color: #94a3b8;
+    font-size: 0.9rem;
+}
+
+.suggested-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.suggested-chip {
+    padding: 8px 16px;
+    border: 1px solid rgba(0, 194, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(0, 194, 255, 0.12);
+    color: #7dd3fc;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.suggested-chip:hover {
+    background: rgba(0, 194, 255, 0.25);
+    transform: translateY(-2px);
 }
