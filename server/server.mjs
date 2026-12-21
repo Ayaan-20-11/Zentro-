@@ -408,9 +408,24 @@ async function handleOrdersApi(
   // GET/HEAD /api/orders
   if (segments.length === 1 && (req.method === "GET" || req.method === "HEAD")) {
     const phone = (searchParams.get("phone") || "").trim();
-    const orders = phone
-      ? ordersStore.listOrders().filter((order) => order && order.phone === phone)
-      : ordersStore.listOrders();
+    const statusFilter = (searchParams.get("status") || "").trim().toLowerCase();
+    const validStatuses = new Set([
+      "confirmed",
+      "processing",
+      "shipped",
+      "delivered",
+      "cancelled",
+    ]);
+
+    if (statusFilter && !validStatuses.has(statusFilter)) {
+      return sendJson(res, 400, {
+        error: "Invalid status filter",
+      });
+    }
+
+    const orders = ordersStore.listOrders()
+    .filter((order) => !phone || (order && order.phone === phone))
+    .filter((order) => !statusFilter || (order && order.status === statusFilter));
 
     const pageParam = searchParams.get("page");
     const limitParam = searchParams.get("limit");
