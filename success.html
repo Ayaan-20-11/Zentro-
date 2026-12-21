@@ -122,6 +122,78 @@ background:rgba(255,255,255,.05);
 border-radius:10px;
 }
 
+.confetti-container{
+position:fixed;
+inset:0;
+pointer-events:none;
+overflow:hidden;
+z-index:9999;
+}
+
+.confetti-piece{
+position:absolute;
+top:-12px;
+border-radius:2px;
+opacity:.95;
+will-change:transform,opacity;
+animation-timing-function:cubic-bezier(.22,.61,.36,1);
+animation-fill-mode:forwards;
+}
+
+@keyframes confettiFallLeft{
+0%{
+transform:translate3d(0,0,0) rotate(0deg);
+opacity:1;
+}
+80%{
+opacity:.95;
+}
+100%{
+transform:translate3d(-60px,105vh,0) rotate(-540deg);
+opacity:0;
+}
+}
+
+@keyframes confettiFallRight{
+0%{
+transform:translate3d(0,0,0) rotate(0deg);
+opacity:1;
+}
+80%{
+opacity:.95;
+}
+100%{
+transform:translate3d(60px,105vh,0) rotate(540deg);
+opacity:0;
+}
+}
+
+@keyframes confettiFallCenter{
+0%{
+transform:translate3d(0,0,0) rotate(0deg);
+opacity:1;
+}
+80%{
+opacity:.95;
+}
+100%{
+transform:translate3d(0,105vh,0) rotate(720deg);
+opacity:0;
+}
+}
+
+@media (prefers-reduced-motion: reduce){
+.confetti-container{
+display:none;
+}
+}
+
+@media print{
+.confetti-container{
+display:none;
+}
+}
+
 </style>
 
 
@@ -295,6 +367,113 @@ paymentLine.textContent =
 "💳 Payment Method: " + paymentMethod;
 paymentLine.hidden = false;
 }
+
+</script>
+<script>
+
+const CONFETTI_COLORS = [
+"#00c2ff",
+"#38bdf8",
+"#34d399",
+"#facc15",
+"#f472b6"
+];
+const CONFETTI_ANIMATIONS = [
+"confettiFallLeft",
+"confettiFallRight",
+"confettiFallCenter"
+];
+const CONFETTI_COUNT = 30;
+const CONFETTI_DURATION_MS = 2500;
+
+function prefersReducedMotion(){
+try{
+return Boolean(
+typeof window !== "undefined" &&
+window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+);
+}catch{
+return false;
+}
+}
+
+function launchConfetti(){
+if(prefersReducedMotion()){
+return null;
+}
+if(
+typeof document === "undefined" ||
+!document.body ||
+typeof document.createElement !== "function" ||
+typeof document.body.appendChild !== "function"
+){
+return null;
+}
+
+const container = document.createElement("div");
+container.className = "confetti-container";
+if(typeof container.setAttribute === "function"){
+container.setAttribute("aria-hidden", "true");
+}
+if(container.style){
+container.style.pointerEvents = "none";
+}
+
+const fragment =
+typeof document.createDocumentFragment === "function" ?
+document.createDocumentFragment() :
+null;
+
+for(let i = 0; i < CONFETTI_COUNT; i += 1){
+const piece = document.createElement("span");
+piece.className = "confetti-piece";
+const width = 6 + Math.floor(Math.random() * 5);
+const height = 10 + Math.floor(Math.random() * 7);
+const duration = 1.6 + Math.random() * 0.6;
+const delay = Math.random() * 0.3;
+if(piece.style){
+piece.style.left = (Math.random() * 100).toFixed(2) + "%";
+piece.style.width = width + "px";
+piece.style.height = height + "px";
+piece.style.backgroundColor = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+if(i % 4 === 0){
+piece.style.borderRadius = "50%";
+piece.style.height = width + "px";
+}
+piece.style.animationName = CONFETTI_ANIMATIONS[i % CONFETTI_ANIMATIONS.length];
+piece.style.animationDuration = duration.toFixed(2) + "s";
+piece.style.animationDelay = delay.toFixed(2) + "s";
+}
+if(fragment){
+fragment.appendChild(piece);
+}else if(typeof container.appendChild === "function"){
+container.appendChild(piece);
+}
+}
+
+if(fragment && typeof container.appendChild === "function"){
+container.appendChild(fragment);
+}
+
+document.body.appendChild(container);
+
+if(typeof setTimeout === "function"){
+setTimeout(function(){
+if(typeof container.remove === "function"){
+container.remove();
+}else if(
+container.parentNode &&
+typeof container.parentNode.removeChild === "function"
+){
+container.parentNode.removeChild(container);
+}
+}, CONFETTI_DURATION_MS);
+}
+
+return container;
+}
+
+launchConfetti();
 
 </script>
 </body>

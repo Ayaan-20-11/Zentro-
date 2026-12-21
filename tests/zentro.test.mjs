@@ -1790,3 +1790,82 @@ test("verifying all 4 html pages declare lang='en'", () => {
     assert.match(html, /<html lang="en">/, `${file} does not declare lang='en'`);
   }
 });
+
+test("success.html: spawns accessible confetti burst using Zentro palette and cleans up after animation", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "success.html"), "utf8");
+  assert.match(html, /\.confetti-container\s*\{[\s\S]*?pointer-events:\s*none;/);
+  assert.match(html, /@media\s+print\s*\{[\s\S]*?\.confetti-container\s*\{[\s\S]*?display:\s*none;/);
+  assert.match(
+    html,
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.confetti-container\s*\{[\s\S]*?display:\s*none;/
+  );
+
+  const app = loadHtmlApp("success.html");
+  const containers = app.document.body._children.filter((el) =>
+    el.classList?.contains("confetti-container")
+  );
+  assert.equal(containers.length, 1);
+
+  const container = containers[0];
+  assert.equal(container.getAttribute("aria-hidden"), "true");
+  assert.equal(container.style.pointerEvents, "none");
+
+  const pieces = container._children.filter((el) =>
+    el.classList?.contains("confetti-piece")
+  );
+  assert.ok(pieces.length >= 24 && pieces.length <= 36, `expected 24-36 pieces, got ${pieces.length}`);
+
+  const palette = ["#00c2ff", "#38bdf8", "#34d399", "#facc15", "#f472b6"];
+  const usedColors = new Set(pieces.map((p) => p.style.backgroundColor));
+  for (const color of palette) {
+    assert.ok(usedColors.has(color), `expected palette color ${color}`);
+  }
+
+  const cleanupTimer = app.timers.find((t) => t.ms === 2500);
+  assert.ok(cleanupTimer, "expected 2500ms cleanup timer");
+  cleanupTimer.fn();
+
+  assert.equal(
+    app.document.body._children.filter((el) => el.classList?.contains("confetti-container")).length,
+    0
+  );
+});
+
+test("success.html: skips confetti when prefers-reduced-motion is active and tolerates minimal environments", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "success.html"), "utf8");
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
+  const confettiScript = scripts.map((m) => m[1]).find((src) => src.includes("launchConfetti"));
+  assert.ok(confettiScript, "expected confetti script block in success.html");
+
+  // Reduced motion enabled -> no container spawned and no timer scheduled.
+  const timers = [];
+  const reducedBody = {
+    children: [],
+    appendChild(el) {
+      this.children.push(el);
+    },
+  };
+  const reducedCtx = vm.createContext({
+    window: {
+      matchMedia(query) {
+        return { matches: query === "(prefers-reduced-motion: reduce)" };
+      },
+    },
+    document: {
+      body: reducedBody,
+      createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }),
+    },
+    setTimeout(fn, ms) {
+      timers.push({ fn, ms });
+    },
+  });
+  vm.runInContext(confettiScript, reducedCtx);
+  assert.equal(reducedBody.children.length, 0);
+  assert.equal(timers.length, 0);
+
+  // Minimal environment without document.body or window.matchMedia -> never throws.
+  const minimalCtx = vm.createContext({ window: {}, document: {} });
+  assert.doesNotThrow(() => {
+    vm.runInContext(confettiScript, minimalCtx);
+  });
+});
