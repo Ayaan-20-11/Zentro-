@@ -158,6 +158,10 @@ function parseProductCards(html) {
   let match;
   while ((match = cardRegex.exec(html)) !== null) {
     const card = createElement("", "div");
+    card.setAttribute(
+      "data-description",
+      match[0].match(/data-description="([^"]*)"/)?.[1] ?? ""
+    );
     card.classList.add("card", "product-card");
     const img = createElement("", "img");
     img.src = match[1];
