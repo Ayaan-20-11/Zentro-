@@ -582,6 +582,16 @@ test("home.html: proceedToCheckout is blocked again after the last item is remov
   assert.equal(window.location.href, "home.html");
 });
 
+test("home.html: showToast skips a missing live region without scheduling a timer", () => {
+  const { document, context, timers } = loadHtmlApp("home.html");
+  const getElementById = document.getElementById.bind(document);
+  document.getElementById = (id) => id === "toast" ? null : getElementById(id);
+  const before = timers.length;
+
+  assert.doesNotThrow(() => context.showToast("Added"));
+  assert.equal(timers.length, before);
+});
+
 test("home.html: a second toast cancels the first timer and keeps its full 2 seconds", () => {
   const app = loadHtmlApp("home.html");
   const { document, context, timers } = app;
@@ -622,6 +632,17 @@ test("storage.js: safeSetStorage and safeRemoveStorage report whether the write 
   breakStorageWrites(localStorage, "SecurityError");
   assert.equal(context.safeSetStorage("k", "v"), false);
   assert.equal(context.safeRemoveStorage("k"), false);
+});
+
+test("home.html: clearCart removes the cart and does not leave a stored count", () => {
+  const { document, context, localStorage } = loadHtmlApp("home.html");
+  context.addToCart("Smart Watch", 4999);
+  localStorage.setItem("cartCount", "1");
+
+  context.clearCart();
+  assert.equal(localStorage.getItem("cart"), null);
+  assert.equal(localStorage.getItem("cartCount"), null);
+  assert.equal(document.getElementById("cart-count").innerText, 0);
 });
 
 test("home.html: addToCart and clearCart keep the cart UI working when storage throws", () => {

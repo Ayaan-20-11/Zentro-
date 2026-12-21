@@ -1116,6 +1116,8 @@ document.getElementById(
 "toast"
 );
 
+if(!toast) return;
+
 toast.innerText =
 message;
 
@@ -1162,11 +1164,7 @@ function clearCart(){
     cart = [];
 
 safeRemoveStorage("cart");
-
-safeSetStorage(
-"cartCount",
-0
-);
+safeRemoveStorage("cartCount");
 
     document.getElementById("cart-count")
     .innerText = 0;
