@@ -590,11 +590,18 @@ async function handleApi(
   }
 
   if (segments.length === 1 && segments[0] === "health") {
-    return sendJson(res, 200, {
+    const response = {
       status: "ok",
       service: "zentro",
       timestamp: new Date().toISOString(),
-    });
+    }
+    const details =  searchParams.get("details") === "true";
+    if(details){
+      response.uptimeSeconds = Math.floor(process.uptime());
+      response.productCount = products.length;
+      response.nodeVersion = process.version;
+    }
+    return sendJson(res, 200, response );
   }
 
   if (segments.length === 1 && segments[0] === "stats") {
