@@ -62,11 +62,37 @@ test("catalog stays in sync with the product cards in home.html", () => {
   assert.deepEqual(fromCatalog, fromHtml);
 });
 
+
 test("GET /api/health returns status, service and an ISO timestamp", async () => {
   const res = await fetch(`${base}/api/health`);
   assert.equal(res.status, 200);
   assert.match(res.headers.get("content-type"), /^application\/json/);
   const body = await res.json();
+  assert.deepEqual(Object.keys(body).sort(), ["service","status","timestamp",]);
+  assert.equal(body.status, "ok");
+  assert.equal(body.service, "zentro");
+  assert.equal(new Date(body.timestamp).toISOString(), body.timestamp);
+});
+
+test("GET /api/health?details=true returns runtime metadata", async () => {
+  const res = await fetch(`${base}/api/health?details=true`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /^application\/json/);
+  const body = await res.json();
+  assert.equal(body.status, "ok");
+  assert.equal(body.service, "zentro");
+  assert.ok(Number.isFinite(body.uptimeSeconds));
+  assert.ok(body.uptimeSeconds >= 0);
+  assert.equal(body.productCount, products.length);
+  assert.equal(body.nodeVersion, process.version);
+  assert.equal(new Date(body.timestamp).toISOString(), body.timestamp);
+});
+
+test("GET /api/health?details=false preserves the default payload", async () => {
+  const res = await fetch(`${base}/api/health?details=false`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(Object.keys(body).sort(), ["service","status","timestamp",]);
   assert.equal(body.status, "ok");
   assert.equal(body.service, "zentro");
   assert.equal(new Date(body.timestamp).toISOString(), body.timestamp);
@@ -176,6 +202,11 @@ test("HEAD /api/health and /api/products mirror GET with no body", async () => {
   assert.equal(health.body, "");
   assert.ok(Number(health.headers["content-length"]) > 0);
   assert.match(health.headers["content-type"], /^application\/json/);
+  const detailedHealth = await rawRequest("/api/health?details=true",{ method: "HEAD" });
+  assert.equal(detailedHealth.status, 200);
+  assert.equal(detailedHealth.body, "");
+  assert.ok(Number(detailedHealth.headers["content-length"]) > 0);
+  assert.match(detailedHealth.headers["content-type"], /^application\/json/);
 
   const list = await rawRequest("/api/products", { method: "HEAD" });
   assert.equal(list.status, 200);
