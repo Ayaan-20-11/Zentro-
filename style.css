@@ -583,3 +583,15 @@ padding:0 2px;
     background: rgba(0, 194, 255, 0.25);
     transform: translateY(-2px);
 }
+
+.product-rating,
+#popup-rating {
+    color: #fbbf24;
+    font-weight: 600;
+    margin: 0 0 12px;
+}
+
+.product-rating span {
+    color: #94a3b8;
+    font-weight: 400;
+}
