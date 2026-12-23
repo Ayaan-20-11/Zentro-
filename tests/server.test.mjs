@@ -42,7 +42,15 @@ function rawRequest(requestPath, { method = "GET", port: targetPort = port, head
     req.end();
   });
 }
-
+function assertSecurityHeaders(headers) {
+  assert.equal(headers.get("x-content-type-options"), "nosniff");
+  assert.equal(headers.get("x-frame-options"), "DENY");
+  assert.equal(headers.get("referrer-policy"), "no-referrer");
+  assert.equal(
+    headers.get("permissions-policy"),
+    "geolocation=(), microphone=(), camera=()"
+  );
+}
 test("products catalog mirrors the 16 storefront cards with unique ids", () => {
   assert.equal(products.length, 16);
   assert.equal(new Set(products.map((p) => p.id)).size, 16);
@@ -70,6 +78,15 @@ test("GET /api/health returns status, service and an ISO timestamp", async () =>
   assert.equal(body.status, "ok");
   assert.equal(body.service, "zentro");
   assert.equal(new Date(body.timestamp).toISOString(), body.timestamp);
+});
+test("API and static responses include all security headers (#105)", async () => {
+  const api = await fetch(`${base}/api/health`);
+  assert.equal(api.status, 200);
+  assertSecurityHeaders(api.headers);
+
+  const staticPage = await fetch(`${base}/index.html`);
+  assert.equal(staticPage.status, 200);
+  assertSecurityHeaders(staticPage.headers);
 });
 
 test("GET /api/categories returns unique categories and product counts", async () => {
