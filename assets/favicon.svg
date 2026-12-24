@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 64 64"
+     width="64"
+     height="64"
+     role="img"
+     aria-labelledby="title">
+  <title id="title">Zentro</title>
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="#0f172a"/>
+  <path d="M18 20 H46 L18 44 H46"
+        fill="none"
+        stroke="#00c2ff"
+        stroke-width="7"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+</svg>
