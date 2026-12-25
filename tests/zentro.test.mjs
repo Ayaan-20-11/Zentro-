@@ -1790,3 +1790,31 @@ test("verifying all 4 html pages declare lang='en'", () => {
     assert.match(html, /<html lang="en">/, `${file} does not declare lang='en'`);
   }
 });
+
+test("checkout.html: prefills saved customer details (#51)", () => {
+  const checkout = loadHtmlApp("checkout.html", {
+    userName: "Demo Shopper",
+    userPhone: "9876543210"
+  });
+
+  assert.equal(checkout.document.getElementById("name").value, "Demo Shopper");
+  assert.equal(checkout.document.getElementById("phone").value, "9876543210");
+});
+
+test("checkout.html: missing saved details leave inputs empty (#51)", () => {
+  const checkout = loadHtmlApp("checkout.html");
+
+  assert.equal(checkout.document.getElementById("name").value, "");
+  assert.equal(checkout.document.getElementById("phone").value, "");
+});
+
+test("checkout.html: prefilled customer name remains editable (#51)", () => {
+  const checkout = loadHtmlApp("checkout.html", {
+    userName: "Demo Shopper"
+  });
+
+  checkout.document.getElementById("name").value = "Updated Shopper";
+  checkout.context.placeOrder();
+
+  assert.equal(checkout.localStorage.getItem("customerName"), "Updated Shopper");
+});
