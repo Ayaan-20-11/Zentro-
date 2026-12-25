@@ -1787,7 +1787,7 @@ test("verifying all 4 html pages declare lang='en'", () => {
 
   for (const file of pages) {
     const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
-    assert.match(html, /<html lang="en">/, `${file} does not declare lang='en'`);
+    assert.match(html, /<html\b[^>]*\slang="en"[^>]*>/i, `${file} does not declare lang='en'`);
   }
 });
 
