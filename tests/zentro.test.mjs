@@ -1796,7 +1796,7 @@ test("home.html: navbar and footer provide accessible navigation (#66)", () => {
   const html = fs.readFileSync("home.html", "utf8");
   const css = fs.readFileSync("style.css", "utf8");
 
-  assert.match(html, /<nav id="top">/);
+  assert.match(html, /<html lang="en" id="top">/);
   assert.match(html, /<section id="stats" class="stats reveal">/);
   assert.match(html, /<h2 id="products" class="section-title reveal">/);
   assert.match(html, /<a href="#top" class="logo">🛒 Zentro<\/a>/);
