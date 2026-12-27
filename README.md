@@ -115,6 +115,7 @@ Zentro-/
 ├── SECURITY.md                      # Security status and private vulnerability reporting
 ├── SUPPORT.md                       # Where to ask questions and report issues
 ├── docs/
+│   ├── ARCHITECTURE.md              # Storefront page flow, browser storage, and DOM testing
 │   ├── API.md                       # Product and general JSON API documentation
 │   └── ORDERS_API.md                # Orders API endpoints, payloads, responses, and examples
 ├── index.html                       # Entry / simulated login page with Zentro Bot
@@ -135,6 +136,8 @@ Zentro-/
     ├── checkout.png
     └── order-confirmation.png
 ```
+
+For the storefront page flow, browser storage schema and a DOM test example, see the [architecture guide](docs/ARCHITECTURE.md).
 
 ---
 
