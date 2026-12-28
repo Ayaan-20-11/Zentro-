@@ -338,6 +338,22 @@ transform:scaleY(0.08);
 }
 
 }
+.bot-head.bot-error{
+animation:botShake .4s ease;
+}
+
+@keyframes botShake{
+0%,100%{transform:translateX(0);}
+25%{transform:translateX(-6px);}
+75%{transform:translateX(6px);}
+}
+
+@media (prefers-reduced-motion: reduce){
+.bot-head.bot-error{
+animation:none;
+}
+}
+
 @keyframes botFloat{
 
 0%{
@@ -495,7 +511,7 @@ outline-offset:2px;
         <div class="bot-smile"></div>
 
     </div>
-    <div class="bot-message" id="botMessage">
+    <div class="bot-message" id="botMessage" aria-live="polite">
     👋 Welcome to Zentro!
     </div>
 
@@ -560,7 +576,37 @@ Secure Login Powered by Zentro
 <script src="storage.js"></script>
 <script>
 
+function setBotMessage(text, isError){
+    const msg = document.getElementById("botMessage");
+    if(!msg) return;
+    msg.textContent = text;
+    msg.classList.add("show");
+    if(isError){
+        msg.classList.add("is-error");
+    } else {
+        msg.classList.remove("is-error");
+    }
+}
+
+function resetBotError(){
+    const head = document.getElementById("botHead");
+    const msg = document.getElementById("botMessage");
+    if(head){
+        head.classList.remove("bot-error");
+    }
+    if(msg && msg.classList.contains("is-error")){
+        msg.classList.remove("show", "is-error");
+    }
+}
+
 function showLoginError(message, field){
+    setBotMessage("Oops! Check your details 👀", true);
+    const head = document.getElementById("botHead");
+    if(head){
+        head.classList.remove("bot-error");
+        void head.offsetWidth; // restarts the shake
+        head.classList.add("bot-error");
+    }
     const errorEl = document.getElementById("login-error");
     if(errorEl){
         errorEl.textContent = message;
@@ -574,6 +620,7 @@ function showLoginError(message, field){
 }
 
 function clearLoginError(){
+    resetBotError();
     const errorEl = document.getElementById("login-error");
     if(errorEl){
         errorEl.textContent = "";
@@ -615,6 +662,7 @@ function enterWorld(){
     safeSetStorage("userPhone", phone);
     safeSetStorage("userName", fullName);
 
+    setBotMessage("Welcome aboard! 🎉", false);
     window.location.href = "home.html";
 }
 const glow = document.querySelector(".mouse-glow");
@@ -680,13 +728,17 @@ phoneInput.addEventListener("blur", () => {
 
 setTimeout(() => {
 
+    if(botMessage.classList.contains("is-error")) return;
+
     botMessage.textContent = "👋 Welcome to Zentro!";
 
     botMessage.classList.add("show");
 
     setTimeout(() => {
 
-        botMessage.classList.remove("show");
+        if(!botMessage.classList.contains("is-error")){
+            botMessage.classList.remove("show");
+        }
 
     }, 3000);
 

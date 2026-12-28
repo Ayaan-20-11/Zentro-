@@ -1782,6 +1782,43 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
   assert.equal(document.activeElement, popupTrigger);
 });
 
+test("index.html: the bot reacts to invalid and valid logins (#287)", () => {
+  const { document, context } = loadHtmlApp("index.html");
+  const nameInput = document.getElementById("nameInput");
+  const head = document.getElementById("botHead");
+  const message = document.getElementById("botMessage");
+
+  context.enterWorld();
+  assert.equal(head.classList.contains("bot-error"), true);
+  assert.equal(message.classList.contains("show"), true);
+  assert.equal(message.classList.contains("is-error"), true);
+  assert.equal(message.textContent, "Oops! Check your details 👀");
+
+  nameInput.value = "Demo Shopper";
+  nameInput.dispatchEvent({ type: "input" });
+  assert.equal(head.classList.contains("bot-error"), false);
+  assert.equal(message.classList.contains("show"), false);
+  assert.equal(message.classList.contains("is-error"), false);
+
+  document.getElementById("phoneInput").value = "9876543210";
+  context.enterWorld();
+  assert.equal(message.textContent, "Welcome aboard! 🎉");
+  assert.equal(message.classList.contains("is-error"), false);
+
+  const html = fs.readFileSync(path.join(process.cwd(), "index.html"), "utf8");
+  assert.match(html, /id="botMessage" aria-live="polite"/);
+});
+
+test("index.html: the welcome timer does not overwrite a login error (#287)", () => {
+  const { document, context, timers } = loadHtmlApp("index.html");
+  const welcome = timers.find((timer) => timer.ms === 800);
+  assert.ok(welcome, "the welcome timer is scheduled");
+
+  context.enterWorld();
+  welcome.fn();
+  assert.equal(document.getElementById("botMessage").textContent, "Oops! Check your details 👀");
+});
+
 test("verifying all 4 html pages declare lang='en'", () => {
   const pages = ["home.html", "success.html", "index.html", "checkout.html"];
 
