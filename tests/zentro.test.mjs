@@ -427,6 +427,9 @@ test("checkout.html and success.html: mock checkout moves cart to lastOrder and 
     "Thank you for shopping with us, Demo Shopper ❤️"
   );
   assert.match(success.document.getElementById("order-items").innerHTML, /Smart Watch\s*\(2\)/);
+  const orderTotal = success.document.getElementById("order-total");
+  assert.equal(orderTotal.textContent, "Total: ₹9,998");
+  assert.equal(orderTotal.hidden, false);
 });
 
 
@@ -1811,4 +1814,114 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.textContent, "");
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
+});
+
+test("success.html: calculates and displays formatted INR order total (#281)", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "success.html"), "utf8");
+  assert.match(
+    html,
+    /<div class="order-summary">[\s\S]*?<div id="order-items">[\s\S]*?<\/div>\s*<div class="order-total" id="order-total" hidden><\/div>\s*<\/div>/
+  );
+  assert.match(html, /\.order-total\s*\{[^}]*#00c2ff/);
+
+  const app = loadHtmlApp("success.html", {
+    lastOrder: JSON.stringify([
+      { name: "Smart Watch", price: 4999, quantity: 2 },
+      { name: "Headphones", price: 2500, quantity: 2 },
+    ]),
+  });
+  const orderTotal = app.document.getElementById("order-total");
+  assert.equal(orderTotal.textContent, "Total: ₹14,998");
+  assert.equal(orderTotal.innerHTML, "");
+  assert.equal(orderTotal.hidden, false);
+
+  const numericStringsApp = loadHtmlApp("success.html", {
+    lastOrder: JSON.stringify([
+      { name: "Smart Watch", price: "4999", quantity: "2" },
+      { name: "Free Pouch", price: 0, quantity: 1 },
+    ]),
+  });
+  assert.equal(numericStringsApp.document.getElementById("order-total").textContent, "Total: ₹9,998");
+  assert.equal(numericStringsApp.document.getElementById("order-total").hidden, false);
+});
+
+test("success.html: ignores invalid prices and malformed entries when computing order total (#281)", () => {
+  const app = loadHtmlApp("success.html", {
+    lastOrder: JSON.stringify([
+      null,
+      { price: 500, quantity: 2 },
+      { name: "   ", price: 500, quantity: 1 },
+      { name: "Smart Watch", price: 4999, quantity: 2 },
+      { name: "Missing Price", quantity: 1 },
+      { name: "Bad Price", price: "abc", quantity: 2 },
+      { name: "Negative Price", price: -500, quantity: 1 },
+      { name: "Null Price", price: null, quantity: 1 },
+      { name: "Empty Price", price: "", quantity: 1 },
+      { name: "Bool Price", price: true, quantity: 1 },
+      { name: "NaN String Price", price: "NaN", quantity: 1 },
+      { name: "Infinity Price", price: "Infinity", quantity: 1 },
+      { name: "Overflow Price", price: 1e308, quantity: 2 },
+      { name: "Zero Qty", price: 1000, quantity: 0 },
+      { name: "Fractional Qty", price: 1000, quantity: 1.5 },
+      { name: "Headphones", price: 2500, quantity: 1 },
+    ]),
+  });
+  const itemsHtml = app.document.getElementById("order-items").innerHTML;
+  const orderTotal = app.document.getElementById("order-total");
+
+  assert.match(itemsHtml, /Smart Watch\s*\(2\)/);
+  assert.match(itemsHtml, /Missing Price\s*\(1\)/);
+  assert.match(itemsHtml, /Bad Price\s*\(2\)/);
+  assert.match(itemsHtml, /Headphones\s*\(1\)/);
+  assert.ok(!itemsHtml.includes("Zero Qty"));
+  assert.ok(!itemsHtml.includes("Fractional Qty"));
+
+  assert.equal(orderTotal.textContent, "Total: ₹12,498");
+  assert.equal(orderTotal.hidden, false);
+  assert.ok(!orderTotal.textContent.includes("NaN"));
+  assert.ok(!orderTotal.textContent.includes("Infinity"));
+});
+
+test("success.html: hides #order-total when rendered items have no valid prices (#281)", () => {
+  const app = loadHtmlApp("success.html", {
+    lastOrder: JSON.stringify([
+      { name: "Smart Watch", quantity: 2 },
+      { name: "Headphones", price: -100, quantity: 1 },
+      { name: "Mouse", price: "abc", quantity: 1 },
+      { name: "Keyboard", price: null, quantity: 1 },
+      { name: "Monitor", price: 1e308, quantity: 2 },
+    ]),
+  });
+  const itemsHtml = app.document.getElementById("order-items").innerHTML;
+  const orderTotal = app.document.getElementById("order-total");
+
+  assert.match(itemsHtml, /Smart Watch\s*\(2\)/);
+  assert.match(itemsHtml, /Headphones\s*\(1\)/);
+  assert.match(itemsHtml, /Mouse\s*\(1\)/);
+  assert.equal(orderTotal.hidden, true);
+  assert.equal(orderTotal.textContent, "");
+});
+
+test("success.html: keeps #order-total hidden when no valid items are rendered (#281)", () => {
+  for (const initialStorage of [
+    {},
+    { lastOrder: "[]" },
+    { lastOrder: "{invalid" },
+    {
+      lastOrder: JSON.stringify([
+        null,
+        { name: "Broken" },
+        { price: 999, quantity: 1 },
+        { name: "Zero Qty", price: 500, quantity: 0 },
+        { name: "Fractional Qty", price: 500, quantity: 1.5 },
+      ]),
+    },
+  ]) {
+    const app = loadHtmlApp("success.html", initialStorage);
+    const orderTotal = app.document.getElementById("order-total");
+
+    assert.equal(app.document.getElementById("order-items").textContent, "No recent order items found.");
+    assert.equal(orderTotal.hidden, true);
+    assert.equal(orderTotal.textContent, "");
+  }
 });
