@@ -779,6 +779,57 @@ async function handleApi(
     });
   }
 
+  if (segments[0] === "products" && segments.length === 2 && segments[1] === "suggest") {
+    const limitParam = searchParams.get("limit");
+    const limit = limitParam === null ? 5 : parsePositiveInt(limitParam);
+    if (limit === null) {
+      return sendJson(res, 400, { error: "limit must be a positive integer" });
+    }
+
+    const query = (searchParams.get("q") || "").trim();
+    if (!query) {
+      return sendJson(res, 200, {
+        query: "",
+        count: 0,
+        suggestions: [],
+      });
+    }
+
+    const normalizedQuery = query.toLowerCase();
+    const prefixMatches = [];
+    const substringMatches = [];
+
+    for (const product of products) {
+      if (!product || typeof product !== "object" || typeof product.name !== "string") {
+        continue;
+      }
+      const lowerName = product.name.toLowerCase();
+      if (!lowerName) continue;
+
+      if (lowerName.startsWith(normalizedQuery)) {
+        prefixMatches.push(product);
+      } else if (lowerName.includes(normalizedQuery)) {
+        substringMatches.push(product);
+      }
+    }
+
+    const suggestions = prefixMatches
+      .concat(substringMatches)
+      .slice(0, limit)
+      .map((product) => ({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        category: product.category,
+      }));
+
+    return sendJson(res, 200, {
+      query,
+      count: suggestions.length,
+      suggestions,
+    });
+  }
+
   if (segments[0] === "products" && segments.length === 2) {
     const id = decodeSegment(segments[1]);
     // Malformed percent-encoding is a client syntax error, not a missing id.

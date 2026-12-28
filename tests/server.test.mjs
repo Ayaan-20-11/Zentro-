@@ -1058,3 +1058,194 @@ test("HEAD requests suppress response body on plain-text error responses (#219)"
 
   }
 });
+
+test("GET /api/products/suggest returns matching autocomplete suggestions with compact fields (#274)", async () => {
+  const res = await fetch(`${base}/api/products/suggest?q=watch`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+
+  assert.equal(body.query, "watch");
+  assert.equal(body.count, 3);
+  assert.equal(body.suggestions.length, 3);
+  assert.deepEqual(
+    body.suggestions.map((item) => item.id),
+    ["smart-watch", "apple-watch", "luxury-watch"]
+  );
+  for (const suggestion of body.suggestions) {
+    assert.deepEqual(Object.keys(suggestion), ["id", "name", "price", "category"]);
+    assert.equal("image" in suggestion, false);
+  }
+});
+
+test("GET /api/products/suggest normalizes case and whitespace while preserving trimmed query (#274)", async () => {
+  const lower = await (await fetch(`${base}/api/products/suggest?q=watch`)).json();
+  const upper = await (await fetch(`${base}/api/products/suggest?q=WATCH`)).json();
+  const mixed = await (await fetch(`${base}/api/products/suggest?q=Watch`)).json();
+  const padded = await (await fetch(`${base}/api/products/suggest?q=%20WATCH%20`)).json();
+
+  assert.equal(upper.query, "WATCH");
+  assert.equal(mixed.query, "Watch");
+  assert.equal(padded.query, "WATCH");
+
+  assert.deepEqual(upper.suggestions, lower.suggestions);
+  assert.deepEqual(mixed.suggestions, lower.suggestions);
+  assert.deepEqual(padded.suggestions, lower.suggestions);
+});
+
+test("GET /api/products/suggest ranks prefix matches before substring matches without mutating catalog (#274)", async (t) => {
+  const customCatalog = [
+    { id: "apple-watch", name: "Apple Watch", price: 34999, category: "watches", image: "https://example.com/1.jpg" },
+    { id: "luxury-watch", name: "Luxury Watch", price: 12999, category: "watches", image: "https://example.com/2.jpg" },
+    { id: "watch-pro", name: "Watch Pro", price: 8999, category: "watches", image: "https://example.com/3.jpg" },
+    { id: "watch-lite", name: "Watch Lite", price: 2999, category: "watches", image: "https://example.com/4.jpg" },
+  ];
+  const snapshot = customCatalog.map((item) => ({ ...item }));
+
+  const custom = createServer({ products: customCatalog });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  const body = await (await fetch(`${customBase}/api/products/suggest?q=watch`)).json();
+  assert.equal(body.count, 4);
+  assert.deepEqual(
+    body.suggestions.map((item) => item.id),
+    ["watch-pro", "watch-lite", "apple-watch", "luxury-watch"]
+  );
+  assert.deepEqual(customCatalog, snapshot);
+});
+
+test("GET /api/products/suggest defaults limit to 5 and slices combined groups (#274)", async (t) => {
+  const customCatalog = [
+    { id: "sub-1", name: "Smart Watch 1", price: 1000, category: "watches" },
+    { id: "sub-2", name: "Smart Watch 2", price: 2000, category: "watches" },
+    { id: "sub-3", name: "Smart Watch 3", price: 3000, category: "watches" },
+    { id: "sub-4", name: "Smart Watch 4", price: 4000, category: "watches" },
+    { id: "pre-1", name: "Watch Alpha", price: 5000, category: "watches" },
+    { id: "pre-2", name: "Watch Beta", price: 6000, category: "watches" },
+  ];
+
+  const custom = createServer({ products: customCatalog });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  const defaultLimit = await (await fetch(`${customBase}/api/products/suggest?q=watch`)).json();
+  assert.equal(defaultLimit.count, 5);
+  assert.deepEqual(
+    defaultLimit.suggestions.map((item) => item.id),
+    ["pre-1", "pre-2", "sub-1", "sub-2", "sub-3"]
+  );
+
+  const one = await (await fetch(`${customBase}/api/products/suggest?q=watch&limit=1`)).json();
+  assert.equal(one.count, 1);
+  assert.deepEqual(one.suggestions.map((item) => item.id), ["pre-1"]);
+
+  const three = await (await fetch(`${customBase}/api/products/suggest?q=watch&limit=3`)).json();
+  assert.equal(three.count, 3);
+  assert.deepEqual(three.suggestions.map((item) => item.id), ["pre-1", "pre-2", "sub-1"]);
+
+  const ten = await (await fetch(`${customBase}/api/products/suggest?q=watch&limit=10`)).json();
+  assert.equal(ten.count, 6);
+  assert.equal(ten.suggestions.length, 6);
+});
+
+test("GET /api/products/suggest rejects invalid limit values with 400 (#274)", async () => {
+  for (const query of [
+    "q=watch&limit=0",
+    "q=watch&limit=-1",
+    "q=watch&limit=1.5",
+    "q=watch&limit=abc",
+    "q=watch&limit=999999999999999999999999",
+    "q=&limit=0",
+  ]) {
+    const res = await fetch(`${base}/api/products/suggest?${query}`);
+    assert.equal(res.status, 400, query);
+    const body = await res.json();
+    assert.equal(typeof body.error, "string");
+    assert.match(body.error, /positive integer/);
+  }
+});
+
+test("GET /api/products/suggest handles empty queries and non-matching queries (#274)", async () => {
+  for (const suffix of ["", "?q=", "?q=%20%20%20"]) {
+    const res = await fetch(`${base}/api/products/suggest${suffix}`);
+    assert.equal(res.status, 200, suffix);
+    assert.deepEqual(await res.json(), {
+      query: "",
+      count: 0,
+      suggestions: [],
+    });
+  }
+
+  const noMatch = await fetch(`${base}/api/products/suggest?q=unknown-product`);
+  assert.equal(noMatch.status, 200);
+  assert.deepEqual(await noMatch.json(), {
+    query: "unknown-product",
+    count: 0,
+    suggestions: [],
+  });
+});
+
+test("HEAD /api/products/suggest mirrors GET headers and status with empty body (#274)", async () => {
+  for (const [reqPath, expectedStatus] of [
+    ["/api/products/suggest?q=watch", 200],
+    ["/api/products/suggest?q=", 200],
+    ["/api/products/suggest?q=watch&limit=0", 400],
+  ]) {
+    const getRes = await rawRequest(reqPath, { method: "GET" });
+    const headRes = await rawRequest(reqPath, { method: "HEAD" });
+    assert.equal(headRes.status, expectedStatus, reqPath);
+    assert.equal(headRes.status, getRes.status, reqPath);
+    assert.match(headRes.headers["content-type"], /^application\/json/);
+    assert.equal(headRes.headers["content-length"], getRes.headers["content-length"]);
+    assert.equal(headRes.rawBody.length, 0);
+  }
+});
+
+test("GET /api/products/smart-watch remains unaffected by /api/products/suggest (#274)", async () => {
+  const suggestRes = await fetch(`${base}/api/products/suggest`);
+  assert.equal(suggestRes.status, 200);
+  assert.deepEqual(await suggestRes.json(), {
+    query: "",
+    count: 0,
+    suggestions: [],
+  });
+
+  const productRes = await fetch(`${base}/api/products/smart-watch`);
+  assert.equal(productRes.status, 200);
+  const product = await productRes.json();
+  assert.equal(product.id, "smart-watch");
+  assert.equal(product.name, "Smart Watch");
+  assert.match(product.image, /^https:\/\//);
+});
+
+test("GET /api/products/suggest safely skips malformed product entries (#274)", async (t) => {
+  const custom = createServer({
+    products: [
+      null,
+      { id: "missing-name", price: 500, category: "watches" },
+      { id: "null-name", name: null, price: 500, category: "watches" },
+      { id: "numeric-name", name: 12345, price: 500, category: "watches" },
+      { id: "valid-watch", name: "Watch Classic", price: 2500, category: "watches", image: "https://example.com/w.jpg" },
+    ],
+  });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  const res = await fetch(`${customBase}/api/products/suggest?q=watch`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), {
+    query: "watch",
+    count: 1,
+    suggestions: [
+      {
+        id: "valid-watch",
+        name: "Watch Classic",
+        price: 2500,
+        category: "watches",
+      },
+    ],
+  });
+});
