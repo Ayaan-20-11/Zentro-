@@ -1790,3 +1790,25 @@ test("verifying all 4 html pages declare lang='en'", () => {
     assert.match(html, /<html lang="en">/, `${file} does not declare lang='en'`);
   }
 });
+
+test("home.html: every card has an accessible rating and quick view follows the selected card", () => {
+  const { context, document, productCards } = loadHtmlApp("home.html");
+  assert.equal(productCards.length, 16);
+  const popupRating = document.getElementById("popup-rating");
+  for (const card of productCards) {
+    const rating = card.querySelector(".product-rating");
+    assert.ok(rating);
+    assert.match(rating.getAttribute("aria-label"), /^Rated [1-5](\.\d)? out of 5 from \d+ reviews$/);
+    assert.match(rating.textContent, /\u2605 [1-5]\.\d \(\d+\)/);
+    context.showProduct(card);
+    assert.equal(popupRating.textContent, rating.textContent);
+    assert.equal(popupRating.getAttribute("aria-label"), rating.getAttribute("aria-label"));
+    assert.equal(popupRating.hidden, false);
+  }
+  const card = productCards[0];
+  card._children = card._children.filter((child) => child._matches !== ".product-rating");
+  context.showProduct(card);
+  assert.equal(popupRating.textContent, "");
+  assert.equal(popupRating.getAttribute("aria-label"), null);
+  assert.equal(popupRating.hidden, true);
+});
