@@ -1782,6 +1782,45 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
   assert.equal(document.activeElement, popupTrigger);
 });
 
+test("home.html: an item moves to Save for Later and back (#284)", () => {
+  const item = { name: "iPhone 16", price: 79999, quantity: 2 };
+  const { document, localStorage } = loadHtmlApp("home.html", { cart: JSON.stringify([item]) });
+  const section = document.getElementById("saved-for-later");
+  const click = (listId, label) => document.getElementById(listId)._children[0]._children
+    .find((node) => node.textContent === label)
+    .dispatchEvent({ type: "click" });
+
+  click("cart-items", "Save for Later");
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), []);
+  assert.deepEqual(JSON.parse(localStorage.getItem("savedForLater")), [item]);
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹0");
+  assert.equal(section.hidden, false);
+
+  click("saved-for-later-items", "Move to Cart");
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), [item]);
+  assert.deepEqual(JSON.parse(localStorage.getItem("savedForLater")), []);
+  assert.equal(document.getElementById("cart-count").innerText, 2);
+  assert.equal(section.hidden, true);
+});
+
+test("home.html: saved items tolerate bad storage and can be removed (#284)", () => {
+  const broken = loadHtmlApp("home.html", { savedForLater: "{invalid" });
+  assert.equal(broken.document.getElementById("saved-for-later").hidden, true);
+
+  const name = "<img src=x onerror=alert(1)>";
+  const { document, localStorage } = loadHtmlApp("home.html", {
+    savedForLater: JSON.stringify([null, { name: "Bad" }, { name, price: 10, quantity: 1 }]),
+  });
+  const rows = document.getElementById("saved-for-later-items")._children;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0]._children[0].textContent, name + " × 1");
+
+  rows[0]._children.find((node) => node.textContent === "Remove").dispatchEvent({ type: "click" });
+  assert.deepEqual(JSON.parse(localStorage.getItem("savedForLater")), []);
+  assert.equal(document.getElementById("saved-for-later").hidden, true);
+});
+
 test("verifying all 4 html pages declare lang='en'", () => {
   const pages = ["home.html", "success.html", "index.html", "checkout.html"];
 

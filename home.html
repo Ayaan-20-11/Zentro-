@@ -856,6 +856,8 @@ Premium Shopping Experience For Everyone
 
 let cart = safeParseStorage("cart").filter(item => item && typeof item === "object");
 
+let savedForLater = safeParseStorage("savedForLater").filter(isValidSavedItem);
+
 let cartCount = 0;
 let totalPrice = 0;
 document.getElementById("cart-count")
@@ -941,6 +943,106 @@ emptyState.appendChild(helper);
 emptyState.appendChild(browseButton);
 container.appendChild(emptyState);
 
+}
+
+function isValidSavedItem(item){
+return Boolean(item) &&
+typeof item.name === "string" &&
+item.name.trim() !== "" &&
+typeof item.price === "number" &&
+Number.isFinite(item.price) &&
+item.price >= 0 &&
+Number.isInteger(item.quantity) &&
+item.quantity >= 1;
+}
+
+function mergeItem(list, item){
+const existing = list.find(entry => entry && entry.name === item.name);
+if(existing){
+existing.quantity = Number(existing.quantity) + item.quantity;
+}else{
+list.push(item);
+}
+}
+
+function persistSaved(){
+safeSetStorage("savedForLater", JSON.stringify(savedForLater));
+}
+
+// The clicked button is removed by the re-render, so keep focus in the sidebar.
+function focusCartSidebar(){
+const close = document.getElementById("close-cart");
+if(typeof close?.focus === "function"){
+close.focus();
+}
+}
+
+function saveForLater(item){
+mergeItem(savedForLater, {
+name: item.name,
+price: Number(item.price),
+quantity: Number(item.quantity)
+});
+cart = cart.filter(entry => entry !== item);
+saveCart();
+persistSaved();
+loadCart();
+focusCartSidebar();
+showToast(item.name + " saved for later");
+}
+
+function moveToCart(item){
+savedForLater = savedForLater.filter(entry => entry !== item);
+mergeItem(cart, { ...item });
+saveCart();
+persistSaved();
+loadCart();
+focusCartSidebar();
+showToast(item.name + " moved to cart");
+}
+
+function removeSaved(item){
+savedForLater = savedForLater.filter(entry => entry !== item);
+persistSaved();
+renderSavedForLater();
+focusCartSidebar();
+}
+
+function renderSavedForLater(){
+const section = document.getElementById("saved-for-later");
+const list = document.getElementById("saved-for-later-items");
+if(!section || !list) return;
+
+list.textContent = "";
+section.hidden = savedForLater.length === 0;
+
+savedForLater.forEach(item => {
+const row = document.createElement("div");
+
+const name = document.createElement("p");
+name.textContent = item.name + " × " + item.quantity;
+
+const price = document.createElement("p");
+price.textContent = "₹" + item.price.toLocaleString("en-IN");
+
+const move = document.createElement("button");
+move.type = "button";
+move.textContent = "Move to Cart";
+move.setAttribute("aria-label", "Move " + item.name + " to cart");
+move.addEventListener("click", () => moveToCart(item));
+
+const remove = document.createElement("button");
+remove.type = "button";
+remove.textContent = "Remove";
+remove.setAttribute("aria-label", "Remove " + item.name + " from saved items");
+remove.addEventListener("click", () => removeSaved(item));
+
+row.appendChild(name);
+row.appendChild(price);
+row.appendChild(move);
+row.appendChild(remove);
+list.appendChild(row);
+});
 }
 
 function updateCardBadges() {
@@ -1049,6 +1151,14 @@ row.appendChild(qty);
 row.appendChild(plus);
 row.appendChild(price);
 
+const later = document.createElement("button");
+later.type = "button";
+later.className = "save-later-btn";
+later.textContent = "Save for Later";
+later.setAttribute("aria-label", "Save " + item.name + " for later");
+later.addEventListener("click", () => saveForLater(item));
+row.appendChild(later);
+
 fragment.appendChild(row);
 
 });
@@ -1075,6 +1185,7 @@ totalPrice.toLocaleString("en-IN");
 
 updateShippingProgress(totalPrice);
 updateCardBadges();
+renderSavedForLater();
 
 }
 
@@ -1627,7 +1738,9 @@ observer.observe(statsSection);
 // manual refresh. A null key covers localStorage.clear().
 window.addEventListener("storage", function(event){
 
-if(event.key === "cart" || event.key === null){
+if(event.key === "cart" || event.key === "savedForLater" || event.key === null){
+
+savedForLater = safeParseStorage("savedForLater").filter(isValidSavedItem);
 
 cart = safeParseStorage("cart").filter(item => item && typeof item === "object");
 
@@ -1658,6 +1771,11 @@ Total: ₹0
 <button type="button" onclick="proceedToCheckout()">
 Proceed To Checkout 💳
 </button>
+<section id="saved-for-later" aria-labelledby="saved-title" hidden>
+<h3 id="saved-title">Saved for Later</h3>
+<div id="saved-for-later-items"></div>
+</section>
+
 <button type="button" id="close-cart" onclick="closeCart()">
 Close
 </button>
