@@ -1782,6 +1782,28 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
   assert.equal(document.activeElement, popupTrigger);
 });
 
+test("checkout.html and success.html: progress stepper marks the current step (#285)", () => {
+  for (const [file, current, completed] of [
+    ["checkout.html", "Checkout", ["Cart"]],
+    ["success.html", "Confirmation", ["Cart", "Checkout"]],
+  ]) {
+    const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    const stepper = html.match(/<nav class="checkout-progress" aria-label="Checkout progress">\s*<ol class="checkout-stepper">([\s\S]*?)<\/ol>\s*<\/nav>/);
+    assert.ok(stepper, `${file} has a stepper`);
+
+    const items = [...stepper[1].matchAll(/<li\b([^>]*)>([^<]*)/g)];
+    assert.deepEqual(items.map((item) => item[2].trim()), ["Cart", "Checkout", "Confirmation"]);
+    assert.deepEqual(
+      items.filter((item) => item[1].includes('aria-current="step"')).map((item) => item[2].trim()),
+      [current]
+    );
+    assert.deepEqual(
+      items.filter((item) => item[1].includes('class="completed"')).map((item) => item[2].trim()),
+      completed
+    );
+  }
+});
+
 test("verifying all 4 html pages declare lang='en'", () => {
   const pages = ["home.html", "success.html", "index.html", "checkout.html"];
 
