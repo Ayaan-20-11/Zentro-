@@ -313,27 +313,6 @@ text-shadow:
 }
 
 }
-@keyframes heroMove{
-
-0%{
-
-background-position:left;
-
-}
-
-50%{
-
-background-position:right;
-
-}
-
-100%{
-
-background-position:left;
-
-}
-
-}
 .stats{
 
 display:flex;
@@ -363,43 +342,6 @@ color:#00c2ff;
 opacity:.8;
 
 margin-top:10px;
-
-}
-#toast{
-
-position:fixed;
-
-bottom:30px;
-right:30px;
-
-background:#00c2ff;
-
-color:white;
-
-padding:15px 25px;
-
-border-radius:12px;
-
-font-weight:600;
-
-box-shadow:
-0 10px 30px rgba(0,194,255,.4);
-
-opacity:0;
-
-transform:translateY(20px);
-
-transition:.4s;
-
-z-index:9999;
-
-}
-
-#toast.show{
-
-opacity:1;
-
-transform:translateY(0);
 
 }
 @media(max-width:768px){
@@ -851,6 +793,71 @@ Premium Shopping Experience For Everyone
 
 </main>
 
+<div id="cart-sidebar" role="dialog" aria-modal="true" aria-labelledby="cart-title" aria-hidden="true">
+
+<h2 id="cart-title">🛒 Your Cart</h2>
+
+<div id="shipping-progress">
+<p id="shipping-status">Add ₹5,000 more for Free Delivery 🚚</p>
+<div id="shipping-track">
+<div id="shipping-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="shipping-status"></div>
+</div>
+</div>
+
+<div id="cart-items">
+
+</div>
+<div id="cart-total">
+Total: ₹0
+</div>
+<button type="button" onclick="proceedToCheckout()">
+Proceed To Checkout 💳
+</button>
+<button type="button" id="close-cart" onclick="closeCart()">
+Close
+</button>
+
+</div>
+<div id="product-popup" role="dialog" aria-modal="true" aria-labelledby="popup-title" aria-hidden="true">
+
+<div id="popup-content">
+
+<button type="button" id="close-popup"
+onclick="closePopup()" aria-label="Close">✖</button>
+
+<h2 id="popup-title"></h2>
+
+<img id="popup-image" alt="">
+
+<h3 id="popup-price"></h3>
+<p id="popup-rating" role="img" hidden></p>
+<div class="popup-quantity">
+<button type="button" id="popup-qty-minus" onclick="changePopupQuantity(-1)" aria-label="Decrease quantity">−</button>
+<span id="popup-qty-value">1</span>
+<button type="button" id="popup-qty-plus" onclick="changePopupQuantity(1)" aria-label="Increase quantity">+</button>
+</div>
+<button type="button" id="popup-cart-btn">
+Add To Cart 🛒
+</button>
+</div>
+
+</div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<footer class="reveal">
+
+<h2>Zentro</h2>
+
+<p>
+Built by Ayaan Kapoor 🚀
+</p>
+
+<p>
+India's Next Shopping Experience
+</p>
+
+<p id="api-status" class="api-status">Static Prototype Mode</p>
+
+</footer>
 <script src="storage.js"></script>
 <script>
 
@@ -1638,70 +1645,5 @@ loadCart();
 });
 </script>
 <script src="script.js"></script>
-<div id="cart-sidebar" role="dialog" aria-modal="true" aria-labelledby="cart-title" aria-hidden="true">
-
-<h2 id="cart-title">🛒 Your Cart</h2>
-
-<div id="shipping-progress">
-<p id="shipping-status">Add ₹5,000 more for Free Delivery 🚚</p>
-<div id="shipping-track">
-<div id="shipping-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="shipping-status"></div>
-</div>
-</div>
-
-<div id="cart-items">
-
-</div>
-<div id="cart-total">
-Total: ₹0
-</div>
-<button type="button" onclick="proceedToCheckout()">
-Proceed To Checkout 💳
-</button>
-<button type="button" id="close-cart" onclick="closeCart()">
-Close
-</button>
-
-</div>
-<div id="product-popup" role="dialog" aria-modal="true" aria-labelledby="popup-title" aria-hidden="true">
-
-<div id="popup-content">
-
-<button type="button" id="close-popup"
-onclick="closePopup()" aria-label="Close">✖</button>
-
-<h2 id="popup-title"></h2>
-
-<img id="popup-image" alt="">
-
-<h3 id="popup-price"></h3>
-<p id="popup-rating" role="img" hidden></p>
-<div class="popup-quantity">
-<button type="button" id="popup-qty-minus" onclick="changePopupQuantity(-1)" aria-label="Decrease quantity">−</button>
-<span id="popup-qty-value">1</span>
-<button type="button" id="popup-qty-plus" onclick="changePopupQuantity(1)" aria-label="Increase quantity">+</button>
-</div>
-<button type="button" id="popup-cart-btn">
-Add To Cart 🛒
-</button>
-</div>
-
-</div>
-<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-<footer class="reveal">
-
-<h2>Zentro</h2>
-
-<p>
-Built by Ayaan Kapoor 🚀
-</p>
-
-<p>
-India's Next Shopping Experience
-</p>
-
-<p id="api-status" class="api-status">Static Prototype Mode</p>
-
-</footer>
 </body>
 </html>

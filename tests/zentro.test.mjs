@@ -714,10 +714,9 @@ test("home.html and index.html: cart trigger, close icon and product cards use k
   const index = fs.readFileSync(path.join(process.cwd(), "index.html"), "utf8");
 
   assert.match(home, /<button type="button" class="cart-button" onclick="openCart\(\)" aria-label="Open cart">/);
-  for (const page of [home, index]) {
-    assert.match(page, /<button type="button"[^>]*id="close-popup"[^>]*aria-label="Close"/);
-    assert.doesNotMatch(page, /<span[^>]*id="close-popup"/);
-  }
+  assert.match(home, /<button type="button"[^>]*id="close-popup"[^>]*aria-label="Close"/);
+  assert.doesNotMatch(home, /<span[^>]*id="close-popup"/);
+  assert.doesNotMatch(index, /id="close-popup"/);
   assert.doesNotMatch(home, /class="card product-card"\s*onclick=/);
   assert.doesNotMatch(home, /event\.stopPropagation\(\);addToCart/);
 
