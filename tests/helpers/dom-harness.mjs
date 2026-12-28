@@ -148,6 +148,9 @@ function createElement(id = "", tagName = "div") {
     getAttribute(name) {
       return this._attributes.has(name) ? this._attributes.get(name) : null;
     },
+    removeAttribute(name) {
+      this._attributes.delete(name);
+    },
   };
 }
 
@@ -169,6 +172,14 @@ function parseProductCards(html) {
     price.innerText = match[3].trim();
     price._matches = ".price";
     card._children = [img, h3, price];
+    const ratingMatch = html.slice(cardRegex.lastIndex).match(/^\s*<div class="product-rating" role="img" aria-label="([^"]+)">([^<]*)<span>([^<]*)<\/span><\/div>/);
+    if (ratingMatch) {
+      const rating = createElement("", "div");
+      rating._matches = ".product-rating";
+      rating.setAttribute("aria-label", ratingMatch[1]);
+      rating.textContent = ratingMatch[2] + ratingMatch[3];
+      card._children.push(rating);
+    }
     cards.push(card);
   }
   return cards;
