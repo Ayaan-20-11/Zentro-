@@ -84,6 +84,11 @@ margin-top:15px;
 font-size:18px;
 }
 
+#order-notes{
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+}
+
 .home-btn{
 
 display:inline-block;
@@ -152,6 +157,7 @@ Order ID:
 📦 Estimated Delivery:
 </div>
 <div class="delivery" id="payment-method" hidden></div>
+<div class="delivery" id="order-notes" hidden></div>
 
 <div class="order-summary">
 
@@ -294,6 +300,17 @@ document.getElementById("payment-method");
 paymentLine.textContent =
 "💳 Payment Method: " + paymentMethod;
 paymentLine.hidden = false;
+}
+
+const orderNotes =
+safeGetStorage("lastOrderNotes", "").trim();
+
+if(orderNotes){
+const notesBlock =
+document.getElementById("order-notes");
+notesBlock.textContent =
+"📝 Delivery Notes: " + orderNotes;
+notesBlock.hidden = false;
 }
 
 </script>

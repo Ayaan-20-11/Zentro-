@@ -1782,6 +1782,52 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
   assert.equal(document.activeElement, popupTrigger);
 });
 
+test("checkout.html: delivery notes have a label, limit and live counter (#286)", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "checkout.html"), "utf8");
+  assert.match(html, /<label class="sr-only" for="delivery-notes">/);
+  assert.match(html, /<textarea id="delivery-notes" maxlength="200"[^>]*oninput="updateNotesCounter\(\)"/);
+  assert.match(html, /<p id="notes-counter"[^>]*>0 \/ 200<\/p>/);
+
+  const { document, context } = loadHtmlApp("checkout.html");
+  const notes = document.getElementById("delivery-notes");
+  const counter = document.getElementById("notes-counter");
+
+  for (const length of [5, 200, 0]) {
+    notes.value = "a".repeat(length);
+    context.updateNotesCounter();
+    assert.equal(counter.textContent, `${length} / 200`);
+  }
+});
+
+test("checkout.html: delivery notes are saved trimmed and stale notes are removed (#286)", () => {
+  for (const [value, expected] of [["  Ring doorbell  ", "Ring doorbell"], ["   ", null], ["", null]]) {
+    const { document, context, localStorage, window } = loadHtmlApp("checkout.html", {
+      cart: "[]",
+      lastOrderNotes: "Old note",
+    });
+    document.getElementById("delivery-notes").value = value;
+    context.placeOrder();
+
+    assert.equal(localStorage.getItem("lastOrderNotes"), expected);
+    assert.equal(window.location.href, "success.html");
+  }
+});
+
+test("success.html: delivery notes render as text and stay empty when missing (#286)", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "success.html"), "utf8");
+  assert.match(html, /<div class="delivery" id="order-notes" hidden><\/div>/);
+
+  const missing = loadHtmlApp("success.html");
+  assert.equal(missing.document.getElementById("order-notes").textContent, "");
+
+  const payload = "<img src=x onerror=alert(1)>";
+  const tampered = loadHtmlApp("success.html", { lastOrderNotes: payload });
+  const block = tampered.document.getElementById("order-notes");
+  assert.equal(block.textContent, "📝 Delivery Notes: " + payload);
+  assert.equal(block.innerHTML, "");
+  assert.equal(block.hidden, false);
+});
+
 test("verifying all 4 html pages declare lang='en'", () => {
   const pages = ["home.html", "success.html", "index.html", "checkout.html"];
 
