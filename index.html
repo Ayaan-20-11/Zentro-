@@ -106,6 +106,17 @@ box-shadow:0 0 0 2px rgba(255,107,107,.75);
 border-radius:8px;
 }
 
+.phone-hint{
+margin:-12px 0 12px;
+font-size:.85rem;
+color:#d9d9d9;
+text-align:left;
+}
+
+.phone-hint.valid{
+color:#68ffd5;
+}
+
 .login-error{
 min-height:20px;
 margin:-6px 0 14px;
@@ -532,6 +543,7 @@ placeholder="Enter Full Name"><label class="sr-only" for="nameInput">Full Name</
 
 <input
 id="phoneInput"
+aria-describedby="phone-hint"
 type="tel"
 autocomplete="tel-national"
 placeholder="Enter Mobile Number"
@@ -542,6 +554,7 @@ oninput="this.value=this.value.replace(/[^0-9]/g,'')">
 
 </div>
 
+<p id="phone-hint" class="phone-hint" aria-live="polite">0 / 10 digits</p>
 <p id="login-error" class="login-error" role="alert" aria-live="assertive"></p>
 
 <button type="button" onclick="enterWorld()">
@@ -628,6 +641,7 @@ document.addEventListener("mousemove", function(e){
 const bot = document.getElementById("botHead");
 const nameInput = document.getElementById("nameInput");
 const phoneInput = document.getElementById("phoneInput");
+const phoneHint = document.getElementById("phone-hint");
 const botMessage = document.getElementById("botMessage");
 
 nameInput.addEventListener("focus", () => {
@@ -658,6 +672,14 @@ phoneInput.addEventListener("focus", () => {
     bot.style.transform = "rotate(10deg) scale(1.08)";
 });
 phoneInput.addEventListener("input", () => {
+    const count = phoneInput.value.length;
+    if(count === 10){
+        phoneHint.textContent = "✓ 10 / 10 digits — Ready!";
+        phoneHint.classList.add("valid");
+    } else {
+        phoneHint.textContent = count + " / 10 digits";
+        phoneHint.classList.remove("valid");
+    }
 
     clearLoginError();
 
