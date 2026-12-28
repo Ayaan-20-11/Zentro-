@@ -1812,3 +1812,195 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+
+test("home.html: clearCart shows Undo button inside #toast and restores multi-item cart (#282)", () => {
+  const initialCart = [
+    { name: "iPhone 16", price: 79999, quantity: 2 },
+    { name: "Smart Watch", price: 4999, quantity: 1 },
+  ];
+  const app = loadHtmlApp("home.html", { cart: JSON.stringify(initialCart) });
+  const { context, document, localStorage, productCards } = app;
+  const toast = document.getElementById("toast");
+  const cartItems = document.getElementById("cart-items");
+
+  assert.equal(cartItems._children.length, 2);
+  assert.equal(document.getElementById("cart-count").innerText, 3);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹1,64,997");
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), initialCart);
+
+  context.clearCart();
+
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹0");
+  assert.equal(localStorage.getItem("cart"), null);
+  assert.ok(cartItems._children.some((node) => node.className === "cart-empty"));
+  assert.equal(toast.classList.contains("show"), true);
+
+  const undoBtn = toast.querySelector(".toast-undo-btn");
+  assert.ok(undoBtn, "expected Undo button inside #toast");
+  assert.equal(undoBtn.textContent, "Undo");
+
+  undoBtn.dispatchEvent({ type: "click" });
+
+  assert.equal(cartItems._children.length, 2);
+  assert.equal(cartItems._children.some((node) => node.className === "cart-empty"), false);
+  assert.match(cartItems.innerHTML, /iPhone 16/);
+  assert.match(cartItems.innerHTML, /Smart Watch/);
+  assert.equal(document.getElementById("cart-count").innerText, 3);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹1,64,997");
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), initialCart);
+
+  const iphoneCard = productCards.find((card) => card.querySelector("h3").innerText.trim() === "iPhone 16");
+  const watchCard = productCards.find((card) => card.querySelector("h3").innerText.trim() === "Smart Watch");
+  assert.equal(iphoneCard.querySelector(".in-cart-badge").textContent, "In Cart: 2");
+  assert.equal(watchCard.querySelector(".in-cart-badge").textContent, "In Cart: 1");
+
+  assert.equal(toast.innerText, "Cart restored");
+  assert.equal(toast.textContent, "Cart restored");
+  assert.equal(toast.querySelector(".toast-undo-btn"), null);
+});
+
+test("home.html: decreaseQuantity shows Undo on last-unit removal and restores exact cart (#282)", () => {
+  const initialCart = [
+    { name: "iPhone 16", price: 79999, quantity: 1 },
+    { name: "Smart Watch", price: 4999, quantity: 2 },
+  ];
+  const app = loadHtmlApp("home.html", { cart: JSON.stringify(initialCart) });
+  const { context, document, localStorage } = app;
+  const toast = document.getElementById("toast");
+  const cartItems = document.getElementById("cart-items");
+
+  context.decreaseQuantity("iPhone 16");
+
+  assert.equal(cartItems._children.length, 1);
+  assert.ok(!cartItems.innerHTML.includes("iPhone 16"));
+  assert.match(cartItems.innerHTML, /Smart Watch/);
+  assert.equal(document.getElementById("cart-count").innerText, 2);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹9,998");
+  assert.equal(toast.classList.contains("show"), true);
+
+  const undoBtn = toast.querySelector(".toast-undo-btn");
+  assert.ok(undoBtn, "expected Undo button after removing last unit");
+
+  undoBtn.dispatchEvent({ type: "click" });
+
+  assert.equal(cartItems._children.length, 2);
+  assert.match(cartItems.innerHTML, /iPhone 16/);
+  assert.match(cartItems.innerHTML, /Smart Watch/);
+  assert.equal(document.getElementById("cart-count").innerText, 3);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹89,997");
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), initialCart);
+  assert.equal(toast.innerText, "Cart restored");
+});
+
+test("home.html: decreaseQuantity from 2 to 1 does not show Undo (#282)", () => {
+  const app = loadHtmlApp("home.html", {
+    cart: JSON.stringify([{ name: "Smart Watch", price: 4999, quantity: 2 }]),
+  });
+  const { context, document, localStorage } = app;
+  const toast = document.getElementById("toast");
+
+  context.decreaseQuantity("Smart Watch");
+
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹4,999");
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), [
+    { name: "Smart Watch", price: 4999, quantity: 1 },
+  ]);
+  assert.equal(toast.querySelector(".toast-undo-btn"), null);
+  assert.equal(toast.classList.contains("show"), false);
+});
+
+test("home.html: clearCart on an empty cart keeps normal toast without Undo (#282)", () => {
+  const app = loadHtmlApp("home.html");
+  const { context, document, localStorage } = app;
+  const toast = document.getElementById("toast");
+
+  context.clearCart();
+
+  assert.equal(localStorage.getItem("cart"), null);
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+  assert.equal(toast.classList.contains("show"), true);
+  assert.equal(toast.innerText, "Cart Reset 🛍️");
+  assert.equal(toast.querySelector(".toast-undo-btn"), null);
+});
+
+test("home.html: Undo button uses safe DOM nodes, event listener, and escapes special characters (#282)", () => {
+  const specialItem = { name: "O'Malley's <img src=x onerror=alert(1)>", price: 1200, quantity: 1 };
+  const app = loadHtmlApp("home.html", { cart: JSON.stringify([specialItem]) });
+  const { context, document } = app;
+  const toast = document.getElementById("toast");
+
+  context.decreaseQuantity(specialItem.name);
+
+  const undoBtn = toast.querySelector(".toast-undo-btn");
+  assert.ok(undoBtn);
+  assert.equal(undoBtn.tagName, "BUTTON");
+  assert.equal(undoBtn.type, "button");
+  assert.equal(undoBtn.className, "toast-undo-btn");
+  assert.equal(undoBtn.onclick, null);
+  assert.ok(!toast.innerHTML.includes("<img"));
+  assert.ok(toast.innerHTML.includes("&lt;img"));
+
+  undoBtn.dispatchEvent({ type: "click" });
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.equal(toast.innerText, "Cart restored");
+});
+
+test("home.html: normal showToast stays plain text and Undo timer expires after 4s (#282)", () => {
+  const initialCart = [{ name: "Smart Watch", price: 4999, quantity: 1 }];
+  const app = loadHtmlApp("home.html", { cart: JSON.stringify(initialCart) });
+  const { context, document, timers, localStorage } = app;
+  const toast = document.getElementById("toast");
+
+  context.showToast("Test notification");
+  assert.equal(toast.innerText, "Test notification");
+  assert.equal(toast.textContent, "Test notification");
+  assert.equal(toast.classList.contains("show"), true);
+  assert.equal(toast.querySelector(".toast-undo-btn"), null);
+  assert.equal(timers.at(-1).ms, 2000);
+
+  context.clearCart();
+  const undoBtn = toast.querySelector(".toast-undo-btn");
+  assert.ok(undoBtn);
+  const undoTimer = timers.at(-1);
+  assert.equal(undoTimer.ms, 4000);
+
+  // Calling a normal toast while Undo is active invalidates the stale Undo action.
+  context.showToast("Interrupted");
+  assert.equal(toast.querySelector(".toast-undo-btn"), null);
+  undoBtn.dispatchEvent({ type: "click" });
+  assert.equal(localStorage.getItem("cart"), null);
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+
+  // Re-add and verify natural 4s expiration clears Undo state and hides toast.
+  context.addToCart("Smart Watch", 4999);
+  context.clearCart();
+  const activeUndoBtn = toast.querySelector(".toast-undo-btn");
+  const activeUndoTimer = timers.at(-1);
+  assert.equal(activeUndoTimer.ms, 4000);
+  activeUndoTimer.fn();
+
+  assert.equal(toast.classList.contains("show"), false);
+  assert.equal(toast.querySelector(".toast-undo-btn"), null);
+  activeUndoBtn.dispatchEvent({ type: "click" });
+  assert.equal(localStorage.getItem("cart"), null);
+  assert.equal(document.getElementById("cart-count").innerText, 0);
+});
+
+test("home.html: clearCart offers Undo when non-empty cart contains an invalid item (#282)", () => {
+  const initialCart = [{ name: "Broken Item", price: "invalid", quantity: 1 }];
+  const app = loadHtmlApp("home.html", { cart: JSON.stringify(initialCart) });
+  const { context, document, localStorage } = app;
+  const toast = document.getElementById("toast");
+
+  context.clearCart();
+
+  assert.equal(localStorage.getItem("cart"), null);
+  const undoBtn = toast.querySelector(".toast-undo-btn");
+  assert.ok(undoBtn, "expected Undo button when cart array is non-empty");
+
+  undoBtn.dispatchEvent({ type: "click" });
+  assert.deepEqual(JSON.parse(localStorage.getItem("cart")), initialCart);
+  assert.equal(toast.innerText, "Cart restored");
+});

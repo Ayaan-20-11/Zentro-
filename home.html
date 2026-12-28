@@ -1123,7 +1123,22 @@ productName +
 );
 
 }
+const TOAST_DURATION_MS = 2000;
+const UNDO_TOAST_DURATION_MS = 4000;
+
 let toastTimeout;
+let pendingUndoCart = null;
+let toastSequence = 0;
+
+function cloneCartSnapshot(sourceCart){
+return sourceCart.map(item =>
+item && typeof item === "object" ? { ...item } : item
+);
+}
+
+function clearPendingUndo(){
+pendingUndoCart = null;
+}
 
 function showToast(message){
 
@@ -1134,22 +1149,81 @@ document.getElementById(
 
 if(!toast) return;
 
-toast.innerText =
-message;
+toastSequence += 1;
+clearPendingUndo();
+clearTimeout(toastTimeout);
+
+toast.textContent = message;
+toast.innerText = message;
 
 toast.classList.add(
 "show"
 );
 
-clearTimeout(toastTimeout);
-
+const activeSequence = toastSequence;
 toastTimeout = setTimeout(function(){
-
+if(toastSequence !== activeSequence) return;
 toast.classList.remove(
 "show"
 );
 
-},2000);
+},TOAST_DURATION_MS);
+
+}
+
+function showUndoToast(message, previousCart){
+
+const toast = document.getElementById("toast");
+
+toastSequence += 1;
+clearTimeout(toastTimeout);
+
+if(!toast || !Array.isArray(previousCart)){
+clearPendingUndo();
+return;
+}
+
+pendingUndoCart = cloneCartSnapshot(previousCart);
+
+toast.textContent = "";
+toast.innerText = "";
+
+const messageEl = document.createElement("span");
+messageEl.textContent = message;
+
+const undoBtn = document.createElement("button");
+undoBtn.type = "button";
+undoBtn.className = "toast-undo-btn";
+undoBtn.textContent = "Undo";
+
+const activeSequence = toastSequence;
+undoBtn.addEventListener("click", function(){
+if(toastSequence !== activeSequence || !Array.isArray(pendingUndoCart)){
+return;
+}
+undoBtn.disabled = true;
+const restoredCart = cloneCartSnapshot(pendingUndoCart);
+clearPendingUndo();
+clearTimeout(toastTimeout);
+cart = restoredCart;
+saveCart();
+loadCart();
+showToast("Cart restored");
+});
+
+toast.appendChild(messageEl);
+toast.appendChild(undoBtn);
+toast.classList.add("show");
+
+toastTimeout = setTimeout(function(){
+if(toastSequence !== activeSequence) return;
+clearPendingUndo();
+undoBtn.disabled = true;
+if(undoBtn.parentNode === toast){
+undoBtn.remove();
+}
+toast.classList.remove("show");
+}, UNDO_TOAST_DURATION_MS);
 
 }
 function proceedToCheckout(){
@@ -1174,6 +1248,9 @@ function proceedToCheckout(){
 }
 function clearCart(){
 
+    const previousCart = cloneCartSnapshot(cart);
+    const hadItems = previousCart.length > 0;
+
     cartCount = 0;
     totalPrice = 0;
 
@@ -1195,9 +1272,16 @@ safeRemoveStorage("cartCount");
     updateShippingProgress(0);
     updateCardBadges();
 
+    if(hadItems){
+    showUndoToast(
+"Cart Reset 🛍️",
+previousCart
+);
+    }else{
     showToast(
 "Cart Reset 🛍️"
 );
+    }
 }
 function increaseQuantity(productName){
 
@@ -1216,8 +1300,14 @@ function decreaseQuantity(productName){
 
 let product =
 cart.find(
-item => item.name === productName
+item => item && item.name === productName
 );
+
+if(!product) return;
+
+const quantityBefore = Number(product.quantity);
+const isRemovingLastUnit = quantityBefore === 1;
+const previousCart = isRemovingLastUnit ? cloneCartSnapshot(cart) : null;
 
 product.quantity--;
 
@@ -1225,13 +1315,17 @@ if(product.quantity <= 0){
 
 cart =
 cart.filter(
-item => item.name !== productName
+item => item && item.name !== productName
 );
 
 }
 
 saveCart();
 loadCart();
+
+if(isRemovingLastUnit){
+showUndoToast("Removed " + productName + " from cart", previousCart);
+}
 
 }
 function setTitleTextWithHighlight(target, title, input){
