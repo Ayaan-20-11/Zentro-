@@ -623,9 +623,28 @@ Premium Shopping Experience For Everyone
 </div>
 </section>
 
-<h2 class="section-title reveal">
-🔥 Featured Products
-</h2>
+<div class="catalog-header">
+    <h2 class="section-title reveal">
+        🔥 Featured Products
+    </h2>
+
+    <div class="view-toggle" role="group" aria-label="Product catalog view">
+        <button
+            type="button"
+            id="grid-view-btn"
+            class="active"
+            aria-pressed="true">
+            Grid
+        </button>
+
+        <button
+            type="button"
+            id="list-view-btn"
+            aria-pressed="false">
+            List
+        </button>
+    </div>
+</div>
 
 <div class="products reveal">
 
@@ -1573,6 +1592,57 @@ document.addEventListener("DOMContentLoaded", function(){
 
 loadCart();
 checkApiHealth();
+
+    // Grid / List view toggle - Issue #68
+
+const productsContainer = document.querySelector(".products");
+const gridButton = document.getElementById("grid-view-btn");
+const listButton = document.getElementById("list-view-btn");
+
+// Run only when all required elements exist
+if (productsContainer && gridButton && listButton) {
+
+    function setCatalogView(mode) {
+
+        if (mode !== "grid" && mode !== "list") {
+            mode = "grid";
+        }
+
+        productsContainer.classList.toggle("list-view", mode === "list");
+
+        gridButton.classList.toggle("active", mode === "grid");
+        listButton.classList.toggle("active", mode === "list");
+
+        gridButton.setAttribute("aria-pressed", String(mode === "grid"));
+        listButton.setAttribute("aria-pressed", String(mode === "list"));
+
+        try {
+            localStorage.setItem("zentroViewMode", mode);
+        } catch (error) {
+            console.warn("Could not save catalog view preference.");
+        }
+    }
+
+    // Restore saved view safely
+    let savedView = "grid";
+
+    try {
+        savedView = localStorage.getItem("zentroViewMode");
+    } catch (error) {
+        console.warn("Could not read catalog view preference.");
+    }
+
+    setCatalogView(savedView === "list" ? "list" : "grid");
+
+    // Button click events
+    gridButton.addEventListener("click", function () {
+        setCatalogView("grid");
+    });
+
+    listButton.addEventListener("click", function () {
+        setCatalogView("list");
+    });
+}
 
 // Attach fallback handling to every product card image.
 document.querySelectorAll(".product-card").forEach(function (card) {

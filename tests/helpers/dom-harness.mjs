@@ -29,7 +29,25 @@ function createClassList() {
     add: (...names) => names.forEach((n) => set.add(n)),
     remove: (...names) => names.forEach((n) => set.delete(n)),
     contains: (name) => set.has(name),
-    toggle: (name) => (set.has(name) ? (set.delete(name), false) : (set.add(name), true)),
+    toggle(name, force) {
+  if (force !== undefined) {
+    if (force) {
+      set.add(name);
+      return true;
+    }
+
+    set.delete(name);
+    return false;
+  }
+
+  if (set.has(name)) {
+    set.delete(name);
+    return false;
+  }
+
+  set.add(name);
+  return true;
+},
   };
 }
 
@@ -200,8 +218,17 @@ export function loadHtmlApp(htmlFile, initialStorage = {}, customLocalStorage = 
   }
 
   const productCards = parseProductCards(html);
-  const statsEl = createElement("", "section");
-  const glowEl = createElement("", "div");
+
+const productsEl = createElement("", "div");
+productsEl.classList.add("products");
+
+productsEl._children = productCards;
+productCards.forEach((card) => {
+  card._parent = productsEl;
+});
+
+const statsEl = createElement("", "section");
+const glowEl = createElement("", "div");
   const counters = [...html.matchAll(/class="counter" data-target="(\d+)"(?: data-label="([^"]*)")?/g)].map((c) => {
     const el = createElement("", "h2");
     el.getAttribute = (attr) => {
@@ -245,10 +272,11 @@ export function loadHtmlApp(htmlFile, initialStorage = {}, customLocalStorage = 
       return elementsById.get(id);
     },
     querySelector(selector) {
-      if (selector === ".stats") return statsEl;
-      if (selector === ".mouse-glow") return glowEl;
-      return null;
-    },
+  if (selector === ".stats") return statsEl;
+  if (selector === ".mouse-glow") return glowEl;
+  if (selector === ".products") return productsEl;
+  return null;
+},
     querySelectorAll(selector) {
       if (selector === ".product-card") return productCards;
       if (selector === ".counter") return counters;

@@ -1812,3 +1812,91 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+
+test("issue #68: catalog defaults to grid view", () => {
+  const { document, localStorage, productCards } = loadHtmlApp("home.html");
+
+  const products = document.querySelector(".products");
+  const gridButton = document.getElementById("grid-view-btn");
+  const listButton = document.getElementById("list-view-btn");
+
+  assert.equal(products.classList.contains("list-view"), false);
+  assert.equal(gridButton.getAttribute("aria-pressed"), "true");
+  assert.equal(listButton.getAttribute("aria-pressed"), "false");
+  assert.equal(gridButton.classList.contains("active"), true);
+  assert.equal(listButton.classList.contains("active"), false);
+  assert.equal(localStorage.getItem("zentroViewMode"), "grid");
+  assert.equal(productCards.length, 16);
+});
+
+test("issue #68: clicking List activates list view and saves preference", () => {
+  const { document, localStorage } = loadHtmlApp("home.html");
+
+  const products = document.querySelector(".products");
+  const gridButton = document.getElementById("grid-view-btn");
+  const listButton = document.getElementById("list-view-btn");
+
+  listButton.dispatchEvent({ type: "click" });
+
+  assert.equal(products.classList.contains("list-view"), true);
+  assert.equal(gridButton.getAttribute("aria-pressed"), "false");
+  assert.equal(listButton.getAttribute("aria-pressed"), "true");
+  assert.equal(gridButton.classList.contains("active"), false);
+  assert.equal(listButton.classList.contains("active"), true);
+  assert.equal(localStorage.getItem("zentroViewMode"), "list");
+});
+
+test("issue #68: clicking Grid switches back from list view", () => {
+  const { document, localStorage } = loadHtmlApp("home.html", {
+    zentroViewMode: "list",
+  });
+
+  const products = document.querySelector(".products");
+  const gridButton = document.getElementById("grid-view-btn");
+  const listButton = document.getElementById("list-view-btn");
+
+  assert.equal(products.classList.contains("list-view"), true);
+
+  gridButton.dispatchEvent({ type: "click" });
+
+  assert.equal(products.classList.contains("list-view"), false);
+  assert.equal(gridButton.getAttribute("aria-pressed"), "true");
+  assert.equal(listButton.getAttribute("aria-pressed"), "false");
+  assert.equal(localStorage.getItem("zentroViewMode"), "grid");
+});
+
+test("issue #68: saved list preference is restored after reload", () => {
+  const first = loadHtmlApp("home.html");
+  first.document.getElementById("list-view-btn").dispatchEvent({ type: "click" });
+
+  const savedPreference = first.localStorage.getItem("zentroViewMode");
+
+  const reloaded = loadHtmlApp("home.html", {
+    zentroViewMode: savedPreference,
+  });
+
+  assert.equal(
+    reloaded.document.querySelector(".products").classList.contains("list-view"),
+    true
+  );
+  assert.equal(
+    reloaded.document.getElementById("list-view-btn").getAttribute("aria-pressed"),
+    "true"
+  );
+});
+
+test("issue #68: invalid saved preference defaults to grid", () => {
+  const { document, localStorage } = loadHtmlApp("home.html", {
+    zentroViewMode: "invalid",
+  });
+
+  assert.equal(
+    document.querySelector(".products").classList.contains("list-view"),
+    false
+  );
+  assert.equal(
+    document.getElementById("grid-view-btn").getAttribute("aria-pressed"),
+    "true"
+  );
+  assert.equal(localStorage.getItem("zentroViewMode"), "grid");
+});
