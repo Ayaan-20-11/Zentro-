@@ -595,3 +595,22 @@ padding:0 2px;
     color: #94a3b8;
     font-weight: 400;
 }
+
+/* Product card image skeleton shimmer while loading (#335) */
+.card img.img-loading {
+    background: linear-gradient(100deg, #1e293b 40%, #334155 50%, #1e293b 60%);
+    background-size: 200% 100%;
+    animation: img-shimmer 1.4s ease-in-out infinite;
+}
+.card img:not(.img-loading) {
+    animation: none;
+}
+@keyframes img-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .card img.img-loading {
+        animation: none;
+    }
+}
