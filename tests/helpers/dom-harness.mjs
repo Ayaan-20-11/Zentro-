@@ -292,6 +292,7 @@ const glowEl = createElement("", "div");
   const windowObj = {
     innerHeight: 900,
     location: { href: htmlFile },
+    confirm: () => true,
     addEventListener(type, fn) {
       if (!winListeners.has(type)) winListeners.set(type, []);
       winListeners.get(type).push(fn);

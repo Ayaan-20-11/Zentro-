@@ -1900,3 +1900,56 @@ test("issue #68: invalid saved preference defaults to grid", () => {
   );
   assert.equal(localStorage.getItem("zentroViewMode"), "grid");
 });
+test("home.html: Remove button removes the entire product from cart", () => {
+  const app = loadHtmlApp("home.html");
+  const { document, context, localStorage } = app;
+
+  context.addToCart("iPhone 16", 79999);
+  context.addToCart("iPhone 16", 79999);
+  context.addToCart("Smart Watch", 4999);
+
+  const rows = document.getElementById("cart-items")._children;
+  const iphoneRow = rows.find(row =>
+    row.textContent.includes("iPhone 16")
+  );
+
+  const removeButton = iphoneRow._children.find(
+    node => node.textContent === "Remove"
+  );
+
+  removeButton.dispatchEvent({ type: "click" });
+
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.equal(
+    document.getElementById("cart-total").innerText,
+    "Total: ₹4,999"
+  );
+
+  assert.deepEqual(
+    JSON.parse(localStorage.getItem("cart")),
+    [{ name: "Smart Watch", price: 4999, quantity: 1 }]
+  );
+});
+test("home.html: cancelling reset keeps cart unchanged", () => {
+    const app = loadHtmlApp("home.html");
+    const { document, context, localStorage, window } = app;
+
+    context.addToCart("Smart Watch", 4999);
+
+    const savedCart = localStorage.getItem("cart");
+    const savedCount = localStorage.getItem("cartCount");
+
+    // Simulate clicking Cancel
+    window.confirm = () => false;
+
+    context.clearCart();
+
+    assert.equal(localStorage.getItem("cart"), savedCart);
+    assert.equal(localStorage.getItem("cartCount"), savedCount);
+
+    assert.equal(document.getElementById("cart-count").innerText, 1);
+    assert.equal(
+        document.getElementById("cart-total").innerText,
+        "Total: ₹4,999"
+    );
+});
