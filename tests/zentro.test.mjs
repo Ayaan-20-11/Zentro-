@@ -1812,3 +1812,19 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+
+test("each storefront page has one distinct, non-empty meta description", () => {
+  const descriptions = new Set();
+  for (const file of ["index.html", "home.html", "checkout.html", "success.html", "404.html"]) {
+    const html = fs.readFileSync(file, "utf8");
+    const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? "";
+    const tags = (head.match(/<meta\b[^>]*>/gi) ?? []).filter((tag) =>
+      /\sname\s*=\s*["']description["']/i.test(tag)
+    );
+    assert.equal(tags.length, 1, file + " should have one meta description");
+    const description = tags[0].match(/\scontent\s*=\s*(["'])(.*?)\1/i)?.[2].trim();
+    assert.ok(description, file + " needs description text");
+    assert.ok(!descriptions.has(description), file + " repeats a description");
+    descriptions.add(description);
+  }
+});
