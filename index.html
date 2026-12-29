@@ -567,6 +567,15 @@ function showLoginError(message, field){
     }
     if(field){
         field.classList.add("input-error");
+        field.setAttribute("aria-invalid", "true");
+        field.setAttribute("aria-describedby", "login-error");
+        const nameEl = document.getElementById("nameInput");
+        const phoneEl = document.getElementById("phoneInput");
+        const other = field === nameEl ? phoneEl : nameEl;
+        if(other){
+            other.removeAttribute("aria-invalid");
+            other.removeAttribute("aria-describedby");
+        }
         if(typeof field.focus === "function"){
             field.focus();
         }
@@ -580,12 +589,13 @@ function clearLoginError(){
     }
     const nameEl = document.getElementById("nameInput");
     const phoneEl = document.getElementById("phoneInput");
-    if(nameEl){
-        nameEl.classList.remove("input-error");
-    }
-    if(phoneEl){
-        phoneEl.classList.remove("input-error");
-    }
+    [nameEl, phoneEl].forEach(function(el){
+        if(el){
+            el.classList.remove("input-error");
+            el.removeAttribute("aria-invalid");
+            el.removeAttribute("aria-describedby");
+        }
+    });
 }
 
 function enterWorld(){
