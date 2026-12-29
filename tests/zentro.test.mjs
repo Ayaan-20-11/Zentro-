@@ -5,6 +5,16 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 import { loadHtmlApp } from "./helpers/dom-harness.mjs";
 
+test("home.html: popup quantity stepper announces changes and supports arrow keys", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.ok(home.includes('id="popup-qty-value" aria-live="polite" aria-atomic="true" aria-label="Quantity"'));
+  assert.ok(home.includes('popupQuantityControl.addEventListener("keydown"'));
+  assert.ok(home.includes('event.key === "ArrowUp"'));
+  assert.ok(home.includes("changePopupQuantity(1)"));
+  assert.ok(home.includes('event.key === "ArrowDown"'));
+  assert.ok(home.includes("changePopupQuantity(-1)"));
+});
+
 test("index.html: enterWorld validates empty name, empty phone, and phone length inline without alert()", () => {
   const app = loadHtmlApp("index.html");
   const { document, window, localStorage, alerts, context } = app;
