@@ -347,7 +347,7 @@ Place Order
 </button>
 
 </div>
-
+<p id="checkout-message" class="form-message" hidden></p>
 </main>
 <script src="storage.js"></script>
 <script>
@@ -367,31 +367,45 @@ DEFAULT_PAYMENT_METHOD;
 
 }
 
-function placeOrder(){
+function placeOrder() {
+  const nameInput = document.getElementById("name");
+  const customerName = nameInput?.value?.trim() || "";
 
-let customerName =
-document.getElementById("name").value;
+  const rawCart = safeParseStorage("cart", []);
+  const cart = Array.isArray(rawCart) ? rawCart : [];
 
-safeSetStorage(
-"customerName",
-customerName
-);
+  const validCart = cart.filter((item) =>
+    item &&
+    typeof item.name === "string" &&
+    item.name.trim() !== "" &&
+    Number.isFinite(item.price) &&
+    item.price >= 0 &&
+    Number.isInteger(item.quantity) &&
+    item.quantity > 0
+  );
 
-safeSetStorage(
-"lastPaymentMethod",
-getSelectedPaymentMethod()
-);
+  if (validCart.length === 0) {
+    const message = document.getElementById("checkout-message");
 
-safeSetStorage(
-"lastOrder",
-safeGetStorage("cart")
-);
+    if (message) {
+      message.textContent =
+        "Your cart is empty. Add a product before placing the order.";
+      message.hidden = false;
+    }
 
-safeRemoveStorage("cart");
+    return;
+  }
 
-window.location.href =
-"success.html";
+  safeSetStorage("customerName", customerName);
 
+  safeSetStorage(
+    "lastPaymentMethod",
+    getSelectedPaymentMethod()
+  );
+
+  safeSetStorage("lastOrder", JSON.stringify(validCart));
+  safeRemoveStorage("cart");
+  window.location.href = "success.html";
 }
 
 </script>
