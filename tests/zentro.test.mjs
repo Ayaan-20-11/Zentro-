@@ -20,6 +20,9 @@ test("index.html: enterWorld validates empty name, empty phone, and phone length
   assert.equal(alerts.length, 0);
   assert.equal(loginError.textContent, "Please enter your full name");
   assert.equal(nameInput.classList.contains("input-error"), true);
+  assert.equal(nameInput.getAttribute("aria-invalid"), "true");
+  assert.equal(nameInput.getAttribute("aria-describedby"), "login-error");
+  assert.equal(phoneInput.getAttribute("aria-invalid"), null);
   assert.equal(document.activeElement, nameInput);
   assert.equal(window.location.href, "index.html");
 
@@ -78,6 +81,8 @@ test("index.html: typing into nameInput or phoneInput clears #login-error and .i
   nameInput.dispatchEvent({ type: "input" });
   assert.equal(loginError.textContent, "");
   assert.equal(nameInput.classList.contains("input-error"), false);
+  assert.equal(nameInput.getAttribute("aria-invalid"), null);
+  assert.equal(nameInput.getAttribute("aria-describedby"), null);
 
   phoneInput.value = "123";
   context.enterWorld();

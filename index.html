@@ -565,8 +565,17 @@ function showLoginError(message, field){
     if(errorEl){
         errorEl.textContent = message;
     }
+    ["nameInput", "phoneInput"].forEach(function(id){
+        const input = document.getElementById(id);
+        if(input && input !== field){
+            input.removeAttribute("aria-invalid");
+            input.removeAttribute("aria-describedby");
+        }
+    });
     if(field){
         field.classList.add("input-error");
+        field.setAttribute("aria-invalid", "true");
+        field.setAttribute("aria-describedby", "login-error");
         if(typeof field.focus === "function"){
             field.focus();
         }
@@ -582,9 +591,13 @@ function clearLoginError(){
     const phoneEl = document.getElementById("phoneInput");
     if(nameEl){
         nameEl.classList.remove("input-error");
+        nameEl.removeAttribute("aria-invalid");
+        nameEl.removeAttribute("aria-describedby");
     }
     if(phoneEl){
         phoneEl.classList.remove("input-error");
+        phoneEl.removeAttribute("aria-invalid");
+        phoneEl.removeAttribute("aria-describedby");
     }
 }
 
