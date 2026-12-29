@@ -1824,6 +1824,10 @@ test("each storefront page has one distinct, non-empty meta description", () => 
     assert.equal(tags.length, 1, file + " should have one meta description");
     const description = tags[0].match(/\scontent\s*=\s*(["'])(.*?)\1/i)?.[2].trim();
     assert.ok(description, file + " needs description text");
+    assert.ok(
+      description.length >= 80 && description.length <= 155,
+      file + " description should be 80–155 characters"
+    );
     assert.ok(!descriptions.has(description), file + " repeats a description");
     descriptions.add(description);
   }
