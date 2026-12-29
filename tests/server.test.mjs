@@ -708,6 +708,111 @@ test("GET /api/products supports ?minPrice, ?maxPrice, and ?sort query params (#
   }
 });
 
+
+test("GET /api/products filters by freeDelivery=true (#273)", async () => {
+  const freeDelivery = await fetch(`${base}/api/products?freeDelivery=true`);
+  const data = await freeDelivery.json();
+
+  assert.equal(freeDelivery.status, 200);
+  assert.equal(data.count, 9);
+
+
+  assert.ok(
+    data.products.every((p) =>
+      typeof p.price === "number" &&
+      Number.isFinite(p.price) &&
+      p.price >= 5000
+    )
+  );
+});
+
+test("GET /api/products filters by freeDelivery=false (#273)", async () => {
+  const freeDelivery = await fetch(`${base}/api/products?freeDelivery=false`);
+  const data = await freeDelivery.json();
+
+  assert.equal(freeDelivery.status, 200);
+  assert.equal(data.count, 7);
+
+  assert.ok(
+    data.products.every((p) =>
+      typeof p.price === "number" &&
+      Number.isFinite(p.price) &&
+      p.price < 5000
+    )
+  );
+});
+
+test("GET /api/products rejects invalid freeDelivery values (#273)", async () => {
+  for (const value of ["yes", "1", "no", ""]) {
+    const response = await fetch(
+      `${base}/api/products?freeDelivery=${value}`
+    );
+
+    assert.equal(response.status, 400);
+
+    const data = await response.json();
+
+    assert.deepEqual(data, {
+      error: "freeDelivery must be true or false",
+    });
+  }
+});
+
+test("GET /api/products combines freeDelivery with existing filters (#273)", async () => {
+  const response = await fetch(
+    `${base}/api/products?freeDelivery=true&category=electronics&sort=price_asc`
+  );
+
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.ok(data.count > 0);
+
+  assert.ok(
+    data.products.every(
+      (p) =>
+        p.category.toLowerCase() === "electronics" &&
+        p.price >= 5000
+    )
+  );
+
+  for (let i = 1; i < data.products.length; i += 1) {
+    assert.ok(data.products[i - 1].price <= data.products[i].price);
+
+  }
+});
+test("freeDelivery handles the exact ₹5,000 threshold (#273)", async (t) => {
+  const custom = createServer({
+    products: [
+      { id: "below", name: "Below", category: "test", price: 4999 },
+      { id: "exact", name: "Exact", category: "test", price: 5000 },
+      { id: "above", name: "Above", category: "test", price: 5001 },
+    ],
+  });
+
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+  const eligible = await (
+    await fetch(`${customBase}/api/products?freeDelivery=true`)
+  ).json();
+
+  assert.deepEqual(
+    eligible.products.map((p) => p.id),
+    ["exact", "above"]
+  );
+  const ineligible = await (
+    await fetch(`${customBase}/api/products?freeDelivery=false`)
+  ).json();
+
+  assert.deepEqual(
+    ineligible.products.map((p) => p.id),
+    ["below"]
+  );
+})
+
+
 test("gzip compression applies to large JSON and static text responses when Accept-Encoding: gzip (#175)", async () => {
   const plainJson = await rawRequest("/api/products");
   assert.equal(plainJson.headers["content-encoding"], undefined);
@@ -950,5 +1055,6 @@ test("HEAD requests suppress response body on plain-text error responses (#219)"
     assert.equal(headRes.headers["content-type"], getRes.headers["content-type"]);
     assert.equal(headRes.headers["content-length"], getRes.headers["content-length"]);
     assert.equal(headRes.rawBody.length, 0);
+
   }
 });

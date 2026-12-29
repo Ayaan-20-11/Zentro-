@@ -669,6 +669,20 @@ async function handleApi(
     if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
       return sendJson(res, 400, { error: "minPrice cannot exceed maxPrice" });
     }
+      const rawFreeDelivery = searchParams.get("freeDelivery");
+
+    if (
+      rawFreeDelivery !== null &&
+      rawFreeDelivery !== "true" &&
+      rawFreeDelivery !== "false"
+    ) {
+      return sendJson(res, 400, {
+        error: "freeDelivery must be true or false",
+      });
+    }
+
+    const freeDelivery =
+      rawFreeDelivery === null ? null : rawFreeDelivery === "true";
 
     const sortParam = searchParams.get("sort");
     if (sortParam !== null && !VALID_PRODUCT_SORTS.has(sortParam)) {
@@ -692,11 +706,17 @@ async function handleApi(
             Number.isFinite(p.price) &&
             (minPrice === null || p.price >= minPrice) &&
             (maxPrice === null || p.price <= maxPrice);
+            const matchesFreeDelivery =
+  freeDelivery === null ||
+  (typeof p.price === "number" &&
+    Number.isFinite(p.price) &&
+    (freeDelivery ? p.price >= 5000 : p.price < 5000));
       return (
         (!q || name.includes(q)) &&
         (!categoriesSet || categoriesSet.has(cat)) &&
         (!idsSet || idsSet.has(id)) &&
-        matchesPrice
+        matchesPrice &&
+        matchesFreeDelivery
       );
     });
 
