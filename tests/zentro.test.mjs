@@ -1812,3 +1812,16 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+test("index.html: continueAsGuest stores Guest, removes userPhone, and redirects to home.html", () => {
+  const app = loadHtmlApp("index.html", {
+    userPhone: "9876543210"
+  });
+
+  const { window, localStorage, context } = app;
+
+  context.continueAsGuest();
+
+  assert.equal(localStorage.getItem("userName"), "Guest");
+  assert.equal(localStorage.getItem("userPhone"), null);
+  assert.equal(window.location.href, "home.html");
+});
