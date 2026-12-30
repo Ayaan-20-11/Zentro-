@@ -474,6 +474,16 @@ if (segments.length === 2 && req.method === "PATCH") {
     });
   }
 
+  const contentType = String(req.headers["content-type"] || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  if (contentType !== "application/json") {
+    return sendJson(res, 415, {
+      error: "Content-Type must be application/json",
+    });
+  }
+
   try {
     const body = await readJsonBody(req);
 

@@ -500,3 +500,35 @@ test("POST /api/orders recreates order if cached Idempotency-Key order was delet
     assert.notEqual(retryOrder.orderId, firstOrder.orderId);
   });
 });
+
+test("PATCH /api/orders/:id enforces Content-Type: application/json with 415 (#325)", async (t) => {
+  await withIdempotencyServer(t, async ({ base: srvBase, send }) => {
+    const createdRes = await send(validPayload({ customerName: "Patch Target" }));
+    assert.equal(createdRes.status, 201);
+    const created = await createdRes.json();
+
+    const missingCt = await fetch(`${srvBase}/api/orders/${created.orderId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "processing" }),
+    });
+    assert.equal(missingCt.status, 415);
+    assert.deepEqual(await missingCt.json(), { error: "Content-Type must be application/json" });
+
+    const plainCt = await fetch(`${srvBase}/api/orders/${created.orderId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ status: "processing" }),
+    });
+    assert.equal(plainCt.status, 415);
+    assert.deepEqual(await plainCt.json(), { error: "Content-Type must be application/json" });
+
+    const jsonWithCharset = await fetch(`${srvBase}/api/orders/${created.orderId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ status: "processing" }),
+    });
+    assert.equal(jsonWithCharset.status, 200);
+    const updated = await jsonWithCharset.json();
+    assert.equal(updated.status, "processing");
+  });
+});
