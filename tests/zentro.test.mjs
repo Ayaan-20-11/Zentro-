@@ -246,7 +246,7 @@ test("home.html: product search trims whitespace, ignores case and restores all 
 
 test("home.html: product search announces visible result counts to screen readers (#289)", () => {
   const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
-  assert.ok(home.includes('<p id="search-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>'));
+  assert.ok(home.includes('<p id="search-status" class="search-status" role="status" aria-live="polite" aria-atomic="true"></p>'));
 
   const { document, context, productCards } = loadHtmlApp("home.html");
   const input = document.getElementById("searchInput");
@@ -268,6 +268,41 @@ test("home.html: product search announces visible result counts to screen reader
   context.searchProducts();
   assert.equal(status.textContent, "No products found");
   assert.equal(productCards.filter((card) => card.style.display !== "none").length, 0);
+});
+
+test("home.html: result count sits above the product cards (#42)", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.ok(home.indexOf('id="search-status"') > home.indexOf('class="products reveal"'));
+  assert.ok(home.indexOf('id="search-status"') < home.indexOf('class="card product-card"'));
+});
+
+test("home.html: clear button shows only with search text and resets the search in one click (#42)", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  assert.match(home, /<button type="button" id="search-clear"[^>]*aria-label="Clear search"[^>]*onclick="clearSearch\(\)"[^>]*hidden>×<\/button>/);
+
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  const input = document.getElementById("searchInput");
+  const clear = document.getElementById("search-clear");
+  const status = document.getElementById("search-status");
+  let focused = 0;
+  input.focus = () => { focused++; };
+
+  context.searchProducts();
+  assert.equal(clear.hidden, true);
+  assert.equal(status.textContent, "Showing 16 of 16 products");
+
+  for (const query of ["watch", "tablet", " "]) {
+    input.value = query;
+    context.searchProducts();
+    assert.equal(clear.hidden, false);
+
+    context.clearSearch();
+    assert.equal(input.value, "");
+    assert.equal(clear.hidden, true);
+    assert.equal(status.textContent, "Showing 16 of 16 products");
+    assert.equal(productCards.filter((card) => card.style.display !== "none").length, 16);
+  }
+  assert.equal(focused, 3);
 });
 
 test("home.html: product search displays an accessible empty state as plain text (#21)", () => {

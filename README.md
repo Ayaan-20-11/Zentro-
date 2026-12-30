@@ -63,7 +63,7 @@ Zentro distinguishes clearly between **implemented client-side UI features** and
 
 - **Multi-Page Storefront:** Four linked HTML pages (`index.html` → `home.html` → `checkout.html` → `success.html`) connected via browser navigation and `localStorage`.
 - **Product Catalog:** 16 hardcoded product cards in `home.html` with product imagery, titles, and INR (`₹`) pricing.
-- **Live Product Search:** Real-time, case-insensitive title filtering via `searchProducts()` in `home.html`.
+- **Live Product Search:** Real-time, case-insensitive title filtering via `searchProducts()` in `home.html`, with a result count above the grid and a clear (`×`) button.
 - **Product Quick-View Modal:** Clicking any product card opens `#product-popup` with its title, image, price, and an **Add To Cart** button.
 - **Shopping Cart with `localStorage` Persistence:** Slide-out `#cart-sidebar` that persists items across page reloads via `localStorage.getItem("cart")`.
 - **Quantity Management:** Increment (`+`), decrement (`-`, removing items at `0`), clear cart (`Reset`), live navbar item count badge, and formatted total calculation (`₹`).
