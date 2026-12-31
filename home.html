@@ -585,6 +585,8 @@ Reset
 
 </nav>
 
+<div id="recent-searches" class="recent-searches" hidden></div>
+
 <main id="main-content" tabindex="-1">
 
 <section class="hero">
@@ -1289,7 +1291,96 @@ function searchProducts(){
     if(suggestedSearches){
         suggestedSearches.hidden = matches !== 0;
     }
+
+    if (query) {
+        saveRecentSearch(query);
+    }
 }
+const RECENT_SEARCHES_KEY = "recentSearches";
+const MAX_RECENT_SEARCHES = 5;
+
+function getRecentSearches(){
+    const raw = safeParseStorage(RECENT_SEARCHES_KEY, []);
+    const seen = new Set();
+    const cleaned = [];
+    for (const entry of raw) {
+        if (typeof entry !== "string") continue;
+        const trimmed = entry.trim();
+        if (!trimmed) continue;
+        const key = trimmed.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        cleaned.push(trimmed);
+        if (cleaned.length >= MAX_RECENT_SEARCHES) break;
+    }
+    return cleaned;
+}
+
+function renderRecentSearches(){
+    const container = document.getElementById("recent-searches");
+    if (!container) return;
+
+    const history = getRecentSearches();
+    container.textContent = "";
+
+    if (history.length === 0) {
+        container.hidden = true;
+        return;
+    }
+
+    container.hidden = false;
+
+    const label = document.createElement("span");
+    label.className = "recent-searches-label";
+    label.textContent = "Recent:";
+    container.appendChild(label);
+
+    const chips = document.createElement("div");
+    chips.className = "recent-search-chips";
+
+    history.forEach((term) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "recent-search-chip";
+        chip.textContent = term;
+        chip.addEventListener("click", () => {
+            const input = document.getElementById("searchInput");
+            if (!input) return;
+            input.value = term;
+            searchProducts();
+        });
+        chips.appendChild(chip);
+    });
+    container.appendChild(chips);
+
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "recent-searches-clear";
+    clearBtn.textContent = "Clear";
+    clearBtn.addEventListener("click", clearRecentSearches);
+    container.appendChild(clearBtn);
+}
+
+function saveRecentSearch(rawQuery){
+    const query = typeof rawQuery === "string" ? rawQuery.trim() : "";
+    if (!query) return;
+
+    const lower = query.toLowerCase();
+    const next = [
+        query,
+        ...getRecentSearches().filter((item) => item.toLowerCase() !== lower),
+    ].slice(0, MAX_RECENT_SEARCHES);
+
+    safeSetStorage(RECENT_SEARCHES_KEY, JSON.stringify(next));
+    renderRecentSearches();
+}
+
+function clearRecentSearches(){
+    safeRemoveStorage(RECENT_SEARCHES_KEY);
+    renderRecentSearches();
+}
+
+renderRecentSearches();
 function applySuggestedSearch(term){
     const input = document.getElementById("searchInput");
     if(!input) return;
