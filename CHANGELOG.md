@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added a free-shipping progress indicator and a quick-view quantity selector.
 - Added API documentation and a branded 404 page.
 - Added cross-tab cart synchronization.
+- Added a "Copy Cart" button that copies the cart items and total as plain text.
 - Added static asset caching with ETag and Cache-Control support.
 
 ### Fixed

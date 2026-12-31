@@ -46,6 +46,18 @@ color:white;
 
 cursor:pointer;
 }
+#cart-sidebar button:disabled{
+
+opacity:.5;
+
+cursor:not-allowed;
+}
+#copy-cart-btn{
+
+display:block;
+
+margin:12px 0;
+}
 #cart-total{
 
 margin-top:20px;

@@ -967,29 +967,13 @@ function updateCardBadges() {
     }
   });
 }
-function loadCart(){
-
-const cartItems = document.getElementById("cart-items");
-cartItems.innerHTML = "";
-
-cartCount = 0;
-totalPrice = 0;
-
-if(cart.length === 0){
-renderEmptyCart(cartItems);
-}else{
-
-// Build each item from DOM nodes: names come from localStorage and must
-// never be parsed as HTML or spliced into an inline handler.
-const fragment = document.createDocumentFragment();
-
-cart.forEach(item => {
-
 // Malformed entries (missing item, non-string/blank name, non-numeric or
 // negative price, non-integer or <1 quantity) must never poison the count
 // and total with NaN. null, empty/whitespace strings and booleans are NOT
 // numbers, so they are rejected before coercion (false is not 0, true is
 // not 1).
+function parseCartEntry(item){
+
 const rawPrice = item && item.price;
 const rawQuantity = item && item.quantity;
 const priceInvalid =
@@ -1012,8 +996,109 @@ itemPrice < 0 ||
 !Number.isInteger(itemQuantity) ||
 itemQuantity < 1
 ){
+return null;
+}
+
+return { name: item.name, price: itemPrice, quantity: itemQuantity };
+
+}
+
+// Plain-text version of the cart: one "Name x Qty — ₹line total" row per valid
+// item, followed by the total.
+function formatCartSummary(items, total){
+
+const lines = (Array.isArray(items) ? items : [])
+.map(parseCartEntry)
+.filter(Boolean)
+.map(({ name, price, quantity }) =>
+name + " x " + quantity + " — ₹" + (price * quantity).toLocaleString("en-IN"));
+
+lines.push("Total: ₹" + (Number(total) || 0).toLocaleString("en-IN"));
+
+return lines.join("\n");
+
+}
+
+// Used when the Clipboard API is missing (e.g. plain http) or rejects.
+function copyWithTextarea(text){
+
+const container = document.getElementById("cart-sidebar");
+const previousFocus = document.activeElement;
+let field = null;
+
+try{
+field = document.createElement("textarea");
+field.value = text;
+field.setAttribute("readonly", "");
+field.style.position = "fixed";
+field.style.opacity = "0";
+container.appendChild(field);
+field.select();
+return document.execCommand("copy") === true;
+}catch{
+return false;
+}finally{
+if(field) field.remove();
+previousFocus?.focus?.();
+}
+
+}
+
+let copyFeedbackTimeout;
+
+async function copyCartSummary(){
+
+// totalPrice is kept current by loadCart()
+if(!cart.some(parseCartEntry)) return;
+
+const text = formatCartSummary(cart, totalPrice);
+let copied = false;
+
+try{
+await navigator.clipboard.writeText(text);
+copied = true;
+}catch{
+copied = copyWithTextarea(text);
+}
+
+if(!copied){
+showToast("Couldn't copy the cart. Please try again.");
 return;
 }
+
+const button = document.getElementById("copy-cart-btn");
+button.textContent = "Copied ✓";
+clearTimeout(copyFeedbackTimeout);
+copyFeedbackTimeout = setTimeout(function(){
+button.textContent = "Copy Cart";
+}, 2000);
+showToast("Cart copied 📋");
+
+}
+
+function loadCart(){
+
+const cartItems = document.getElementById("cart-items");
+cartItems.innerHTML = "";
+
+cartCount = 0;
+totalPrice = 0;
+
+if(cart.length === 0){
+renderEmptyCart(cartItems);
+}else{
+
+// Build each item from DOM nodes: names come from localStorage and must
+// never be parsed as HTML or spliced into an inline handler.
+const fragment = document.createDocumentFragment();
+
+cart.forEach(item => {
+
+const entry = parseCartEntry(item);
+if(!entry){
+return;
+}
+const { price: itemPrice, quantity: itemQuantity } = entry;
 
 cartCount += itemQuantity;
 
@@ -1075,6 +1160,7 @@ totalPrice.toLocaleString("en-IN");
 
 updateShippingProgress(totalPrice);
 updateCardBadges();
+document.getElementById("copy-cart-btn").disabled = cartCount === 0;
 
 }
 
@@ -1194,6 +1280,7 @@ safeRemoveStorage("cartCount");
 
     updateShippingProgress(0);
     updateCardBadges();
+    document.getElementById("copy-cart-btn").disabled = true;
 
     showToast(
 "Cart Reset 🛍️"
@@ -1655,6 +1742,7 @@ loadCart();
 <div id="cart-total">
 Total: ₹0
 </div>
+<button type="button" id="copy-cart-btn" onclick="copyCartSummary()" disabled>Copy Cart</button>
 <button type="button" onclick="proceedToCheckout()">
 Proceed To Checkout 💳
 </button>
