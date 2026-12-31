@@ -1782,6 +1782,160 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
   assert.equal(document.activeElement, popupTrigger);
 });
 
+test("home.html: / focuses search and Escape blurs it (#52)", () => {
+  const app = loadHtmlApp("home.html");
+  const { document } = app;
+
+  const capturedListeners = new Map();
+
+  const searchInput = {
+    id: "searchInput",
+    tagName: "INPUT",
+    isContentEditable: false,
+    focus() {
+      sandboxDoc.activeElement = this;
+    },
+    blur() {
+      sandboxDoc.activeElement = sandboxDoc.body;
+    },
+  };
+
+  const sandboxDoc = {
+    body: { tagName: "BODY" },
+    activeElement: null,
+    querySelectorAll: () => [],
+
+    getElementById(id) {
+      if (id === "searchInput") return searchInput;
+      return document.getElementById(id);
+    },
+
+    addEventListener(type, fn) {
+      if (!capturedListeners.has(type)) {
+        capturedListeners.set(type, []);
+      }
+      capturedListeners.get(type).push(fn);
+    },
+  };
+
+  const winListeners = new Map();
+
+  const vmCtx = vm.createContext({
+    document: sandboxDoc,
+    window: {
+      innerHeight: 900,
+      addEventListener(type, fn) {
+        if (!winListeners.has(type)) {
+          winListeners.set(type, []);
+        }
+        winListeners.get(type).push(fn);
+      },
+      dispatchEvent() {},
+    },
+    localStorage: app.localStorage,
+    Event: class Event {
+      constructor(type) {
+        this.type = type;
+      }
+    },
+  });
+
+  vm.runInContext(
+    fs.readFileSync(path.join(process.cwd(), "script.js"), "utf8"),
+    vmCtx
+  );
+
+  const keydown = (key, options = {}) => {
+    let prevented = false;
+
+    const event = {
+      key,
+      ctrlKey: false,
+      altKey: false,
+      metaKey: false,
+      ...options,
+      preventDefault() {
+        prevented = true;
+      },
+    };
+
+    for (const fn of capturedListeners.get("keydown") || []) {
+      fn(event);
+    }
+
+    return prevented;
+  };
+
+  // "/" focuses the search input.
+  sandboxDoc.activeElement = sandboxDoc.body;
+
+  assert.equal(keydown("/"), true);
+  assert.equal(sandboxDoc.activeElement, searchInput);
+
+  // Escape blurs the search input.
+  assert.equal(keydown("Escape"), true);
+  assert.equal(sandboxDoc.activeElement, sandboxDoc.body);
+
+  // Escape does not prevent its default action when search is not focused.
+  assert.equal(keydown("Escape"), false);
+
+  // "/" is ignored when Ctrl, Alt or Meta is pressed.
+  assert.equal(keydown("/", { ctrlKey: true }), false);
+  assert.equal(keydown("/", { altKey: true }), false);
+  assert.equal(keydown("/", { metaKey: true }), false);
+
+  // "/" does not interrupt typing in an input.
+  sandboxDoc.activeElement = {
+    tagName: "INPUT",
+    isContentEditable: false,
+  };
+
+  assert.equal(keydown("/"), false);
+
+  // "/" does not interrupt typing in a textarea.
+  sandboxDoc.activeElement = {
+    tagName: "TEXTAREA",
+    isContentEditable: false,
+  };
+
+  assert.equal(keydown("/"), false);
+
+  // "/" does not interrupt typing in a select element.
+  sandboxDoc.activeElement = {
+    tagName: "SELECT",
+    isContentEditable: false,
+  };
+
+  assert.equal(keydown("/"), false);
+
+  // "/" does not interrupt typing in a content-editable element.
+  sandboxDoc.activeElement = {
+    tagName: "DIV",
+    isContentEditable: true,
+  };
+
+  assert.equal(keydown("/"), false);
+
+  // "/" does not activate search while the cart sidebar is open.
+  document.getElementById("cart-sidebar").classList.add("active");
+
+  sandboxDoc.activeElement = sandboxDoc.body;
+
+  assert.equal(keydown("/"), false);
+
+  document.getElementById("cart-sidebar").classList.remove("active");
+
+  // "/" does not activate search while the product popup is open.
+  const popup = document.getElementById("product-popup");
+  popup.style.display = "flex";
+
+  sandboxDoc.activeElement = sandboxDoc.body;
+
+  assert.equal(keydown("/"), false);
+
+  popup.style.display = "none";
+});
+
 test("verifying all 4 html pages declare lang='en'", () => {
   const pages = ["home.html", "success.html", "index.html", "checkout.html"];
 
