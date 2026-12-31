@@ -76,7 +76,29 @@ trigger.focus();
 }
 
 }
+if (typeof document.addEventListener === "function") {
+    document.addEventListener("click", function(event) {
+        const cartSidebar = document.getElementById("cart-sidebar");
 
+        if (!cartSidebar || !cartSidebar.classList.contains("active")) {
+            return;
+        }
+
+        if (cartSidebar.contains(event.target)) {
+            return;
+        }
+
+        const cartButton = event.target.closest(
+            '[onclick*="openCart"], #cart-icon, .cart-icon'
+        );
+
+        if (cartButton) {
+            return;
+        }
+
+        closeCart();
+    });
+}
 const FOCUSABLE_SELECTOR =
 "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
@@ -109,10 +131,26 @@ return cartSidebar;
 }
 return null;
 }
-
-if(typeof document.addEventListener === "function"){
+if (typeof document.addEventListener === "function") {
 document.addEventListener("keydown", function(event){
-if(!event || event.key !== "Tab"){
+
+if (!event) {
+return;
+}
+
+if (event.key === "Escape") {
+const dialog = getActiveModalDialog();
+
+if (dialog && dialog.id === "product-popup") {
+    closePopup();
+} else if (dialog && dialog.id === "cart-sidebar") {
+    closeCart();
+}
+
+return;
+}
+
+if (event.key !== "Tab") {
 return;
 }
 const dialog = getActiveModalDialog();
