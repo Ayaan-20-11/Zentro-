@@ -785,7 +785,7 @@ async function handleApi(
     if (id === null) {
       return sendJson(res, 400, { error: "Invalid product ID encoding" });
     }
-    const product = products.find((p) => p.id === id);
+    const product = products.find((p) => p && typeof p === "object" && p.id === id);
     if (!product) {
       return sendJson(res, 404, { error: "Product not found" });
     }

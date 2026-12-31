@@ -622,6 +622,28 @@ test("GET /api/products tolerates null and malformed catalog entries (#145)", as
   assert.ok(all.products.every((p) => p !== null));
 });
 
+test("GET and HEAD /api/products/:id tolerate null catalog entries", async (t) => {
+  const product = { id: "casio", name: "Casio", category: "watches", price: 100 };
+  const custom = createServer({ products: [null, {}, product, null] });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  const found = await fetch(`${customBase}/api/products/casio`);
+  assert.equal(found.status, 200);
+  assert.deepEqual(await found.json(), product);
+
+  const missing = await fetch(`${customBase}/api/products/missing`);
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), { error: "Product not found" });
+
+  for (const [id, status] of [["casio", 200], ["missing", 404]]) {
+    const head = await fetch(`${customBase}/api/products/${id}`, { method: "HEAD" });
+    assert.equal(head.status, status);
+    assert.equal(await head.text(), "");
+  }
+});
+
 test("static assets return ETag and Cache-Control and honor If-None-Match with 304 (#115)", async () => {
   const first = await rawRequest("/style.css");
   assert.equal(first.status, 200);
