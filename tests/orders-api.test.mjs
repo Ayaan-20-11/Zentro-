@@ -500,3 +500,58 @@ test("POST /api/orders recreates order if cached Idempotency-Key order was delet
     assert.notEqual(retryOrder.orderId, firstOrder.orderId);
   });
 });
+
+test("GET /api/orders supports case-insensitive ?q= search composed with ?phone= and pagination (#324)", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zentro-orders-search-"));
+  const srv = createServer({
+    ordersFilePath: path.join(dir, "orders.json"),
+    orderRateLimit: false,
+  });
+  await new Promise((resolve) => srv.listen(0, "127.0.0.1", resolve));
+  t.after(async () => {
+    await new Promise((resolve) => srv.close(resolve));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const srvBase = `http://127.0.0.1:${srv.address().port}`;
+  const create = async (overrides) => {
+    const res = await fetch(`${srvBase}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validPayload(overrides)),
+    });
+    assert.equal(res.status, 201);
+    return res.json();
+  };
+
+  const aarav = await create({ customerName: "Aarav Sharma", phone: "9111111111" });
+  const aaravTwo = await create({ customerName: "aarav verma", phone: "9111111111" });
+  await create({ customerName: "Meera Nair", phone: "9222222222" });
+
+  // Blank/whitespace ?q= acts as no filter.
+  const blankBody = await (await fetch(`${srvBase}/api/orders?q=%20%20`)).json();
+  assert.equal(blankBody.count, 3);
+
+  // Case-insensitive customerName match.
+  const nameBody = await (await fetch(`${srvBase}/api/orders?q=AARAV`)).json();
+  assert.equal(nameBody.count, 2);
+  assert.deepEqual(
+    nameBody.orders.map((order) => order.orderId),
+    [aaravTwo.orderId, aarav.orderId]
+  );
+
+  // Case-insensitive partial orderId match.
+  const partialId = aarav.orderId.slice(-4).toLowerCase();
+  const idBody = await (await fetch(`${srvBase}/api/orders?q=${partialId}`)).json();
+  assert.ok(idBody.orders.some((order) => order.orderId === aarav.orderId));
+
+  // Composes with ?phone= and pagination.
+  const pagedBody = await (
+    await fetch(`${srvBase}/api/orders?q=aarav&phone=9111111111&page=2&limit=1`)
+  ).json();
+  assert.equal(pagedBody.count, 1);
+  assert.equal(pagedBody.total, 2);
+  assert.equal(pagedBody.page, 2);
+  assert.equal(pagedBody.limit, 1);
+  assert.equal(pagedBody.totalPages, 2);
+  assert.equal(pagedBody.orders[0].orderId, aarav.orderId);
+});

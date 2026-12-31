@@ -408,9 +408,19 @@ async function handleOrdersApi(
   // GET/HEAD /api/orders
   if (segments.length === 1 && (req.method === "GET" || req.method === "HEAD")) {
     const phone = (searchParams.get("phone") || "").trim();
-    const orders = phone
-      ? ordersStore.listOrders().filter((order) => order && order.phone === phone)
-      : ordersStore.listOrders();
+    const query = (searchParams.get("q") || "").trim().toLowerCase();
+    let orders = ordersStore.listOrders();
+    if (phone) {
+      orders = orders.filter((order) => order && order.phone === phone);
+    }
+    if (query) {
+      orders = orders.filter((order) => {
+        if (!order || typeof order !== "object") return false;
+        const name = typeof order.customerName === "string" ? order.customerName.toLowerCase() : "";
+        const id = typeof order.orderId === "string" ? order.orderId.toLowerCase() : "";
+        return name.includes(query) || id.includes(query);
+      });
+    }
 
     const pageParam = searchParams.get("page");
     const limitParam = searchParams.get("limit");
