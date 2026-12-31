@@ -967,6 +967,16 @@ function updateCardBadges() {
     }
   });
 }
+const baseDocumentTitle =
+  typeof document.title === "string" && document.title
+    ? document.title.replace(/^\(\d+\)\s+/, "")
+    : "Zentro";
+
+function updateDocumentTitle(count){
+  const safeCount = Number.isInteger(count) && count > 0 ? count : 0;
+  document.title = safeCount > 0 ? "(" + safeCount + ") " + baseDocumentTitle : baseDocumentTitle;
+}
+
 function loadCart(){
 
 const cartItems = document.getElementById("cart-items");
@@ -1075,6 +1085,7 @@ totalPrice.toLocaleString("en-IN");
 
 updateShippingProgress(totalPrice);
 updateCardBadges();
+updateDocumentTitle(cartCount);
 
 }
 
@@ -1194,6 +1205,7 @@ safeRemoveStorage("cartCount");
 
     updateShippingProgress(0);
     updateCardBadges();
+    updateDocumentTitle(0);
 
     showToast(
 "Cart Reset 🛍️"
