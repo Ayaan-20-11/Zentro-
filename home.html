@@ -967,51 +967,29 @@ function updateCardBadges() {
     }
   });
 }
-// Malformed entries (missing item, non-string/blank name, non-numeric or
-// negative price, non-integer or <1 quantity) must never poison the count
-// and total with NaN. null, empty/whitespace strings and booleans are NOT
-// numbers, so they are rejected before coercion (false is not 0, true is
-// not 1).
-function parseCartEntry(item){
 
-const rawPrice = item && item.price;
-const rawQuantity = item && item.quantity;
-const priceInvalid =
-rawPrice === null ||
-typeof rawPrice === "boolean" ||
-(typeof rawPrice === "string" && rawPrice.trim() === "");
-const quantityInvalid =
-rawQuantity === null ||
-typeof rawQuantity === "boolean" ||
-(typeof rawQuantity === "string" && rawQuantity.trim() === "");
-const itemPrice = priceInvalid ? NaN : Number(rawPrice);
-const itemQuantity = quantityInvalid ? NaN : Number(rawQuantity);
-if(
-!item ||
-typeof item !== "object" ||
-typeof item.name !== "string" ||
-item.name.trim() === "" ||
-!Number.isFinite(itemPrice) ||
-itemPrice < 0 ||
-!Number.isInteger(itemQuantity) ||
-itemQuantity < 1
-){
-return null;
-}
-
-return { name: item.name, price: itemPrice, quantity: itemQuantity };
-
-}
-
-// Plain-text version of the cart: one "Name x Qty — ₹line total" row per valid
-// item, followed by the total.
+// Plain-text cart: one "Name x Qty — ₹line total" row per item, then the total.
+// Entries the sidebar would not show are skipped.
 function formatCartSummary(items, total){
 
-const lines = (Array.isArray(items) ? items : [])
-.map(parseCartEntry)
-.filter(Boolean)
-.map(({ name, price, quantity }) =>
-name + " x " + quantity + " — ₹" + (price * quantity).toLocaleString("en-IN"));
+const toNumber = value =>
+typeof value === "number" || (typeof value === "string" && value.trim() !== "")
+? Number(value)
+: NaN;
+
+const lines = [];
+
+(Array.isArray(items) ? items : []).forEach(item => {
+
+if(!item || typeof item.name !== "string" || item.name.trim() === "") return;
+
+const price = toNumber(item.price);
+const quantity = toNumber(item.quantity);
+if(!Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 1) return;
+
+lines.push(item.name + " x " + quantity + " — ₹" + (price * quantity).toLocaleString("en-IN"));
+
+});
 
 lines.push("Total: ₹" + (Number(total) || 0).toLocaleString("en-IN"));
 
@@ -1049,7 +1027,7 @@ let copyFeedbackTimeout;
 async function copyCartSummary(){
 
 // totalPrice is kept current by loadCart()
-if(!cart.some(parseCartEntry)) return;
+if(document.getElementById("copy-cart-btn").disabled) return;
 
 const text = formatCartSummary(cart, totalPrice);
 let copied = false;
@@ -1094,11 +1072,35 @@ const fragment = document.createDocumentFragment();
 
 cart.forEach(item => {
 
-const entry = parseCartEntry(item);
-if(!entry){
+// Malformed entries (missing item, non-string/blank name, non-numeric or
+// negative price, non-integer or <1 quantity) must never poison the count
+// and total with NaN. null, empty/whitespace strings and booleans are NOT
+// numbers, so they are rejected before coercion (false is not 0, true is
+// not 1).
+const rawPrice = item && item.price;
+const rawQuantity = item && item.quantity;
+const priceInvalid =
+rawPrice === null ||
+typeof rawPrice === "boolean" ||
+(typeof rawPrice === "string" && rawPrice.trim() === "");
+const quantityInvalid =
+rawQuantity === null ||
+typeof rawQuantity === "boolean" ||
+(typeof rawQuantity === "string" && rawQuantity.trim() === "");
+const itemPrice = priceInvalid ? NaN : Number(rawPrice);
+const itemQuantity = quantityInvalid ? NaN : Number(rawQuantity);
+if(
+!item ||
+typeof item !== "object" ||
+typeof item.name !== "string" ||
+item.name.trim() === "" ||
+!Number.isFinite(itemPrice) ||
+itemPrice < 0 ||
+!Number.isInteger(itemQuantity) ||
+itemQuantity < 1
+){
 return;
 }
-const { price: itemPrice, quantity: itemQuantity } = entry;
 
 cartCount += itemQuantity;
 
