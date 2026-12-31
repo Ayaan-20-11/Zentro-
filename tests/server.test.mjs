@@ -1058,3 +1058,106 @@ test("HEAD requests suppress response body on plain-text error responses (#219)"
 
   }
 });
+
+test("GET and HEAD /api/products support ?minRating= and reject invalid values (#321)", async () => {
+  const filtered = await fetch(`${base}/api/products?minRating=4.7`);
+  assert.equal(filtered.status, 200);
+  const body = await filtered.json();
+  assert.equal(body.count, 6);
+  assert.ok(body.products.every((p) => p.rating >= 4.7));
+
+  const zeroMin = await (await fetch(`${base}/api/products?minRating=0`)).json();
+  assert.equal(zeroMin.count, products.length);
+
+  const maxMin = await (await fetch(`${base}/api/products?minRating=5`)).json();
+  assert.equal(maxMin.count, 0);
+  assert.deepEqual(maxMin.products, []);
+
+  const headRes = await rawRequest("/api/products?minRating=4.7", { method: "HEAD" });
+  const getRes = await rawRequest("/api/products?minRating=4.7", { method: "GET" });
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.headers["content-length"], getRes.headers["content-length"]);
+  assert.equal(headRes.rawBody.length, 0);
+
+  for (const invalid of ["-0.1", "5.1", "abc", "", "NaN", "Infinity"]) {
+    const bad = await fetch(`${base}/api/products?minRating=${encodeURIComponent(invalid)}`);
+    assert.equal(bad.status, 400, `Expected 400 for minRating=${invalid}`);
+    assert.deepEqual(await bad.json(), {
+      error: "minRating must be a number between 0 and 5",
+    });
+  }
+});
+
+test("GET /api/products supports ?sort=rating_desc with reviewCount tie-breaker (#321)", async (t) => {
+  const res = await fetch(`${base}/api/products?sort=rating_desc`);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.count, products.length);
+  assert.equal(data.products[0].id, "macbook-air");
+  assert.equal(data.products[1].id, "laptop");
+  assert.equal(data.products[2].id, "iphone-16");
+  assert.equal(data.products[3].id, "headphones");
+  assert.equal(data.products[4].id, "mechanical-keyboard");
+  assert.equal(data.products[5].id, "luxury-watch");
+
+  for (let i = 1; i < data.products.length; i += 1) {
+    const prev = data.products[i - 1];
+    const curr = data.products[i];
+    assert.ok(
+      prev.rating > curr.rating ||
+        (prev.rating === curr.rating && prev.reviewCount >= curr.reviewCount)
+    );
+  }
+
+  // Deterministic tie-breaker and resilience against missing rating/reviewCount fields.
+  const custom = createServer({
+    products: [
+      { id: "missing", name: "Missing", category: "test", price: 100 },
+      { id: "low-reviews", name: "Low Reviews", category: "test", price: 200, rating: 4.5, reviewCount: 10 },
+      { id: "high-reviews", name: "High Reviews", category: "test", price: 300, rating: 4.5, reviewCount: 50 },
+      { id: "top-rated", name: "Top Rated", category: "test", price: 400, rating: 4.9, reviewCount: 5 },
+    ],
+  });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  const customSorted = await (await fetch(`${customBase}/api/products?sort=rating_desc`)).json();
+  assert.deepEqual(
+    customSorted.products.map((p) => p.id),
+    ["top-rated", "high-reviews", "low-reviews", "missing"]
+  );
+});
+
+test("GET /api/products composes ?minRating= and ?sort=rating_desc with filters and pagination (#321)", async () => {
+  const composed = await (
+    await fetch(
+      `${base}/api/products?category=electronics&freeDelivery=true&minPrice=40000&maxPrice=90000&minRating=4.5&sort=rating_desc`
+    )
+  ).json();
+
+  assert.deepEqual(
+    composed.products.map((p) => p.id),
+    ["laptop", "iphone-16", "camera"]
+  );
+
+  const paged = await (
+    await fetch(`${base}/api/products?minRating=4.5&sort=rating_desc&page=2&limit=3`)
+  ).json();
+  assert.equal(paged.total, 11);
+  assert.equal(paged.page, 2);
+  assert.equal(paged.limit, 3);
+  assert.equal(paged.totalPages, 4);
+  assert.deepEqual(
+    paged.products.map((p) => p.id),
+    ["headphones", "mechanical-keyboard", "luxury-watch"]
+  );
+
+  const searchComposed = await (
+    await fetch(`${base}/api/products?q=watch&minRating=4.6&sort=rating_desc`)
+  ).json();
+  assert.deepEqual(
+    searchComposed.products.map((p) => p.id),
+    ["luxury-watch", "apple-watch"]
+  );
+});

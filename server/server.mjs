@@ -684,10 +684,16 @@ async function handleApi(
     const freeDelivery =
       rawFreeDelivery === null ? null : rawFreeDelivery === "true";
 
+    const rawMinRating = searchParams.get("minRating");
+    const minRating = rawMinRating !== null ? parseNonNegativeNumber(rawMinRating) : null;
+    if (rawMinRating !== null && (minRating === null || minRating > 5)) {
+      return sendJson(res, 400, { error: "minRating must be a number between 0 and 5" });
+    }
+
     const sortParam = searchParams.get("sort");
     if (sortParam !== null && !VALID_PRODUCT_SORTS.has(sortParam)) {
       return sendJson(res, 400, {
-        error: "sort must be one of price_asc, price_desc, name_asc, name_desc",
+        error: "sort must be one of price_asc, price_desc, name_asc, name_desc, rating_desc",
       });
     }
 
@@ -706,17 +712,23 @@ async function handleApi(
             Number.isFinite(p.price) &&
             (minPrice === null || p.price >= minPrice) &&
             (maxPrice === null || p.price <= maxPrice);
-            const matchesFreeDelivery =
-  freeDelivery === null ||
-  (typeof p.price === "number" &&
-    Number.isFinite(p.price) &&
-    (freeDelivery ? p.price >= 5000 : p.price < 5000));
+      const matchesFreeDelivery =
+        freeDelivery === null ||
+        (typeof p.price === "number" &&
+          Number.isFinite(p.price) &&
+          (freeDelivery ? p.price >= 5000 : p.price < 5000));
+      const matchesRating =
+        minRating === null ||
+        (typeof p.rating === "number" &&
+          Number.isFinite(p.rating) &&
+          p.rating >= minRating);
       return (
         (!q || name.includes(q)) &&
         (!categoriesSet || categoriesSet.has(cat)) &&
         (!idsSet || idsSet.has(id)) &&
         matchesPrice &&
-        matchesFreeDelivery
+        matchesFreeDelivery &&
+        matchesRating
       );
     });
 
@@ -724,6 +736,16 @@ async function handleApi(
       result = result.slice().sort((a, b) => {
         if (sortParam === "price_asc") return (a.price ?? 0) - (b.price ?? 0);
         if (sortParam === "price_desc") return (b.price ?? 0) - (a.price ?? 0);
+        if (sortParam === "rating_desc") {
+          const ratingA = typeof a.rating === "number" && Number.isFinite(a.rating) ? a.rating : -Infinity;
+          const ratingB = typeof b.rating === "number" && Number.isFinite(b.rating) ? b.rating : -Infinity;
+          if (ratingB !== ratingA) return ratingB - ratingA;
+          const reviewsA =
+            typeof a.reviewCount === "number" && Number.isFinite(a.reviewCount) ? a.reviewCount : -Infinity;
+          const reviewsB =
+            typeof b.reviewCount === "number" && Number.isFinite(b.reviewCount) ? b.reviewCount : -Infinity;
+          return reviewsB !== reviewsA ? reviewsB - reviewsA : 0;
+        }
         const nameA = typeof a.name === "string" ? a.name : "";
         const nameB = typeof b.name === "string" ? b.name : "";
         return sortParam === "name_asc" ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
@@ -985,7 +1007,13 @@ async function handleStatic(req, res, rawPath, root) {
 
 // --- Server ----------------------------------------------------------------
 
-const VALID_PRODUCT_SORTS = new Set(["price_asc", "price_desc", "name_asc", "name_desc"]);
+const VALID_PRODUCT_SORTS = new Set([
+  "price_asc",
+  "price_desc",
+  "name_asc",
+  "name_desc",
+  "rating_desc",
+]);
 
 function parseNonNegativeNumber(raw) {
   const trimmed = raw.trim();
