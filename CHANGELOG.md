@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Added an image zoom toggle to the quick-view popup.
 - Added a Node.js backend server and JSON API endpoints for health checks, products, categories, related products, and catalog statistics.
 - Added product search highlighting and improved catalog interactions.
 - Added a free-shipping progress indicator and a quick-view quantity selector.

@@ -1360,6 +1360,26 @@ function applyImageFallback(image) {
 
     image.src = FALLBACK_IMAGE;
 }
+function setImageZoom(zoomed){
+
+const image = document.getElementById("popup-image");
+const button = document.getElementById("popup-zoom-btn");
+if(!image || !button) return;
+
+image.classList[zoomed ? "add" : "remove"]("zoomed");
+button.setAttribute("aria-pressed", String(zoomed));
+
+}
+
+function toggleImageZoom(){
+
+const image = document.getElementById("popup-image");
+if(image){
+setImageZoom(!image.classList.contains("zoomed"));
+}
+
+}
+
 function showProduct(card){
 
 const popup = document.getElementById("product-popup");
@@ -1373,6 +1393,7 @@ card.querySelector("h3").innerText;
 let price =
 card.querySelector(".price").innerText;
 selectedProductName = title;
+setImageZoom(false);
 
 selectedProductPrice =
 Number(
@@ -1456,6 +1477,8 @@ closeButton.focus();
 }
 
 function closePopup(){
+setImageZoom(false);
+
 if(document.body){
 document.body.classList.remove("modal-open");
 }
@@ -1672,7 +1695,10 @@ onclick="closePopup()" aria-label="Close">✖</button>
 
 <h2 id="popup-title"></h2>
 
+<div class="popup-image-frame" onclick="toggleImageZoom()">
 <img id="popup-image" alt="">
+</div>
+<button type="button" id="popup-zoom-btn" aria-pressed="false" onclick="toggleImageZoom()">Zoom Image</button>
 
 <h3 id="popup-price"></h3>
 <p id="popup-rating" role="img" hidden></p>
