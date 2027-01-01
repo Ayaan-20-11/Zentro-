@@ -541,6 +541,19 @@ padding:0 2px;
     border: 0;
 }
 
+/* Free Delivery eligibility badge on product cards >= ₹5,000 (#225) */
+.free-delivery-badge {
+    display: inline-block;
+    margin: -6px 0 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
 /* Suggested Search chips inside empty search state (#223) */
 .suggested-searches {
     grid-column: 1 / -1;
