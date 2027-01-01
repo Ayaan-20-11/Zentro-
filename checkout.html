@@ -352,6 +352,18 @@ Place Order
 <script src="storage.js"></script>
 <script>
 
+const nameInput = document.getElementById("name");
+const phoneInput = document.getElementById("phone");
+
+if (nameInput) {
+    nameInput.value = safeGetStorage("userName", "") || "";
+}
+
+if (phoneInput) {
+    phoneInput.value = safeGetStorage("userPhone", "") || "";
+}
+
+
 const DEFAULT_PAYMENT_METHOD =
 "Cash on Delivery (COD)";
 
