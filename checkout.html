@@ -284,7 +284,7 @@ outline-offset:2px;
 Back To Home
 </a>
 
-<div class="checkout-card">
+<form class="checkout-card" id="checkoutForm" novalidate onsubmit="event.preventDefault(); placeOrder();">
 
 <input
 type="text"
@@ -342,11 +342,11 @@ Prototype checkout — no real payment is processed.
 
 </fieldset>
 
-<button type="button" onclick="placeOrder()">
+<button type="submit">
 Place Order
 </button>
 
-</div>
+</form>
 
 </main>
 <script src="storage.js"></script>

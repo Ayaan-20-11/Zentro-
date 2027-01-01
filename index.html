@@ -516,6 +516,8 @@ outline-offset:2px;
 Login using your details
 </p>
 
+<form id="loginForm" novalidate onsubmit="event.preventDefault(); enterWorld();">
+
 <div class="input-group">
 
 <input
@@ -544,9 +546,11 @@ oninput="this.value=this.value.replace(/[^0-9]/g,'')">
 
 <p id="login-error" class="login-error" role="alert" aria-live="assertive"></p>
 
-<button type="button" onclick="enterWorld()">
+<button type="submit">
 Enter The Shopping World 🚀
 </button>
+
+</form>
 
 
 
