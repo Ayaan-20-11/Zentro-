@@ -84,11 +84,22 @@ margin-top:15px;
 font-size:18px;
 }
 
+.actions{
+
+margin-top:25px;
+
+display:flex;
+
+gap:12px;
+
+justify-content:center;
+
+flex-wrap:wrap;
+}
+
 .home-btn{
 
 display:inline-block;
-
-margin-top:25px;
 
 padding:12px 25px;
 
@@ -100,6 +111,33 @@ text-decoration:none;
 
 border-radius:12px;
 }
+
+#reorder-btn{
+
+display:inline-block;
+
+padding:12px 22px;
+
+background:rgba(0,194,255,0.14);
+
+color:#e6fbff;
+
+border:1px solid rgba(0,194,255,0.55);
+
+border-radius:12px;
+
+font-size:15px;
+
+cursor:pointer;
+}
+
+#reorder-btn:disabled{
+
+opacity:0.45;
+
+cursor:not-allowed;
+}
+
 .order-summary{
 
 margin-top:25px;
@@ -165,6 +203,12 @@ Loading...
 
 </div>
 
+<div class="actions">
+
+<button type="button" id="reorder-btn" onclick="reorderLastOrder()">
+🔄 Order Again
+</button>
+
 <a
 href="home.html"
 class="home-btn">
@@ -172,6 +216,8 @@ class="home-btn">
 Continue Shopping
 
 </a>
+
+</div>
 
 </main>
 <script>
@@ -209,8 +255,35 @@ customerName +
 <script src="storage.js"></script>
 <script>
 
-let order = safeParseStorage("lastOrder");
+function getValidOrderItems(lastOrder){
+const source = Array.isArray(lastOrder) ? lastOrder : (lastOrder && Array.isArray(lastOrder.items) ? lastOrder.items : []);
+const valid = [];
 
+for(const item of source){
+if(!item || typeof item !== "object" || typeof item.name !== "string"){
+continue;
+}
+const name = item.name.trim();
+if(!name){
+continue;
+}
+const rawQuantity = item.quantity;
+const quantityValue =
+(typeof rawQuantity === "number" ||
+(typeof rawQuantity === "string" && rawQuantity.trim() !== "")) ?
+Number(rawQuantity) :
+NaN;
+const quantity = Number.isInteger(quantityValue) && quantityValue >= 1 ? quantityValue : 1;
+const price = Number.isFinite(Number(item.price)) ? Number(item.price) : 0;
+
+valid.push({ name, price, quantity });
+}
+
+return valid;
+}
+
+let order = safeParseStorage("lastOrder", []);
+const validOrderItems = getValidOrderItems(order);
 
 let orderItems =
 document.getElementById("order-items");
@@ -222,7 +295,7 @@ const fragment = document.createDocumentFragment();
 
 let renderedCount = 0;
 
-order.forEach(item => {
+(Array.isArray(order) ? order : []).forEach(item => {
 
 // Skip null, non-object, blank-name and invalid-quantity entries so a
 // tampered or stale lastOrder can never crash the confirmation page.
@@ -255,6 +328,45 @@ if(renderedCount === 0){
 orderItems.textContent = "No recent order items found.";
 }else{
 orderItems.appendChild(fragment);
+}
+
+const reorderBtn = document.getElementById("reorder-btn");
+if(reorderBtn){
+reorderBtn.disabled = validOrderItems.length === 0;
+}
+
+function reorderLastOrder(){
+const latestOrder = safeParseStorage("lastOrder", []);
+const itemsToRestore = getValidOrderItems(latestOrder);
+if(itemsToRestore.length === 0){
+return;
+}
+
+const existingCart = safeParseStorage("cart", []);
+const cart = Array.isArray(existingCart)
+? existingCart.filter(entry => entry && typeof entry === "object").map(entry => ({ ...entry }))
+: [];
+
+for(const item of itemsToRestore){
+const match = cart.find(entry => typeof entry.name === "string" && entry.name.trim() === item.name);
+if(match){
+const currentQty = Number.isFinite(Number(match.quantity)) ? Number(match.quantity) : 0;
+match.quantity = currentQty + item.quantity;
+if(match.price === undefined){
+match.price = item.price;
+}
+}else{
+cart.push({ name: item.name, price: item.price, quantity: item.quantity });
+}
+}
+
+try{
+localStorage.setItem("cart", JSON.stringify(cart));
+}catch{
+return;
+}
+
+window.location.href = "home.html";
 }
 
 </script>
