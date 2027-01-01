@@ -1,6 +1,8 @@
 <div align="center">
-# 🛒 Zentro
+
 <img src="assets/zentro-banner.svg" width="100%" alt="Zentro — India's Next Shopping Experience" />
+
+# 🛒 Zentro
 
 <a href="https://github.com/Ayaan-20-11/Zentro-">
   <img src="https://readme-typing-svg.demolab.com?font=Poppins&weight=600&size=20&duration=3000&pause=1000&color=00C2FF&background=0F172A&center=true&vCenter=true&width=640&height=44&lines=India%27s+Next+Shopping+Experience;Dark+Glassmorphic+E-Commerce+Prototype;HTML5+%E2%80%A2+CSS3+%E2%80%A2+Vanilla+JavaScript;Open-Source+%26+Beginner-Friendly" alt="Zentro animated typing tagline" />
@@ -17,10 +19,35 @@
 [![GitHub Issues](https://img.shields.io/github/issues/Ayaan-20-11/Zentro-?style=flat-square&labelColor=0f172a&color=00c2ff)](https://github.com/Ayaan-20-11/Zentro-/issues)
 [![Good First Issues](https://img.shields.io/github/issues/Ayaan-20-11/Zentro-/good%20first%20issue?style=flat-square&labelColor=0f172a&color=312e81&label=good%20first%20issues)](https://github.com/Ayaan-20-11/Zentro-/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
 [![Pull Requests Welcome](https://img.shields.io/badge/PRs-welcome-00c2ff?style=flat-square&labelColor=0f172a)](CONTRIBUTING.md)
+[![Join Zentro Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white&labelColor=0f172a)](https://discord.gg/WnwdJS3HY)
 
-[About](#about-zentro) • [Features](#features) • [Getting Started](#getting-started) • [Limitations](#current-limitations) • [Roadmap](#planned-roadmap) • [Contributing](#contributing)
+<br />
+
+<a href="https://discord.gg/WnwdJS3HY">
+  <img src="https://img.shields.io/badge/Join%20the%20Official%20Zentro%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Official Zentro Discord Server" />
+</a>
+
+**Contributors & SWoC 2027 participants — [join our Discord server](https://discord.gg/WnwdJS3HY) to get help, share PRs, and build Zentro together!**
+
+[Community](#join-our-discord-community) • [About](#about-zentro) • [Features](#features) • [Getting Started](#getting-started) • [Limitations](#current-limitations) • [Roadmap](#planned-roadmap) • [Contributing](#contributing)
 
 </div>
+
+---
+
+## Join Our Discord Community
+
+> [!IMPORTANT]
+> **New contributor or participating in SWoC 2027? Join the official Zentro Discord server!**
+>
+> [![Join Zentro on Discord](https://img.shields.io/badge/Join%20Zentro%20Discord-discord.gg%2FWnwdJS3HY-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/WnwdJS3HY)
+>
+> Connect directly with maintainers and fellow contributors:
+> - **`#general-discussion`** — Introduce yourself and chat with the community
+> - **`#swoc-2027`** — Social Winter of Code 2027 updates, timelines, and Q&A
+> - **`#pull-request-discussion`** — Share your PR links for faster reviews and feedback
+> - **`#help-and-support`** — Get help with Git, local setup, tests, or coding questions
+> - **`#dev-call`** & **General** voice — Join developer calls and live collaboration
 
 ---
 
@@ -261,6 +288,7 @@ Planned milestones as Zentro evolves from a static prototype toward a full e-com
 
 Contributions from both experienced developers and first-time open-source contributors are warmly welcomed!
 
+- **Join our Discord community first:** Hop into the [Official Zentro Discord](https://discord.gg/WnwdJS3HY) (`#general-discussion`, `#swoc-2027`, `#pull-request-discussion`, and `#help-and-support`) to connect with maintainers and fellow contributors.
 - Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) for the fork, branch, manual testing, and pull request workflow.
 - All participants are expected to follow our [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 - **Discuss substantial changes first:** Before implementing large features, architectural refactors, or new dependencies, please [open an issue](https://github.com/Ayaan-20-11/Zentro-/issues/new/choose) to align with the maintainer.
@@ -280,7 +308,7 @@ See [`SECURITY.md`](SECURITY.md) for supported status and instructions on report
 
 ## Support
 
-Need help running Zentro locally or have a question about the codebase? Check [`SUPPORT.md`](SUPPORT.md) or search [existing GitHub Issues](https://github.com/Ayaan-20-11/Zentro-/issues) before opening a new one.
+Need help running Zentro locally or have a question about the codebase? Ask live in **`#help-and-support`** on our [Official Zentro Discord](https://discord.gg/WnwdJS3HY), check [`SUPPORT.md`](SUPPORT.md), or search [existing GitHub Issues](https://github.com/Ayaan-20-11/Zentro-/issues) before opening a new one.
 
 ---
 

@@ -1,5 +1,16 @@
 # Contributing to Zentro
 
+<div align="center">
+
+[![Join the Official Zentro Discord](https://img.shields.io/badge/Join%20the%20Official%20Zentro%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/WnwdJS3HY)
+
+</div>
+
+> [!IMPORTANT]
+> **Join the Zentro Discord Community before you start:** [https://discord.gg/WnwdJS3HY](https://discord.gg/WnwdJS3HY)
+>
+> All contributors and **SWoC 2027** participants are encouraged to join our official Discord server! Introduce yourself in `#general-discussion`, get fast setup/coding help in `#help-and-support`, stay updated in `#swoc-2027`, join calls in `#dev-call`, and share your PRs in `#pull-request-discussion` for reviews and feedback.
+
 ---
 
 ## 1. Welcome to Zentro
@@ -24,11 +35,12 @@ To report abusive, harassing, or unacceptable behavior privately without posting
 
 Before writing code, please:
 
-1. **Browse existing issues** on the [Zentro Issue Tracker](https://github.com/Ayaan-20-11/Zentro-/issues) to see open bugs, planned improvements, and active discussions.
-2. **Avoid duplicate work:** Check comments and linked pull requests on an issue to confirm nobody else is already actively implementing it.
-3. **Choose an appropriate starter task:** Issues labeled [`good first issue`](https://github.com/Ayaan-20-11/Zentro-/issues?q=is%3Aopen+label%3A%22good+first+issue%22) are scoped for beginners, while [`help wanted`](https://github.com/Ayaan-20-11/Zentro-/issues?q=is%3Aopen+label%3A%22help+wanted%22) covers larger enhancements.
-4. **Comment and ask before starting:** Leave a comment on the issue asking for clarification or maintainer confirmation before starting work. Wait for maintainer confirmation/assignment when appropriate.
-5. **Discuss substantial changes first:** For large new features, architectural refactors, or introducing external dependencies, open an issue using our [Feature Request template](https://github.com/Ayaan-20-11/Zentro-/issues/new/choose) to align on scope before writing code.
+1. **Join our official Discord server:** Connect with maintainers and fellow contributors at [https://discord.gg/WnwdJS3HY](https://discord.gg/WnwdJS3HY) (`#swoc-2027`, `#help-and-support`, and `#pull-request-discussion`).
+2. **Browse existing issues** on the [Zentro Issue Tracker](https://github.com/Ayaan-20-11/Zentro-/issues) to see open bugs, planned improvements, and active discussions.
+3. **Avoid duplicate work:** Check comments and linked pull requests on an issue to confirm nobody else is already actively implementing it.
+4. **Choose an appropriate starter task:** Issues labeled [`good first issue`](https://github.com/Ayaan-20-11/Zentro-/issues?q=is%3Aopen+label%3A%22good+first+issue%22) are scoped for beginners, while [`help wanted`](https://github.com/Ayaan-20-11/Zentro-/issues?q=is%3Aopen+label%3A%22help+wanted%22) covers larger enhancements.
+5. **Comment and ask before starting:** Leave a comment on the issue asking for clarification or maintainer confirmation before starting work. Wait for maintainer confirmation/assignment when appropriate.
+6. **Discuss substantial changes first:** For large new features, architectural refactors, or introducing external dependencies, open an issue using our [Feature Request template](https://github.com/Ayaan-20-11/Zentro-/issues/new/choose) to align on scope before writing code.
 
 ---
 

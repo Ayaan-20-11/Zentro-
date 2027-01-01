@@ -582,6 +582,16 @@ test("home.html: proceedToCheckout is blocked again after the last item is remov
   assert.equal(window.location.href, "home.html");
 });
 
+test("home.html: showToast skips a missing live region without scheduling a timer", () => {
+  const { document, context, timers } = loadHtmlApp("home.html");
+  const getElementById = document.getElementById.bind(document);
+  document.getElementById = (id) => id === "toast" ? null : getElementById(id);
+  const before = timers.length;
+
+  assert.doesNotThrow(() => context.showToast("Added"));
+  assert.equal(timers.length, before);
+});
+
 test("home.html: a second toast cancels the first timer and keeps its full 2 seconds", () => {
   const app = loadHtmlApp("home.html");
   const { document, context, timers } = app;
@@ -622,6 +632,17 @@ test("storage.js: safeSetStorage and safeRemoveStorage report whether the write 
   breakStorageWrites(localStorage, "SecurityError");
   assert.equal(context.safeSetStorage("k", "v"), false);
   assert.equal(context.safeRemoveStorage("k"), false);
+});
+
+test("home.html: clearCart removes the cart and does not leave a stored count", () => {
+  const { document, context, localStorage } = loadHtmlApp("home.html");
+  context.addToCart("Smart Watch", 4999);
+  localStorage.setItem("cartCount", "1");
+
+  context.clearCart();
+  assert.equal(localStorage.getItem("cart"), null);
+  assert.equal(localStorage.getItem("cartCount"), null);
+  assert.equal(document.getElementById("cart-count").innerText, 0);
 });
 
 test("home.html: addToCart and clearCart keep the cart UI working when storage throws", () => {
@@ -1795,4 +1816,26 @@ test("verifying all 4 html pages declare lang='en'", () => {
     const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
     assert.match(html, /<html lang="en">/, `${file} does not declare lang='en'`);
   }
+});
+
+test("home.html: every card has an accessible rating and quick view follows the selected card", () => {
+  const { context, document, productCards } = loadHtmlApp("home.html");
+  assert.equal(productCards.length, 16);
+  const popupRating = document.getElementById("popup-rating");
+  for (const card of productCards) {
+    const rating = card.querySelector(".product-rating");
+    assert.ok(rating);
+    assert.match(rating.getAttribute("aria-label"), /^Rated [1-5](\.\d)? out of 5 from \d+ reviews$/);
+    assert.match(rating.textContent, /\u2605 [1-5]\.\d \(\d+\)/);
+    context.showProduct(card);
+    assert.equal(popupRating.textContent, rating.textContent);
+    assert.equal(popupRating.getAttribute("aria-label"), rating.getAttribute("aria-label"));
+    assert.equal(popupRating.hidden, false);
+  }
+  const card = productCards[0];
+  card._children = card._children.filter((child) => child._matches !== ".product-rating");
+  context.showProduct(card);
+  assert.equal(popupRating.textContent, "");
+  assert.equal(popupRating.getAttribute("aria-label"), null);
+  assert.equal(popupRating.hidden, true);
 });
