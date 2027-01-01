@@ -290,6 +290,7 @@ Contributions from both experienced developers and first-time open-source contri
 
 - **Join our Discord community first:** Hop into the [Official Zentro Discord](https://discord.gg/WnwdJS3HY) (`#general-discussion`, `#swoc-2027`, `#pull-request-discussion`, and `#help-and-support`) to connect with maintainers and fellow contributors.
 - Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) for the fork, branch, manual testing, and pull request workflow.
+- Follow [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) for landmark, dialog focus-trap, live-region, and keyboard-testing standards.
 - All participants are expected to follow our [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 - **Discuss substantial changes first:** Before implementing large features, architectural refactors, or new dependencies, please [open an issue](https://github.com/Ayaan-20-11/Zentro-/issues/new/choose) to align with the maintainer.
 - **Report bugs or request features:** Use our [Issue Templates](https://github.com/Ayaan-20-11/Zentro-/issues/new/choose).
