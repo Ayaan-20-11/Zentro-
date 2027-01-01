@@ -779,6 +779,44 @@ async function handleApi(
     });
   }
 
+  // Must be matched before /api/products/:id so "price-range" is not read as an id.
+  if (segments[0] === "products" && segments.length === 2 && segments[1] === "price-range") {
+    const priceRanges = new Map();
+    for (const product of products) {
+      // Skip entries without a usable category or price so that count and
+      // the price fields always describe the same set of products.
+      const category =
+        typeof product?.category === "string" ? product.category.trim().toLowerCase() : "";
+      if (!category || !Number.isFinite(product.price)) continue;
+
+      const { price } = product;
+      const range = priceRanges.get(category);
+      if (range) {
+        range.count += 1;
+        range.minPrice = Math.min(range.minPrice, price);
+        range.maxPrice = Math.max(range.maxPrice, price);
+        range.totalPrice += price;
+      } else {
+        priceRanges.set(category, { count: 1, minPrice: price, maxPrice: price, totalPrice: price });
+      }
+    }
+
+    const categories = [...priceRanges.entries()]
+      .map(([category, { count, minPrice, maxPrice, totalPrice }]) => ({
+        category,
+        count,
+        minPrice,
+        maxPrice,
+        averagePrice: Math.round(totalPrice / count),
+      }))
+      .sort((a, b) => a.category.localeCompare(b.category));
+
+    return sendJson(res, 200, {
+      count: categories.length,
+      categories,
+    });
+  }
+
   if (segments[0] === "products" && segments.length === 2) {
     const id = decodeSegment(segments[1]);
     // Malformed percent-encoding is a client syntax error, not a missing id.

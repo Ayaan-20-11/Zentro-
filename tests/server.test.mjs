@@ -515,6 +515,89 @@ test("GET /api/stats handles custom and empty catalogs (#130)", async (t) => {
   });
 });
 
+test("GET /api/products/price-range returns per-category price stats (#320)", async () => {
+  const res = await fetch(`${base}/api/products/price-range`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /^application\/json/);
+
+  const body = await res.json();
+  assert.equal(body.count, 4);
+  assert.deepEqual(
+    body.categories.map((entry) => entry.category),
+    ["electronics", "fashion", "footwear", "watches"]
+  );
+  for (const entry of body.categories) {
+    const prices = products.filter((p) => p.category === entry.category).map((p) => p.price);
+    assert.deepEqual(entry, {
+      category: entry.category,
+      count: prices.length,
+      minPrice: Math.min(...prices),
+      maxPrice: Math.max(...prices),
+      averagePrice: Math.round(prices.reduce((sum, price) => sum + price, 0) / prices.length),
+    });
+  }
+});
+
+test("HEAD /api/products/price-range mirrors GET headers with no body (#320)", async () => {
+  const get = await rawRequest("/api/products/price-range");
+  const head = await rawRequest("/api/products/price-range", { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal(head.body, "");
+  assert.equal(head.headers["content-type"], get.headers["content-type"]);
+  assert.equal(head.headers["content-length"], get.headers["content-length"]);
+});
+
+test("GET /api/products/price-range handles custom and malformed catalogs (#320)", async (t) => {
+  const custom = createServer({
+    products: [
+      { id: "phone", name: "Phone", price: 500, category: "electronics" },
+      { id: "novel", name: "Novel", price: 101, category: " Books " },
+      { id: "comic", name: "Comic", price: 100, category: "books" },
+      { id: "zine", name: "Free Zine", price: 0, category: "zines" },
+      null,
+      { id: "no-category", name: "No Category", price: 50 },
+      { id: "blank-category", name: "Blank Category", price: 50, category: "  " },
+      { id: "no-price", name: "No Price", category: "books" },
+      { id: "string-price", name: "String Price", price: "999", category: "books" },
+      { id: "nan-price", name: "NaN Price", price: NaN, category: "unpriced" },
+    ],
+  });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  const body = await (await fetch(`${customBase}/api/products/price-range`)).json();
+  assert.deepEqual(body, {
+    count: 3,
+    categories: [
+      // The exact average is 100.5, so this also covers rounding.
+      { category: "books", count: 2, minPrice: 100, maxPrice: 101, averagePrice: 101 },
+      { category: "electronics", count: 1, minPrice: 500, maxPrice: 500, averagePrice: 500 },
+      { category: "zines", count: 1, minPrice: 0, maxPrice: 0, averagePrice: 0 },
+    ],
+  });
+});
+
+test("GET /api/products/price-range returns an empty list when there are no products (#320)", async (t) => {
+  const custom = createServer({ products: [] });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => custom.close(resolve)));
+  const customBase = `http://127.0.0.1:${custom.address().port}`;
+
+  const res = await fetch(`${customBase}/api/products/price-range`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { count: 0, categories: [] });
+});
+
+test("non-GET/HEAD requests to /api/products/price-range return 405 (#320)", async () => {
+  for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+    const res = await fetch(`${base}/api/products/price-range`, { method });
+    assert.equal(res.status, 405, method);
+    assert.equal(res.headers.get("allow"), "GET, HEAD");
+    assert.deepEqual(await res.json(), { error: "Method Not Allowed" });
+  }
+});
+
 test("createServer({ logger }) reports completed requests and stays silent otherwise (#131)", async (t) => {
   const entries = [];
   const custom = createServer({
