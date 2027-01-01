@@ -543,6 +543,39 @@ outline-offset:2px;
     background:#00b0e6;
 }
 
+.sort-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 60px 10px;
+}
+
+.sort-container label {
+    color: #e2e8f0;
+    font-weight: 600;
+}
+
+.sort-container select {
+    padding: 10px 14px;
+    border: 1px solid #00c2ff;
+    border-radius: 10px;
+    background: #1e293b;
+    color: white;
+    font: inherit;
+    cursor: pointer;
+}
+
+.sort-container select:focus-visible {
+    outline: 2px solid #00c2ff;
+    outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+    .sort-container {
+        padding: 0 20px 10px;
+        flex-wrap: wrap;
+    }
+}
 
 </style>
 </head>
@@ -626,7 +659,15 @@ Premium Shopping Experience For Everyone
 <h2 class="section-title reveal">
 🔥 Featured Products
 </h2>
-
+<div class="sort-container">
+    <label for="sort-products">Sort Products:</label>
+    <select id="sort-products">
+        <option value="featured">Featured</option>
+        <option value="price-low">Price: Low to High</option>
+        <option value="price-high">Price: High to Low</option>
+        <option value="name-az">Name: A to Z</option>
+    </select>
+</div>
 <div class="products reveal">
 
 <div class="card product-card">
@@ -1636,6 +1677,53 @@ loadCart();
 }
 
 });
+// Product Sorting
+const sortDropdown = document.getElementById("sort-products");
+const productsContainer = document.querySelector(".products");
+
+if (sortDropdown && productsContainer) {
+    const originalProducts = Array.from(
+        productsContainer.querySelectorAll(".product-card")
+    );
+
+    sortDropdown.addEventListener("change", function () {
+        let sortedProducts = [...originalProducts];
+
+        switch (this.value) {
+            case "price-low":
+                sortedProducts.sort((a, b) => {
+                    const priceA = parseFloat(a.querySelector(".price").textContent.replace(/[^\d.]/g, ""));
+                    const priceB = parseFloat(b.querySelector(".price").textContent.replace(/[^\d.]/g, ""));
+                    return priceA - priceB;
+                });
+                break;
+
+            case "price-high":
+                sortedProducts.sort((a, b) => {
+                    const priceA = parseFloat(a.querySelector(".price").textContent.replace(/[^\d.]/g, ""));
+                    const priceB = parseFloat(b.querySelector(".price").textContent.replace(/[^\d.]/g, ""));
+                    return priceB - priceA;
+                });
+                break;
+
+            case "name-az":
+                sortedProducts.sort((a, b) => {
+                    const nameA = a.querySelector("h3").textContent.trim();
+                    const nameB = b.querySelector("h3").textContent.trim();
+                    return nameA.localeCompare(nameB);
+                });
+                break;
+        }
+
+        sortedProducts.forEach(product => {
+          productsContainer.insertBefore(
+    product,
+    document.getElementById("search-status")
+);
+        });
+    });
+}
+
 </script>
 <script src="script.js"></script>
 <div id="cart-sidebar" role="dialog" aria-modal="true" aria-labelledby="cart-title" aria-hidden="true">
