@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { createServer } from "../server/server.mjs";
+import { createServer, parsePort } from "../server/server.mjs";
 import { products } from "../server/products.mjs";
 
 let server;
@@ -62,6 +62,44 @@ test("catalog stays in sync with the product cards in home.html", () => {
   assert.deepEqual(fromCatalog, fromHtml);
 });
 
+test("GET /api and /api/ return the API endpoint index", async () => {
+  const expected = {
+    service: "zentro",
+    endpoints: [
+      "/api/health",
+      "/api/products",
+      "/api/products/:id",
+      "/api/categories",
+    ],
+  };
+
+  for (const route of ["/api", "/api/"]) {
+    const response = await fetch(`${base}${route}`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type"), /^application\/json/);
+    assert.deepEqual(await response.json(), expected);
+  }
+});
+
+test("HEAD /api returns 200 with an empty body", async () => {
+  const response = await rawRequest("/api", { method: "HEAD" });
+  assert.equal(response.status, 200);
+  assert.equal(response.body, "");
+  assert.match(response.headers["content-type"], /^application\/json/);
+  assert.ok(Number(response.headers["content-length"]) > 0);
+});
+
+test("parsePort validates port values and falls back to the default", () => {
+  for (const value of ["", "   ", null, undefined, true, false, NaN, Infinity, -1, 70000, 3.5, "abc"]) {
+    assert.equal(parsePort(value), 5501, `Expected fallback for ${String(value)}`);
+  }
+
+  assert.equal(parsePort("3000"), 3000);
+  assert.equal(parsePort("8080"), 8080);
+  assert.equal(parsePort("0"), 0);
+  assert.equal(parsePort(0), 0);
+  assert.equal(parsePort(65535), 65535);
+});
 test("GET /api/health returns status, service and an ISO timestamp", async () => {
   const res = await fetch(`${base}/api/health`);
   assert.equal(res.status, 200);
