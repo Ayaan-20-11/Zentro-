@@ -14,7 +14,7 @@ let tempDir;
 before(async () => {
   tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "zentro-orders-api-"));
   ordersFilePath = path.join(tempDir, "orders.json");
-  server = createServer({ ordersFilePath });
+  server = createServer({ ordersFilePath, orderRateLimit: false });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -219,6 +219,83 @@ test("GET /api/orders supports ?phone= filtering and ?page=/&limit= pagination (
   assert.deepEqual(await badPage.json(), {
     error: "page and limit must be positive integers",
   });
+});
+
+
+test("GET /api/orders combines status, sort, phone, and pagination filters (#271)", async () => {
+  const phone = "9234567893";
+  const orderIds = [];
+
+  for (let i = 0; i < 3; i++) {
+    const order = await (
+      await postOrder(validPayload({
+        customerName: `Processing ${i}`,
+        phone,
+      }))
+    ).json();
+
+    orderIds.push(order.orderId);
+
+    const updateRes = await fetch(`${base}/api/orders/${order.orderId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "processing" }),
+    });
+
+    assert.equal(updateRes.status, 200);
+  }
+
+  await postOrder(validPayload({ phone }));
+
+  for (const sort of ["newest", "oldest"]) {
+    const res = await fetch(
+      `${base}/api/orders?phone=${phone}&status=PROCESSING&sort=${sort}&page=1&limit=2`
+    );
+    assert.equal(res.status, 200);
+
+    const { orders, count, total, page, limit, totalPages } = await res.json();
+
+    assert.equal(count, 2);
+    assert.equal(total, 3);
+    assert.equal(page, 1);
+    assert.equal(limit, 2);
+    assert.equal(totalPages, 2);
+
+    assert.ok(orders.every((order) =>
+      order.phone === phone &&
+      order.status === "processing" &&
+      orderIds.includes(order.orderId)
+    ));
+
+    const dates = orders.map((order) => Date.parse(order.createdAt));
+    assert.deepEqual(
+      dates,
+      [...dates].sort((a, b) => sort === "newest" ? b - a : a - b)
+    );
+  }
+
+  for (const [query, error] of [
+    ["status=unknown", "Invalid status filter"],
+    ["sort=invalid", "sort must be newest or oldest"],
+  ]) {
+    const res = await fetch(`${base}/api/orders?${query}`);
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { error });
+  }
+});
+
+test("GET /api/orders accepts all valid status values (#271)", async () => {
+  const validStatuses = ["confirmed", "processing", "shipped", "delivered", "cancelled"];
+  for (const status of validStatuses) {
+    const res = await fetch(`${base}/api/orders?status=${status}`);
+    assert.equal(res.status, 200);
+
+    const body = await res.json();
+    assert.ok(
+      body.orders.every((order) => order.status === status),
+      `Expected only ${status} orders`
+    );
+  }
 });
 
 test("DELETE /api/orders/:id deletes an existing order and returns 404/405 properly (#188)", async () => {
