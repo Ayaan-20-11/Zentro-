@@ -161,6 +161,30 @@ transform:translateY(-2px);
 
 box-shadow:0 0 25px rgba(0,194,255,.5);
 }
+.guest-btn {
+    width: 100%;
+    padding: 12px;
+    margin-top: 12px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 12px;
+    color: white;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.guest-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    transform: translateY(-2px);
+    box-shadow: none;
+}
+
+.guest-btn:focus-visible {
+    outline: 2px solid #00c2ff;
+    outline-offset: 3px;
+}
 
 #otpSection{
 display:none;
@@ -548,7 +572,9 @@ oninput="this.value=this.value.replace(/[^0-9]/g,'')">
 Enter The Shopping World 🚀
 </button>
 
-
+<button type="button" class="guest-btn" id="guest-btn" onclick="continueAsGuest()">
+    Continue as Guest
+</button>
 
 <div class="footer">
 Secure Login Powered by Zentro
@@ -615,6 +641,11 @@ function enterWorld(){
     safeSetStorage("userPhone", phone);
     safeSetStorage("userName", fullName);
 
+    window.location.href = "home.html";
+}
+function continueAsGuest() {
+    localStorage.setItem("userName", "Guest");
+    localStorage.removeItem("userPhone");
     window.location.href = "home.html";
 }
 const glow = document.querySelector(".mouse-glow");
