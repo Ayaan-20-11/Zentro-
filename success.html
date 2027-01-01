@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>Order Success</title>
 
@@ -11,120 +12,127 @@
 
 <style>
 
-*{
-margin:0;
-padding:0;
-box-sizing:border-box;
-font-family:'Poppins',sans-serif;
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Poppins', sans-serif;
 }
 
-body{
+body {
+  background: linear-gradient(
+    135deg,
+    #0f172a,
+    #1e293b,
+    #312e81
+  );
 
-background:
-linear-gradient(
-135deg,
-#0f172a,
-#1e293b,
-#312e81
-);
-
-height:100vh;
-
-display:flex;
-justify-content:center;
-align-items:center;
-
-color:white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
 }
 
-a:focus-visible, button:focus-visible{
-outline:2px solid #00c2ff;
-outline-offset:2px;
+a:focus-visible, button:focus-visible {
+  outline: 2px solid #00c2ff;
+  outline-offset: 2px;
 }
 
-.success-card{
-
-width:500px;
-
-padding:40px;
-
-text-align:center;
-
-background:
-rgba(255,255,255,.08);
-
-backdrop-filter:blur(20px);
-
-border-radius:25px;
-
-box-shadow:
-0 20px 50px rgba(0,0,0,.3);
+.success-card {
+  width: 500px;
+  padding: 40px;
+  text-align: center;
+  background: rgba(255,255,255,.08);
+  backdrop-filter: blur(20px);
+  border-radius: 25px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.3);
 }
 
-.success-icon{
-
-font-size:70px;
-
-margin-bottom:20px;
+.success-icon {
+  font-size: 70px;
+  margin-bottom: 20px;
 }
 
-.order-id{
-
-margin-top:15px;
-
-color:#00c2ff;
-
-font-weight:600;
+.order-id {
+  margin-top: 15px;
+  color: #00c2ff;
+  font-weight: 600;
 }
 
-.delivery{
-
-margin-top:15px;
-
-font-size:18px;
+.delivery {
+  margin-top: 15px;
+  font-size: 18px;
 }
 
-.home-btn{
-
-display:inline-block;
-
-margin-top:25px;
-
-padding:12px 25px;
-
-background:#00c2ff;
-
-color:white;
-
-text-decoration:none;
-
-border-radius:12px;
-}
-.order-summary{
-
-margin-top:25px;
-
-padding:20px;
-
-background:rgba(255,255,255,.05);
-
-border-radius:15px;
+.home-btn {
+  display: inline-block;
+  margin-top: 25px;
+  padding: 12px 25px;
+  background: #00c2ff;
+  color: white;
+  text-decoration: none;
+  border-radius: 12px;
 }
 
-.order-item{
+.order-summary {
+  margin-top: 25px;
+  padding: 20px;
+  background: rgba(255,255,255,.05);
+  border-radius: 15px;
+}
 
-padding:10px;
+.order-item {
+  padding: 10px;
+  margin: 8px 0;
+  background: rgba(255,255,255,.05);
+  border-radius: 10px;
+}
 
-margin:8px 0;
+/* Confetti celebration */
 
-background:rgba(255,255,255,.05);
+.confetti-container {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9999;
+}
 
-border-radius:10px;
+.confetti-piece {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confetti-burst 2.5s ease-out forwards;
+}
+
+@keyframes confetti-burst {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+    opacity: 1;
+  }
+
+  100% {
+    transform:
+      translate(
+        calc(-50% + var(--x)),
+        calc(-50% + var(--y))
+      )
+      rotate(var(--rotation));
+    opacity: 0;
+  }
+}
+
+@media print {
+  .confetti-container {
+    display: none !important;
+  }
 }
 
 </style>
-
-
 </head>
 
 <body>
@@ -138,6 +146,7 @@ border-radius:10px;
 <h1>
 Order Placed Successfully!
 </h1>
+
 <p id="customer-message"></p>
 
 <p>
@@ -151,29 +160,25 @@ Order ID:
 <div class="delivery" id="estimated-delivery">
 📦 Estimated Delivery:
 </div>
+
 <div class="delivery" id="payment-method" hidden></div>
 
 <div class="order-summary">
 
-<h3>🛒 Order Summary</h3>
+<h3>🛍️ Order Summary</h3>
 
 <div id="order-items">
-
 Loading...
-
 </div>
 
 </div>
 
-<a
-href="home.html"
-class="home-btn">
-
+<a href="home.html" class="home-btn">
 Continue Shopping
-
 </a>
 
 </main>
+
 <script>
 
 const orderId =
@@ -184,119 +189,200 @@ document.getElementById("order-id")
 "Order ID: " + orderId;
 
 </script>
+
 <script>
 
-// customerName comes from localStorage: guard against SecurityError and
-// never render "null" or a blank name.
+// Customer name from localStorage
+
 let customerName = "";
-try{
-customerName =
-(localStorage.getItem("customerName") || "").trim();
-}catch{
-customerName = "";
+
+try {
+  customerName =
+    (localStorage.getItem("customerName") || "").trim();
+} catch {
+  customerName = "";
 }
 
-document.getElementById(
-"customer-message"
-).innerText =
-customerName ?
-"Thank you for shopping with us, " +
-customerName +
-" ❤️" :
-"Thank you for shopping with us! ❤️";
+document.getElementById("customer-message").innerText =
+  customerName
+    ? "Thank you for shopping with us, " + customerName + " ❤️"
+    : "Thank you for shopping with us! ❤️";
 
 </script>
+
 <script src="storage.js"></script>
+
 <script>
 
 let order = safeParseStorage("lastOrder");
 
-
 let orderItems =
-document.getElementById("order-items");
+  document.getElementById("order-items");
 
 orderItems.innerHTML = "";
 
-// Order names come from localStorage: render them as text, never as HTML.
 const fragment = document.createDocumentFragment();
 
 let renderedCount = 0;
 
 order.forEach(item => {
 
-// Skip null, non-object, blank-name and invalid-quantity entries so a
-// tampered or stale lastOrder can never crash the confirmation page.
-const rawQuantity = item && item.quantity;
-const quantityValue =
-(typeof rawQuantity === "number" ||
-(typeof rawQuantity === "string" && rawQuantity.trim() !== "")) ?
-Number(rawQuantity) :
-NaN;
-if(
-!item ||
-typeof item !== "object" ||
-typeof item.name !== "string" ||
-item.name.trim() === "" ||
-!Number.isInteger(quantityValue) ||
-quantityValue < 1
-){
-return;
-}
+  const rawQuantity = item && item.quantity;
 
-const row = document.createElement("div");
-row.classList.add("order-item");
-row.textContent = "✅ " + item.name + " (" + item.quantity + ")";
-fragment.appendChild(row);
-renderedCount += 1;
+  const quantityValue =
+    (typeof rawQuantity === "number" ||
+    (typeof rawQuantity === "string" && rawQuantity.trim() !== ""))
+      ? Number(rawQuantity)
+      : NaN;
+
+  if (
+    !item ||
+    typeof item !== "object" ||
+    typeof item.name !== "string" ||
+    item.name.trim() === "" ||
+    !Number.isInteger(quantityValue) ||
+    quantityValue < 1
+  ) {
+    return;
+  }
+
+  const row = document.createElement("div");
+  row.classList.add("order-item");
+
+  row.textContent =
+    "✔ " + item.name + " (" + item.quantity + ")";
+
+  fragment.appendChild(row);
+  renderedCount += 1;
 
 });
 
-if(renderedCount === 0){
-orderItems.textContent = "No recent order items found.";
-}else{
-orderItems.appendChild(fragment);
+if (renderedCount === 0) {
+  orderItems.textContent =
+    "No recent order items found.";
+} else {
+  orderItems.appendChild(fragment);
 }
 
 </script>
+
 <script>
 
-// Estimated delivery = order date + 5 days, formatted like "24 June 2026".
-// Pure function so tests can pin baseDate and daysAhead deterministically.
-function formatEstimatedDelivery(baseDate = new Date(), daysAhead = 5){
+// Estimated delivery date
 
-const target = new Date(baseDate.getTime());
-target.setDate(target.getDate() + daysAhead);
+function formatEstimatedDelivery(
+  baseDate = new Date(),
+  daysAhead = 5
+) {
 
-return new Intl.DateTimeFormat(
-"en-IN",
-{ day: "numeric", month: "long", year: "numeric" }
-).format(target);
+  const target = new Date(baseDate.getTime());
+
+  target.setDate(target.getDate() + daysAhead);
+
+  return new Intl.DateTimeFormat(
+    "en-IN",
+    {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }
+  ).format(target);
 
 }
 
-document.getElementById(
-"estimated-delivery"
-).textContent =
-"📦 Estimated Delivery: " +
-formatEstimatedDelivery();
+document.getElementById("estimated-delivery").textContent =
+  "📦 Estimated Delivery: " +
+  formatEstimatedDelivery();
 
 </script>
+
 <script>
 
-// lastPaymentMethod comes from localStorage: show it as text only, and
-// leave the line hidden when nothing usable is stored.
+// Payment method
+
 const paymentMethod =
-safeGetStorage("lastPaymentMethod", "").trim();
+  safeGetStorage("lastPaymentMethod", "").trim();
 
-if(paymentMethod){
-const paymentLine =
-document.getElementById("payment-method");
-paymentLine.textContent =
-"💳 Payment Method: " + paymentMethod;
-paymentLine.hidden = false;
+if (paymentMethod) {
+
+  const paymentLine =
+    document.getElementById("payment-method");
+
+  paymentLine.textContent =
+    "💳 Payment Method: " + paymentMethod;
+
+  paymentLine.hidden = false;
+
 }
 
 </script>
-</body>
 
+<script>
+
+// Confetti burst animation
+
+(function createConfetti() {
+
+  // Respect reduced-motion accessibility preference
+
+  if (
+    window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)"
+    )?.matches
+  ) {
+    return;
+  }
+
+  const colors = [
+    "#00c2ff",
+    "#38bdf8",
+    "#34d399",
+    "#facc15",
+    "#f472b6"
+  ];
+
+  const container =
+    document.createElement("div");
+
+  container.className = "confetti-container";
+
+  container.setAttribute("aria-hidden", "true");
+
+  // Create 30 confetti particles
+
+  for (let i = 0; i < 30; i++) {
+
+    const particle =
+      document.createElement("span");
+
+    particle.className = "confetti-piece";
+
+    const x = Math.random() * 600 - 300;
+    const y = Math.random() * 600 - 300;
+    const rotation = Math.random() * 720 - 360;
+
+   const color = colors[Math.floor(Math.random() * colors.length)];
+
+    particle.setAttribute(
+  "style",
+  `background-color: ${color}; --x: ${x}px; --y: ${y}px; --rotation: ${rotation}deg;`
+);
+
+    container.appendChild(particle);
+
+  }
+
+  document.body.appendChild(container);
+
+  // Remove confetti after 2.5 seconds
+
+  setTimeout(() => {
+    container.remove();
+  }, 2500);
+
+})();
+
+</script>
+
+</body>
 </html>
