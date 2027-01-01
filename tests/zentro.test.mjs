@@ -1812,3 +1812,31 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+test("success.html: confetti burst is accessible and cleans itself up", () => {
+  const { document, timers } = loadHtmlApp("success.html");
+
+  const container = document.body.querySelector(".confetti-container");
+
+  assert.ok(container, "Confetti container should be created");
+  assert.equal(container.getAttribute("aria-hidden"), "true");
+  assert.equal(container._children.length, 30);
+
+  for (const particle of container._children) {
+    assert.equal(particle.className, "confetti-piece");
+  }
+
+  const cleanupTimer = timers.find((timer) => timer.ms === 2500);
+  assert.ok(cleanupTimer, "Confetti cleanup should run after 2.5 seconds");
+
+  cleanupTimer.fn();
+  assert.equal(container.parentNode, null);
+});
+
+test("success.html: confetti respects reduced motion and print styles", () => {
+  const html = fs.readFileSync(path.join(process.cwd(), "success.html"), "utf8");
+
+  assert.match(html, /prefers-reduced-motion:\s*reduce/);
+  assert.match(html, /@media\s+print/);
+  assert.match(html, /\.confetti-container\s*\{[^}]*display:\s*none\s*!important/s);
+  assert.match(html, /pointer-events:\s*none/);
+});
