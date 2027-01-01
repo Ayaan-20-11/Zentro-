@@ -162,11 +162,6 @@ transform:translateY(-2px);
 box-shadow:0 0 25px rgba(0,194,255,.5);
 }
 
-#otpSection{
-display:none;
-margin-top:20px;
-}
-
 .footer{
 
 margin-top:20px;
@@ -443,22 +438,6 @@ font-size:2.7rem;
 
 /* Keyboard accessibility (#14) */
 
-#close-popup{
-width:auto;
-padding:0;
-border:none;
-border-radius:0;
-background:none;
-color:inherit;
-font:inherit;
-cursor:pointer;
-}
-
-#close-popup:hover{
-transform:none;
-box-shadow:none;
-}
-
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -692,21 +671,5 @@ setTimeout(() => {
 
 }, 800);
 </script>
-<div id="product-popup">
-
-    <div id="popup-content">
-
-        <button type="button" onclick="closePopup()"
-        id="close-popup" aria-label="Close">✖</button>
-
-        <h2 id="popup-title"></h2>
-
-        <h3 id="popup-price"></h3>
-
-        <p id="popup-description"></p>
-
-    </div>
-
-</div>
 </body>
 </html>

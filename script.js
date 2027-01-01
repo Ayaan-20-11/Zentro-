@@ -148,31 +148,6 @@ first.focus();
 }
 });
 }
-window.addEventListener("scroll", function(){
-
-let reveals =
-document.querySelectorAll(".reveal");
-
-reveals.forEach(function(item){
-
-let windowHeight =
-window.innerHeight;
-
-let revealTop =
-item.getBoundingClientRect().top;
-
-if(revealTop < windowHeight - 100){
-
-item.classList.add("active");
-
-}
-
-});
-
-});
-window.dispatchEvent(
-new Event("scroll")
-);
 function reveal(){
 
 let reveals =
@@ -201,4 +176,6 @@ window.addEventListener(
 reveal
 );
 
-reveal();
+window.dispatchEvent(
+new Event("scroll")
+);
