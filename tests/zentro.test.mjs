@@ -1812,3 +1812,54 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+
+test("data/products.json matches all 16 product cards in home.html", async () => {
+  const fs = await import("node:fs/promises");
+  const assert = await import("node:assert/strict");
+
+  const rawJson = await fs.readFile(new URL("../data/products.json", import.meta.url), "utf8");
+  const products = JSON.parse(rawJson);
+
+  assert.ok(Array.isArray(products), "products.json must be an array");
+  assert.equal(products.length, 16, "products.json must contain 16 products");
+
+  const seenIds = new Set();
+  for (const item of products) {
+    assert.equal(typeof item.id, "string");
+    assert.ok(item.id.trim().length > 0);
+    assert.equal(seenIds.has(item.id), false, `Duplicate id: ${item.id}`);
+    seenIds.add(item.id);
+
+    assert.equal(typeof item.name, "string");
+    assert.ok(item.name.trim().length > 0);
+    assert.equal(typeof item.price, "number");
+    assert.ok(Number.isFinite(item.price) && item.price > 0);
+    assert.equal(typeof item.category, "string");
+    assert.ok(item.category.trim().length > 0);
+    assert.equal(typeof item.image, "string");
+    assert.ok(item.image.trim().length > 0);
+    assert.equal(typeof item.alt, "string");
+    assert.ok(item.alt.trim().length > 0);
+  }
+
+  const html = await fs.readFile(new URL("../home.html", import.meta.url), "utf8");
+  const cardMatches = [
+    ...html.matchAll(
+      /<div class="card product-card">[\s\S]*?<img src="([^"]+)" alt="([^"]+)"[\s\S]*?<button[^>]*>([^<]+)<\/button>[\s\S]*?<div class="price">₹([0-9,]+)<\/div>/g
+    ),
+  ];
+
+  assert.equal(cardMatches.length, 16, "Expected 16 product cards in home.html");
+
+  const htmlProducts = cardMatches.map(([, image, alt, name, priceText]) => ({
+    name: name.trim(),
+    price: Number(priceText.replace(/,/g, "")),
+    image: image.trim(),
+    alt: alt.trim(),
+  }));
+
+  assert.deepEqual(
+    products.map(({ name, price, image, alt }) => ({ name, price, image, alt })),
+    htmlProducts
+  );
+});
