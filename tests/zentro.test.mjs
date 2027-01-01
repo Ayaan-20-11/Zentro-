@@ -89,6 +89,24 @@ test("index.html: typing into nameInput or phoneInput clears #login-error and .i
   assert.equal(phoneInput.classList.contains("input-error"), false);
 });
 
+test("index.html: phone hint tracks typing, completion and deletion", () => {
+  const { document } = loadHtmlApp("index.html");
+  const phone = document.getElementById("phoneInput");
+  const hint = document.getElementById("phone-hint");
+
+  for (const [value, message, ready] of [
+    ["1234", "4 / 10 digits", false],
+    ["1234567890", "✓ 10 / 10 digits — Ready!", true],
+    ["123456789", "9 / 10 digits", false],
+    ["", "0 / 10 digits", false],
+  ]) {
+    phone.value = value;
+    phone.dispatchEvent({ type: "input" });
+    assert.equal(hint.textContent, message);
+    assert.equal(hint.classList.contains("valid"), ready);
+  }
+});
+
 test("index.html: enterWorld stores user details and redirects to home.html on valid input", () => {
   const app = loadHtmlApp("index.html");
   const { document, window, localStorage, alerts, context } = app;
