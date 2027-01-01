@@ -1812,3 +1812,25 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+
+test("home.html: document.title syncs with live cart count without nesting prefixes (#330)", () => {
+  const { context, document, window, localStorage } = loadHtmlApp("home.html");
+  const baseTitle = document.title;
+
+  context.addToCart("Smart Watch", 4999, 1);
+  assert.equal(document.title, `(1) ${baseTitle}`);
+
+  context.addToCart("Headphones", 2999, 2);
+  assert.equal(document.title, `(3) ${baseTitle}`);
+
+  context.clearCart();
+  assert.equal(document.title, baseTitle);
+
+  localStorage.setItem("cart", JSON.stringify([{ name: "Smart Watch", price: 4999, quantity: 2 }]));
+  window.dispatchEvent({ type: "storage", key: "cart" });
+  assert.equal(document.title, `(2) ${baseTitle}`);
+
+  localStorage.removeItem("cart");
+  window.dispatchEvent({ type: "storage", key: null });
+  assert.equal(document.title, baseTitle);
+});
