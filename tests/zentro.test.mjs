@@ -1812,3 +1812,33 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+
+test("home.html: recent searches persist last 5 unique queries safely and clear cleanly (#327)", () => {
+  const { context, document, localStorage } = loadHtmlApp("home.html");
+  const input = document.getElementById("searchInput");
+  const container = document.getElementById("recent-searches");
+
+  assert.equal(container.hidden, true);
+
+  for (const term of ["One", "Two", "Three", "Four", "Five", "Six", "two"]) {
+    input.value = term;
+    context.searchProducts();
+  }
+
+  const stored = JSON.parse(localStorage.getItem("recentSearches"));
+  assert.deepEqual(stored, ["two", "Six", "Five", "Four", "Three"]);
+  assert.equal(container.hidden, false);
+
+  // XSS payload is stored and rendered strictly via textContent.
+  const xss = "<img src=x onerror=alert(1)>";
+  input.value = xss;
+  context.searchProducts();
+  assert.equal(JSON.parse(localStorage.getItem("recentSearches"))[0], xss);
+  assert.ok(!container.innerHTML.includes("<img"));
+  assert.ok(container.innerHTML.includes("&lt;img src=x onerror=alert(1)&gt;"));
+
+  // Clear removes stored key and hides container.
+  context.clearRecentSearches();
+  assert.equal(localStorage.getItem("recentSearches"), null);
+  assert.equal(container.hidden, true);
+});
