@@ -12,6 +12,8 @@ export const products = Object.freeze(
       name: "iPhone 16",
       price: 79999,
       category: "electronics",
+      rating: 4.8,
+      reviewCount: 128,
       image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9",
     },
     {
@@ -19,6 +21,8 @@ export const products = Object.freeze(
       name: "Smart Watch",
       price: 4999,
       category: "watches",
+      rating: 4.5,
+      reviewCount: 86,
       image: "https://images.unsplash.com/photo-1546868871-7041f2a55e12",
     },
     {
@@ -26,6 +30,8 @@ export const products = Object.freeze(
       name: "Headphones",
       price: 2999,
       category: "electronics",
+      rating: 4.7,
+      reviewCount: 214,
       image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e",
     },
     {
@@ -33,6 +39,8 @@ export const products = Object.freeze(
       name: "Sneakers",
       price: 5499,
       category: "footwear",
+      rating: 4.3,
+      reviewCount: 72,
       image: "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a",
     },
     {
@@ -40,6 +48,8 @@ export const products = Object.freeze(
       name: "Apple Watch",
       price: 34999,
       category: "watches",
+      rating: 4.6,
+      reviewCount: 103,
       image: "https://images.unsplash.com/photo-1624096104992-9b4fa3a279dd",
     },
     {
@@ -47,6 +57,8 @@ export const products = Object.freeze(
       name: "Nike Shoes",
       price: 6999,
       category: "footwear",
+      rating: 4.4,
+      reviewCount: 91,
       image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff",
     },
     {
@@ -54,6 +66,8 @@ export const products = Object.freeze(
       name: "Laptop",
       price: 59999,
       category: "electronics",
+      rating: 4.8,
+      reviewCount: 156,
       image: "https://images.unsplash.com/photo-1770278881151-7cd11eb115b0",
     },
     {
@@ -61,6 +75,8 @@ export const products = Object.freeze(
       name: "Camera",
       price: 45999,
       category: "electronics",
+      rating: 4.5,
+      reviewCount: 64,
       image: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f",
     },
     {
@@ -68,6 +84,8 @@ export const products = Object.freeze(
       name: "Gaming Mouse",
       price: 1999,
       category: "electronics",
+      rating: 4.2,
+      reviewCount: 48,
       image: "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7",
     },
     {
@@ -75,6 +93,8 @@ export const products = Object.freeze(
       name: "Mechanical Keyboard",
       price: 3499,
       category: "electronics",
+      rating: 4.7,
+      reviewCount: 119,
       image: "https://images.unsplash.com/photo-1618384887929-16ec33fab9ef",
     },
     {
@@ -82,6 +102,8 @@ export const products = Object.freeze(
       name: "MacBook Air",
       price: 99999,
       category: "electronics",
+      rating: 4.9,
+      reviewCount: 203,
       image: "https://images.unsplash.com/photo-1717865499857-ec35ce6e65fa",
     },
     {
@@ -89,6 +111,8 @@ export const products = Object.freeze(
       name: "Bluetooth Speaker",
       price: 2499,
       category: "electronics",
+      rating: 4.4,
+      reviewCount: 77,
       image: "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1",
     },
     {
@@ -96,6 +120,8 @@ export const products = Object.freeze(
       name: "Sunglasses",
       price: 1499,
       category: "fashion",
+      rating: 4.3,
+      reviewCount: 56,
       image: "https://images.unsplash.com/photo-1572635196237-14b3f281503f",
     },
     {
@@ -103,6 +129,8 @@ export const products = Object.freeze(
       name: "T-Shirt",
       price: 799,
       category: "fashion",
+      rating: 4.6,
+      reviewCount: 98,
       image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab",
     },
     {
@@ -110,6 +138,8 @@ export const products = Object.freeze(
       name: "Running Shoes",
       price: 5499,
       category: "footwear",
+      rating: 4.5,
+      reviewCount: 84,
       image: "https://images.unsplash.com/photo-1597892657493-6847b9640bac",
     },
     {
@@ -117,6 +147,8 @@ export const products = Object.freeze(
       name: "Luxury Watch",
       price: 12999,
       category: "watches",
+      rating: 4.7,
+      reviewCount: 42,
       image: "https://images.unsplash.com/photo-1670177257750-9b47927f68eb",
     },
   ].map((product) => Object.freeze(product))
