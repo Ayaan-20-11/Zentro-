@@ -226,7 +226,7 @@ test("DELETE /api/orders/:id deletes an existing order and returns 404/405 prope
 
   const methodRes = await fetch(`${base}/api/orders/${created.orderId}`, { method: "PUT" });
   assert.equal(methodRes.status, 405);
-  assert.equal(methodRes.headers.get("allow"), "GET, HEAD, DELETE");
+  assert.equal(methodRes.headers.get("allow"), "GET, HEAD, PATCH, DELETE");
   assert.deepEqual(await methodRes.json(), { error: "Method Not Allowed" });
 
   const delRes = await fetch(`${base}/api/orders/${created.orderId}`, { method: "DELETE" });
@@ -280,4 +280,223 @@ test("POST /api/orders enforces configurable in-memory rate limit and resets aft
   // Advance clock past windowMs -> requests succeed again.
   nowMs += 1000;
   assert.equal((await sendOrder()).status, 201);
+});
+test("PATCH updates order status (#215)", async () => {
+  const created = await (await postOrder(validPayload())).json();
+
+  const res = await fetch(`${base}/api/orders/${created.orderId}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ status: "processing" }),
+  });
+
+  assert.equal(res.status, 200);
+
+  const updated = await res.json();
+
+  assert.equal(updated.status, "processing");
+  assert.equal(updated.orderId, created.orderId);
+  assert.ok(updated.updatedAt);
+});
+test("PATCH rejects invalid status (#215)", async () => {
+  const created = await (await postOrder(validPayload())).json();
+
+  const res = await fetch(`${base}/api/orders/${created.orderId}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ status: "flying" }),
+  });
+
+  assert.equal(res.status, 400);
+});
+test("PATCH returns 404 for missing order (#215)", async () => {
+  const res = await fetch(`${base}/api/orders/nonexistent`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ status: "processing" }),
+  });
+
+  assert.equal(res.status, 404);
+});
+test("PATCH validates the request body and ID (#215)", async () => {
+  const { orderId } = await (await postOrder(validPayload())).json();
+
+  const patch = (id, body) => fetch(`${base}/api/orders/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body,
+  });
+
+  const valid = '{"status":"processing"}';
+
+  assert.equal((await patch(orderId, "{}")).status, 400);
+  assert.equal((await patch(orderId, "{")).status, 400);
+  assert.equal((await patch("%ZZ", valid)).status, 400);
+  assert.equal((await patch(orderId, valid + " ".repeat(65536))).status, 413);
+
+  const cancel = '{"status":"cancelled"}';
+
+  assert.equal((await patch(orderId, cancel)).status, 200);
+  assert.equal((await patch(orderId, valid)).status, 400);
+});
+
+test("POST /api/orders enforces field length, item count, quantity, and subtotal bounds (#218)", async () => {
+  const oversizedCases = [
+    ["oversized customerName", validPayload({ customerName: "a".repeat(101) })],
+    ["oversized address", validPayload({ address: "a".repeat(501) })],
+    [
+      "too many items",
+      validPayload({
+        items: Array.from({ length: 51 }, (_, i) => ({
+          name: `Item ${i}`,
+          price: 10,
+          quantity: 1,
+        })),
+      }),
+    ],
+    [
+      "oversized item name",
+      validPayload({ items: [{ name: "a".repeat(151), price: 100, quantity: 1 }] }),
+    ],
+    [
+      "quantity over 99",
+      validPayload({ items: [{ name: "Smart Watch", price: 100, quantity: 100 }] }),
+    ],
+    [
+      "unsafe subtotal overflow",
+      validPayload({
+        items: [{ name: "Smart Watch", price: Number.MAX_SAFE_INTEGER, quantity: 2 }],
+      }),
+    ],
+  ];
+
+  for (const [label, payload] of oversizedCases) {
+    const res = await postOrder(payload);
+    assert.equal(res.status, 400, `Expected 400 for ${label}, got ${res.status}`);
+    const body = await res.json();
+    assert.equal(typeof body.error, "string");
+  }
+
+  // Exact boundary values remain valid.
+  const boundaryRes = await postOrder(
+    validPayload({
+      customerName: "a".repeat(100),
+      address: "a".repeat(500),
+      items: Array.from({ length: 50 }, (_, i) => ({
+        name: `${"x".repeat(145)}-${i}`,
+        price: 100,
+        quantity: 99,
+      })),
+    })
+  );
+  assert.equal(boundaryRes.status, 201);
+});
+
+async function withIdempotencyServer(t, fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zentro-idempotency-"));
+  const srv = createServer({
+    ordersFilePath: path.join(dir, "orders.json"),
+    orderRateLimit: false,
+  });
+  await new Promise((resolve) => srv.listen(0, "127.0.0.1", resolve));
+  t.after(async () => {
+    await new Promise((resolve) => srv.close(resolve));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const srvBase = `http://127.0.0.1:${srv.address().port}`;
+  const send = (body, headers = {}) =>
+    fetch(`${srvBase}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    });
+  await fn({ base: srvBase, send });
+}
+
+test("POST /api/orders replays existing order for matching Idempotency-Key (#277)", async (t) => {
+  await withIdempotencyServer(t, async ({ base: srvBase, send }) => {
+    const key = "idem-order-key-001";
+    const firstRes = await send(validPayload({ customerName: "Idempotent Buyer" }), {
+      "Idempotency-Key": `  ${key}  `,
+    });
+    assert.equal(firstRes.status, 201);
+    assert.equal(firstRes.headers.get("idempotent-replayed"), null);
+    const firstOrder = await firstRes.json();
+    assert.equal(firstRes.headers.get("location"), `/api/orders/${firstOrder.orderId}`);
+
+    const beforeList = await (await fetch(`${srvBase}/api/orders`)).json();
+    assert.equal(beforeList.count, 1);
+
+    const replayRes = await send(validPayload({ customerName: "Idempotent Buyer" }), {
+      "Idempotency-Key": key,
+    });
+    assert.equal(replayRes.status, 200);
+    assert.equal(replayRes.headers.get("location"), `/api/orders/${firstOrder.orderId}`);
+    assert.equal(replayRes.headers.get("idempotent-replayed"), "true");
+    const replayOrder = await replayRes.json();
+    assert.deepEqual(replayOrder, firstOrder);
+
+    const afterList = await (await fetch(`${srvBase}/api/orders`)).json();
+    assert.equal(afterList.count, 1);
+  });
+});
+
+test("POST /api/orders creates distinct orders for distinct Idempotency-Key values (#277)", async (t) => {
+  await withIdempotencyServer(t, async ({ send }) => {
+    const firstRes = await send(validPayload({ customerName: "Key One" }), {
+      "Idempotency-Key": "distinct-key-1",
+    });
+    const secondRes = await send(validPayload({ customerName: "Key Two" }), {
+      "Idempotency-Key": "distinct-key-2",
+    });
+
+    assert.equal(firstRes.status, 201);
+    assert.equal(secondRes.status, 201);
+    const firstOrder = await firstRes.json();
+    const secondOrder = await secondRes.json();
+    assert.notEqual(firstOrder.orderId, secondOrder.orderId);
+  });
+});
+
+test("POST /api/orders rejects blank or oversized Idempotency-Key headers with 400 (#277)", async (t) => {
+  await withIdempotencyServer(t, async ({ send }) => {
+    for (const invalidKey of ["", "   ", "k".repeat(129)]) {
+      const res = await send(validPayload(), { "Idempotency-Key": invalidKey });
+      assert.equal(res.status, 400);
+      assert.deepEqual(await res.json(), { error: "Invalid Idempotency-Key header" });
+    }
+
+    // Exact 128-character key is accepted.
+    const maxLenRes = await send(validPayload(), { "Idempotency-Key": "k".repeat(128) });
+    assert.equal(maxLenRes.status, 201);
+  });
+});
+
+test("POST /api/orders recreates order if cached Idempotency-Key order was deleted (#277)", async (t) => {
+  await withIdempotencyServer(t, async ({ base: srvBase, send }) => {
+    const key = "deleted-order-key";
+    const firstRes = await send(validPayload({ customerName: "Ephemeral" }), {
+      "Idempotency-Key": key,
+    });
+    assert.equal(firstRes.status, 201);
+    const firstOrder = await firstRes.json();
+
+    const delRes = await fetch(`${srvBase}/api/orders/${firstOrder.orderId}`, {
+      method: "DELETE",
+    });
+    assert.equal(delRes.status, 200);
+
+    const retryRes = await send(validPayload({ customerName: "Recreated" }), {
+      "Idempotency-Key": key,
+    });
+    assert.equal(retryRes.status, 201);
+    const retryOrder = await retryRes.json();
+    assert.notEqual(retryOrder.orderId, firstOrder.orderId);
+  });
 });

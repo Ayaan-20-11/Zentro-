@@ -2,6 +2,11 @@
 
 Need help running **Zentro**, found a bug, or want to suggest an improvement? Here is where to go.
 
+[![Join Zentro Discord](https://img.shields.io/badge/Join%20Zentro%20Discord-%23help--and--support-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/WnwdJS3HY)
+
+> [!TIP]
+> For quick setup help, Git/GitHub questions, SWoC 2027 guidance, or live community support, join our **[Official Zentro Discord Server](https://discord.gg/WnwdJS3HY)** and ask in **`#help-and-support`**!
+
 ---
 
 ## Before Opening a New Issue
@@ -14,6 +19,8 @@ Please search [existing GitHub Issues](https://github.com/Ayaan-20-11/Zentro-/is
 
 ## Where to Go
 
+- **Live Community Help & Contributor Chat:**
+  Join the [Official Zentro Discord Server](https://discord.gg/WnwdJS3HY) and post in `#help-and-support` (or `#pull-request-discussion` for PR reviews).
 - **Report a Bug:**
   Open an issue using the **Bug Report** template at [`https://github.com/Ayaan-20-11/Zentro-/issues/new/choose`](https://github.com/Ayaan-20-11/Zentro-/issues/new/choose).
 - **Suggest a Feature or Improvement:**

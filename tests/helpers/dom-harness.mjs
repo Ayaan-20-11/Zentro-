@@ -118,7 +118,28 @@ function createElement(id = "", tagName = "div") {
       return { top: 0 };
     },
     querySelector(selector) {
-      return this._children.find((c) => c._matches === selector) || null;
+      const matches = (node) =>
+        node._matches === selector ||
+        (selector.startsWith(".") && node.classList?.contains(selector.slice(1)));
+      const visit = (node) => {
+        for (const child of node._children) {
+          if (matches(child)) return child;
+          const found = visit(child);
+          if (found) return found;
+        }
+        return null;
+      };
+      return visit(this);
+    },
+    get parentNode() {
+      return this._parent || null;
+    },
+    remove() {
+      if (!this._parent) return;
+      const siblings = this._parent._children;
+      const index = siblings.indexOf(this);
+      if (index >= 0) siblings.splice(index, 1);
+      this._parent = null;
     },
     _attributes: new Map(),
     setAttribute(name, value) {
@@ -126,6 +147,9 @@ function createElement(id = "", tagName = "div") {
     },
     getAttribute(name) {
       return this._attributes.has(name) ? this._attributes.get(name) : null;
+    },
+    removeAttribute(name) {
+      this._attributes.delete(name);
     },
   };
 }
@@ -152,6 +176,14 @@ function parseProductCards(html) {
     price.innerText = match[3].trim();
     price._matches = ".price";
     card._children = [img, h3, price];
+    const ratingMatch = html.slice(cardRegex.lastIndex).match(/^\s*<div class="product-rating" role="img" aria-label="([^"]+)">([^<]*)<span>([^<]*)<\/span><\/div>/);
+    if (ratingMatch) {
+      const rating = createElement("", "div");
+      rating._matches = ".product-rating";
+      rating.setAttribute("aria-label", ratingMatch[1]);
+      rating.textContent = ratingMatch[2] + ratingMatch[3];
+      card._children.push(rating);
+    }
     cards.push(card);
   }
   return cards;
