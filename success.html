@@ -122,6 +122,21 @@ background:rgba(255,255,255,.05);
 border-radius:10px;
 }
 
+.order-total{
+
+margin-top:14px;
+
+padding-top:12px;
+
+border-top:1px solid rgba(255,255,255,.15);
+
+color:#00c2ff;
+
+font-size:18px;
+
+font-weight:700;
+}
+
 </style>
 
 
@@ -162,6 +177,8 @@ Order ID:
 Loading...
 
 </div>
+
+<div class="order-total" id="order-total" hidden></div>
 
 </div>
 
@@ -215,12 +232,21 @@ let order = safeParseStorage("lastOrder");
 let orderItems =
 document.getElementById("order-items");
 
-orderItems.innerHTML = "";
+let orderTotalEl =
+document.getElementById("order-total");
+
+orderItems.textContent = "";
+if(orderTotalEl){
+orderTotalEl.textContent = "";
+orderTotalEl.hidden = true;
+}
 
 // Order names come from localStorage: render them as text, never as HTML.
 const fragment = document.createDocumentFragment();
 
 let renderedCount = 0;
+let totalAmount = 0;
+let hasValidPricedItem = false;
 
 order.forEach(item => {
 
@@ -249,12 +275,32 @@ row.textContent = "✅ " + item.name + " (" + item.quantity + ")";
 fragment.appendChild(row);
 renderedCount += 1;
 
+const rawPrice = item.price;
+const priceValue =
+(typeof rawPrice === "number" ||
+(typeof rawPrice === "string" && rawPrice.trim() !== "")) ?
+Number(rawPrice) :
+NaN;
+
+if(Number.isFinite(priceValue) && priceValue >= 0){
+const itemTotal = priceValue * quantityValue;
+const nextTotal = totalAmount + itemTotal;
+if(Number.isFinite(itemTotal) && Number.isFinite(nextTotal)){
+totalAmount = nextTotal;
+hasValidPricedItem = true;
+}
+}
+
 });
 
 if(renderedCount === 0){
 orderItems.textContent = "No recent order items found.";
 }else{
 orderItems.appendChild(fragment);
+if(hasValidPricedItem && orderTotalEl){
+orderTotalEl.textContent = "Total: ₹" + totalAmount.toLocaleString("en-IN");
+orderTotalEl.hidden = false;
+}
 }
 
 </script>
