@@ -5,6 +5,7 @@
 
 <meta charset="UTF-8">
 
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Order Success</title>
 
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -28,7 +29,9 @@ linear-gradient(
 #312e81
 );
 
-height:100vh;
+min-height:100vh;
+padding:20px 16px;
+flex-direction:column;
 
 display:flex;
 justify-content:center;
@@ -44,7 +47,8 @@ outline-offset:2px;
 
 .success-card{
 
-width:500px;
+width:100%;
+max-width:500px;
 
 padding:40px;
 
@@ -121,13 +125,88 @@ background:rgba(255,255,255,.05);
 
 border-radius:10px;
 }
+/* Checkout progress stepper (#285) */
+.checkout-progress{
+width:100%;
+max-width:420px;
+margin:0 auto 20px;
+}
 
+.checkout-stepper{
+display:flex;
+list-style:none;
+counter-reset:step;
+}
+
+.checkout-stepper li{
+flex:1;
+min-width:0;
+position:relative;
+text-align:center;
+color:#cbd5e1;
+font-size:13px;
+counter-increment:step;
+}
+
+.checkout-stepper li::before{
+content:counter(step);
+box-sizing:border-box;
+display:block;
+position:relative;
+z-index:1;
+width:32px;
+height:32px;
+margin:0 auto 6px;
+line-height:28px;
+border-radius:50%;
+border:2px solid #475569;
+background:#1e293b;
+}
+
+.checkout-stepper li:not(:first-child)::after{
+content:"";
+position:absolute;
+top:15px;
+right:50%;
+width:100%;
+height:2px;
+background:#475569;
+}
+
+.checkout-stepper li.completed::before,
+.checkout-stepper li[aria-current="step"]::before{
+border-color:#00c2ff;
+}
+
+.checkout-stepper li.completed::before{
+background:#00c2ff;
+color:#0f172a;
+}
+
+.checkout-stepper li.completed:not(:first-child)::after,
+.checkout-stepper li[aria-current="step"]::after{
+background:#00c2ff;
+}
+
+.checkout-stepper li[aria-current="step"]{
+color:#00c2ff;
+font-weight:600;
+}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
 </style>
 
 
 </head>
 
 <body>
+
+<nav class="checkout-progress" aria-label="Checkout progress">
+<ol class="checkout-stepper">
+<li class="completed">Cart<span class="sr-only"> (completed)</span></li>
+<li class="completed">Checkout<span class="sr-only"> (completed)</span></li>
+<li aria-current="step">Confirmation</li>
+</ol>
+</nav>
 
 <main class="success-card">
 
