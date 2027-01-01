@@ -86,6 +86,22 @@ With `page`/`limit` the response also includes pagination metadata:
 { "count": 5, "total": 16, "page": 2, "limit": 5, "totalPages": 4, "products": [ "..." ] }
 ```
 
+### GET /api/products/price-range
+
+Lowest, highest and average price per category, sorted alphabetically.
+`averagePrice` is rounded to the nearest whole number.
+
+```bash
+curl http://localhost:5501/api/products/price-range
+```
+
+```json
+{ "count": 4, "categories": [ { "category": "electronics", "count": 8, "minPrice": 1999, "maxPrice": 99999, "averagePrice": 37124 }, "..." ] }
+```
+
+Products without a category or a numeric price are skipped. An empty catalog
+returns `{ "count": 0, "categories": [] }`.
+
 ### GET /api/products/:id
 
 One product by its URL-safe slug.
