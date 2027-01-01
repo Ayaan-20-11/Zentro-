@@ -948,6 +948,17 @@ test("CORS headers and OPTIONS preflight are opt-in via createServer({ corsOrigi
   assert.equal(preflight.headers["access-control-allow-methods"], "GET, HEAD, OPTIONS");
   assert.equal(preflight.headers["access-control-allow-headers"], "Content-Type");
   assert.equal(preflight.headers.vary, "Origin");
+
+  const ordersPreflight = await rawRequest("/api/orders", { method: "OPTIONS", port: corsPort });
+  assert.equal(ordersPreflight.status, 204);
+  assert.equal(ordersPreflight.headers["access-control-allow-methods"], "GET, HEAD, POST, OPTIONS");
+
+  const orderByIdPreflight = await rawRequest("/api/orders/ZT123", { method: "OPTIONS", port: corsPort });
+  assert.equal(orderByIdPreflight.status, 204);
+  assert.equal(
+    orderByIdPreflight.headers["access-control-allow-methods"],
+    "GET, HEAD, PATCH, DELETE, OPTIONS"
+  );
 });
 
 test("GET /api/products supports comma-separated ?category= and bulk ?ids= lookup (#172)", async () => {
