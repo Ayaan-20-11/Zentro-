@@ -541,6 +541,21 @@ padding:0 2px;
     border: 0;
 }
 
+
+#popup-description {
+    margin: 12px 0 18px;
+    color: #cbd5e1;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+    #popup-description {
+        font-size: 13px;
+        line-height: 1.6;
+    }
+}
+
 /* Suggested Search chips inside empty search state (#223) */
 .suggested-searches {
     grid-column: 1 / -1;

@@ -214,6 +214,30 @@ test("home.html: searchProducts filters cards by title and quick-view modal adds
   assert.equal(document.getElementById("product-popup").style.display, "none");
 });
 
+test("home.html: product descriptions are present and displayed in quick view (#32)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+
+  assert.equal(productCards.length, 16);
+
+  for (const card of productCards) {
+    assert.ok(
+      card.getAttribute("data-description")?.trim(),
+      "Every product card must have a non-empty description"
+    );
+  }
+
+  const firstCard = productCards[0];
+  context.showProduct(firstCard);
+
+  const popupDescription = document.getElementById("popup-description");
+
+  assert.ok(popupDescription);
+  assert.equal(
+    popupDescription.textContent,
+    firstCard.getAttribute("data-description")
+  );
+});
+
 test("home.html: product search trims whitespace, ignores case and restores all cards when cleared (#21)", () => {
   const { document, context, productCards } = loadHtmlApp("home.html");
   const input = document.getElementById("searchInput");
