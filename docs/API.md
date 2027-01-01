@@ -42,9 +42,10 @@ npm start
 
 ## Endpoints
 
+
 ### GET /api/health
 
-Liveness probe for uptime monitors.
+Liveness probe for uptime monitors. Supports an optional `details=true` query parameter to include additional server runtime information.
 
 ```bash
 curl http://localhost:5501/api/health
@@ -52,6 +53,16 @@ curl http://localhost:5501/api/health
 
 ```json
 { "status": "ok", "service": "zentro", "timestamp": "2026-12-10T02:00:00.000Z" }
+```
+
+```bash
+curl "http://localhost:5501/api/health?details=true"
+```
+
+```json
+{
+  "status": "ok", "service": "zentro", "timestamp": "2026-12-10T02:00:00.000Z", "uptimeSeconds": 120, "productCount": 16, "nodeVersion": "v22.13.1"
+}
 ```
 
 ### GET /api/products
