@@ -92,7 +92,21 @@ width:400px;
 text-align:center;
 }
 
+.popup-image-wrap{
+
+position:relative;
+
+margin:15px 0;
+}
+.popup-image-frame{
+
+overflow:hidden;
+
+border-radius:15px;
+}
 #popup-image{
+
+display:block;
 
 width:100%;
 
@@ -100,9 +114,48 @@ height:250px;
 
 object-fit:cover;
 
-border-radius:15px;
+cursor:zoom-in;
 
-margin:15px 0;
+transition:transform .3s ease;
+}
+#popup-image.zoomed{
+
+transform:scale(2);
+
+cursor:zoom-out;
+}
+#popup-zoom-btn{
+
+position:absolute;
+
+right:8px;
+
+bottom:8px;
+
+padding:8px 16px;
+
+border:1px solid #00c2ff;
+
+border-radius:10px;
+
+background:rgba(15,23,42,.85);
+
+color:#00c2ff;
+
+cursor:pointer;
+}
+#popup-zoom-btn[aria-pressed="true"]{
+
+background:#00c2ff;
+
+color:#0f172a;
+}
+@media (prefers-reduced-motion:reduce){
+
+#popup-image{
+
+transition:none;
+}
 }
 
 #close-popup{

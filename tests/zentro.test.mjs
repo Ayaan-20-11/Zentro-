@@ -880,6 +880,34 @@ test("home.html: popup image has a default empty alt in markup", () => {
   assert.match(home, /<img id="popup-image" alt="">/);
 });
 
+test("home.html: quick-view zoom toggles .zoomed and aria-pressed (#328)", () => {
+  const { context, document } = loadHtmlApp("home.html");
+  const image = document.getElementById("popup-image");
+  const button = document.getElementById("popup-zoom-btn");
+
+  context.toggleImageZoom();
+  assert.equal(image.classList.contains("zoomed"), true);
+  assert.equal(button.getAttribute("aria-pressed"), "true");
+
+  context.toggleImageZoom();
+  assert.equal(image.classList.contains("zoomed"), false);
+  assert.equal(button.getAttribute("aria-pressed"), "false");
+});
+
+test("home.html: quick-view zoom resets on close and on opening a product (#328)", () => {
+  const { context, document, productCards } = loadHtmlApp("home.html");
+  const image = document.getElementById("popup-image");
+  const button = document.getElementById("popup-zoom-btn");
+
+  for (const reset of [() => context.closePopup(), () => context.showProduct(productCards[1])]) {
+    context.showProduct(productCards[0]);
+    context.toggleImageZoom();
+    reset();
+    assert.equal(image.classList.contains("zoomed"), false);
+    assert.equal(button.getAttribute("aria-pressed"), "false");
+  }
+});
+
 test("home.html: showProduct sets #popup-image alt to the selected product and updates on every open", () => {
   const { document, context, productCards } = loadHtmlApp("home.html");
   const popupImage = document.getElementById("popup-image");
