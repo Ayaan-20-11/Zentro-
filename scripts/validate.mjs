@@ -181,6 +181,16 @@ function validateHtmlAndCss(files) {
       }
     }
 
+    // Every <img> must declare alt (empty alt="" is allowed for decorative images).
+    for (const imgTag of markup.match(/<img\b[^>]*>/gi) || []) {
+      const imgAttrs = new Set([...imgTag.replace(/=("[^"]*"|'[^']*')/g, "").matchAll(/\s([^\s=\/>]+)/g)].map((a) => a[1].toLowerCase()));
+      if (!imgAttrs.has("alt")) {
+        const srcMatch = /\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(imgTag);
+        const src = srcMatch ? srcMatch[1] ?? srcMatch[2] ?? srcMatch[3] : null;
+        fail(`<img> missing alt attribute in ${file}${src ? ` (src="${src}")` : ""}`);
+      }
+    }
+
     const attrRegex = /\b(?:src|href)=["']([^"']+)["']/g;
     while ((m = attrRegex.exec(html)) !== null) {
       checkLocalUrl(m[1], file);
