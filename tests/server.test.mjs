@@ -515,17 +515,24 @@ test("GET /api/stats handles custom and empty catalogs (#130)", async (t) => {
   });
 });
 
-test("createServer({ logger }) reports completed requests and stays silent otherwise (#131)", async (t) => {
+
+test("createServer({ logger }) reports completed requests and stays silent otherwise (#131, #275)", async (t) => {
   const entries = [];
   const custom = createServer({
     logger: (entry) => entries.push(entry),
   });
+
   await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
   t.after(() => new Promise((resolve) => custom.close(resolve)));
+
   const customBase = `http://127.0.0.1:${custom.address().port}`;
 
-  await fetch(`${customBase}/api/health`);
-  await fetch(`${customBase}/api/nope`);
+  const healthResponse = await fetch(`${customBase}/api/health`);
+  const nopeResponse = await fetch(`${customBase}/api/nope`);
+
+  // Capture request IDs from the response headers.
+  const healthRequestId = healthResponse.headers.get("x-request-id");
+  const nopeRequestId = nopeResponse.headers.get("x-request-id");
 
   // "finish" fires as the response drains; wait a tick for both entries.
   const deadline = Date.now() + 2000;
@@ -534,6 +541,7 @@ test("createServer({ logger }) reports completed requests and stays silent other
   }
 
   assert.equal(entries.length, 2);
+
   assert.deepEqual(
     entries.map((e) => [e.method, e.path, e.status]),
     [
@@ -541,10 +549,25 @@ test("createServer({ logger }) reports completed requests and stays silent other
       ["GET", "/api/nope", 404],
     ]
   );
+
   for (const entry of entries) {
     assert.equal(typeof entry.durationMs, "number");
     assert.ok(entry.durationMs >= 0);
+
+    // #275: Logger must include a valid requestId.
+    assert.equal(typeof entry.requestId, "string");
+    assert.match(entry.requestId, /^[A-Za-z0-9._-]{1,64}$/);
   }
+
+  // #275: Every response must contain its request ID.
+  assert.ok(healthRequestId);
+  assert.ok(nopeRequestId);
+
+  assert.equal(entries[0].requestId, healthRequestId);
+  assert.equal(entries[1].requestId, nopeRequestId);
+
+  // Independently generated IDs should be unique.
+  assert.notEqual(healthRequestId, nopeRequestId);
 });
 
 test("browser navigation 404s get the branded 404.html page (#134)", async () => {

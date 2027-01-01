@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { products as defaultProducts } from "./products.mjs";
 import { createOrdersStore } from "./orders-store.mjs";
+import crypto from "node:crypto";
 
 const MAX_ORDER_BODY_BYTES = 64 * 1024;
 const GZIP_MIN_BYTES = 1024;
@@ -1006,6 +1007,15 @@ export function createServer(options = {}) {
     const rawUrl = req.url || "/";
     const rawPath = rawUrl.split(/[?#]/)[0];
     const startedAt = Date.now();
+
+    const incomingRequestId = req.headers["x-request-id"];
+    const requestId = typeof incomingRequestId === "string" && 
+    /^[A-Za-z0-9._-]{1,64}$/.test(incomingRequestId)
+    ? incomingRequestId
+    : crypto.randomUUID();
+
+    res.setHeader("X-Request-Id", requestId);
+
     // Optional per-request logging: silent unless createServer({ logger }).
     if (logger) {
       res.on("finish", () => {
@@ -1014,6 +1024,7 @@ export function createServer(options = {}) {
           path: rawPath,
           status: res.statusCode,
           durationMs: Date.now() - startedAt,
+          requestId,
         });
       });
     }
