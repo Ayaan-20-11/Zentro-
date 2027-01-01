@@ -180,6 +180,23 @@ font-size:16px;
 outline:none;
 }
 
+.checkout-card textarea{
+padding:15px;
+border:none;
+border-radius:12px;
+font-size:16px;
+outline:none;
+resize:vertical;
+min-height:90px;
+}
+
+.notes-counter{
+margin-top:-12px;
+text-align:right;
+color:#cbd5e1;
+font-size:13px;
+}
+
 .checkout-card button{
 
 padding:15px;
@@ -265,7 +282,8 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 .search-box input:focus-visible,
-.checkout-card input:focus-visible{
+.checkout-card input:focus-visible,
+.checkout-card textarea:focus-visible{
 outline:2px solid #00c2ff;
 outline-offset:2px;
 }
@@ -303,6 +321,10 @@ inputmode="numeric"
 maxlength="10"
 autocomplete="tel-national"
 placeholder="Phone Number" id="phone"><label class="sr-only" for="phone">Phone Number</label>
+
+<label class="sr-only" for="delivery-notes">Delivery notes (optional)</label>
+<textarea id="delivery-notes" maxlength="200" placeholder="Delivery notes (optional)" aria-describedby="notes-counter" oninput="updateNotesCounter()"></textarea>
+<p id="notes-counter" class="notes-counter">0 / 200</p>
 
 <fieldset class="payment-methods">
 
@@ -367,6 +389,18 @@ DEFAULT_PAYMENT_METHOD;
 
 }
 
+function getDeliveryNotes(){
+const notes = document.getElementById("delivery-notes");
+return (notes && notes.value) || "";
+}
+
+function updateNotesCounter(){
+const counter = document.getElementById("notes-counter");
+if(counter){
+counter.textContent = getDeliveryNotes().length + " / 200";
+}
+}
+
 function placeOrder(){
 
 let customerName =
@@ -386,6 +420,14 @@ safeSetStorage(
 "lastOrder",
 safeGetStorage("cart")
 );
+
+const deliveryNotes = getDeliveryNotes().trim();
+
+if(deliveryNotes){
+safeSetStorage("lastOrderNotes", deliveryNotes);
+}else{
+safeRemoveStorage("lastOrderNotes");
+}
 
 safeRemoveStorage("cart");
 
