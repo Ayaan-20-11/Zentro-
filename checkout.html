@@ -302,7 +302,10 @@ type="tel"
 inputmode="numeric"
 maxlength="10"
 autocomplete="tel-national"
-placeholder="Phone Number" id="phone"><label class="sr-only" for="phone">Phone Number</label>
+placeholder="Phone Number" id="phone"
+pattern="[0-9]{10}"
+oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+<label class="sr-only" for="phone">Phone Number</label>
 
 <fieldset class="payment-methods">
 

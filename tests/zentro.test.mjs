@@ -757,13 +757,14 @@ test("index.html, home.html and checkout.html: every button declares a type", ()
   }
 });
 
+function readInputs(file) {
+  const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+  return (html.match(/<input\b[^>]*>/g) ?? []).map((tag) =>
+    Object.fromEntries(Array.from(tag.matchAll(/\s([\w-]+)="([^"]*)"/g), ([, key, value]) => [key, value]))
+  );
+}
+
 test("index.html and checkout.html: customer inputs provide autocomplete and telephone hints (#107)", () => {
-  const readInputs = (file) => {
-    const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
-    return (html.match(/<input\b[^>]*>/g) ?? []).map((tag) =>
-      Object.fromEntries(Array.from(tag.matchAll(/\s([\w-]+)="([^"]*)"/g), ([, key, value]) => [key, value]))
-    );
-  };
   const index = readInputs("index.html");
   const checkout = readInputs("checkout.html");
   const assertAttributes = (input, expected) => {
@@ -781,6 +782,25 @@ test("index.html and checkout.html: customer inputs provide autocomplete and tel
   assertAttributes(checkout.find((input) => input.id === "name"), { autocomplete: "name" });
   assertAttributes(checkout.find((input) => input.placeholder === "Address"), { autocomplete: "street-address" });
   assertAttributes(checkout.find((input) => input.placeholder === "Phone Number"), phoneAttributes);
+});
+
+test("checkout.html: phone input strips non-digits and declares a 10-digit pattern (#280)", () => {
+  const phone = readInputs("checkout.html").find((input) => input.id === "phone");
+  assert.ok(phone, "Expected checkout to have a #phone input");
+  assert.equal(phone.pattern, "[0-9]{10}");
+  assert.ok(phone.oninput, "Expected #phone to have an input handler");
+
+  const handleInput = vm.compileFunction(phone.oninput);
+  const cases = [
+    ["12a-34", "1234"],
+    ["0123456789", "0123456789"],
+    ["abc-!", ""],
+  ];
+  for (const [value, expected] of cases) {
+    const input = { value };
+    handleInput.call(input);
+    assert.equal(input.value, expected, `Unexpected phone value for ${JSON.stringify(value)}`);
+  }
 });
 
 test("home.html: getShippingProgress covers empty, partial, exact, over-threshold and invalid totals", () => {
