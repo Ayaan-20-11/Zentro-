@@ -45,14 +45,22 @@ test("products have unique kebab-case IDs and valid normalized fields (#184)", (
 test("products catalog stays in sync with names, prices, and images in home.html (#184)", () => {
   const html = fs.readFileSync(new URL("../home.html", import.meta.url), "utf8");
   const cardRegex =
-    /<div class="card product-card"[\s\S]*?<img\b[^>]*\bsrc="([^"]+)"[^>]*>[\s\S]*?<div class="price">\s*₹([\d,]+)\s*<\/div>[\s\S]*?addToCart\('([^']+)',(\d+)\)/g;
+    /<div class="card product-card">([\s\S]*?)<\/div>\s*<\/div>/g;
 
-  const htmlProducts = [...html.matchAll(cardRegex)].map((match) => ({
-    name: match[3],
-    price: Number(match[4]),
-    displayedPrice: Number(match[2].replaceAll(",", "")),
-    image: match[1],
-  }));
+    const htmlProducts = [...html.matchAll(cardRegex)].map((match) => {
+    const card = match[1];
+    const name = card.match(/<h3[^>]*>[\s\S]*?<button[^>]*>(.*?)<\/button>/)?.[1];
+    const price = card.match(/onclick="addToCart\('[^']+',(\d+),this\)"/)?.[1];
+    const displayedPrice = card.match(/<div class="price">₹([\d,]+)<\/div>/)?.[1];
+    const image = card.match(/<img[^>]+src="([^"]+)"/)?.[1];
+
+    return {
+      name,
+      price: Number(price),
+      displayedPrice: Number(displayedPrice?.replaceAll(",", "")),
+      image,
+    };
+  });
 
   assert.equal(htmlProducts.length, products.length);
   for (let i = 0; i < products.length; i += 1) {

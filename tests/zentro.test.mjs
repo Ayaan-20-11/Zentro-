@@ -1781,6 +1781,33 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
   context.closePopup();
   assert.equal(document.activeElement, popupTrigger);
 });
+test("home.html: Add To Cart button shows temporary Added feedback", () => {
+  const { context, timers } = loadHtmlApp("home.html");
+
+  const button = {
+    innerText: "Add To Cart",
+    addedTimeout: null,
+    classList: {
+      classes: new Set(),
+      add(name) { this.classes.add(name); },
+      remove(name) { this.classes.delete(name); },
+      contains(name) { return this.classes.has(name); },
+    },
+  };
+
+  context.addToCart("iPhone 16", 79999, button);
+
+  assert.equal(button.innerText, "Added ✓");
+  assert.equal(button.classList.contains("added"), true);
+
+  const timer = timers.find(timer => timer.ms === 1200);
+  assert.ok(timer);
+
+  timer.fn();
+
+  assert.equal(button.innerText, "Add To Cart");
+  assert.equal(button.classList.contains("added"), false);
+});
 
 test("verifying all 4 html pages declare lang='en'", () => {
   const pages = ["home.html", "success.html", "index.html", "checkout.html"];

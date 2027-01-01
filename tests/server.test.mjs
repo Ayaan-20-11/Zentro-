@@ -57,7 +57,8 @@ test("products catalog mirrors the 16 storefront cards with unique ids", () => {
 
 test("catalog stays in sync with the product cards in home.html", () => {
   const html = fs.readFileSync(new URL("../home.html", import.meta.url), "utf8");
-  const fromHtml = [...html.matchAll(/addToCart\('([^']+)',(\d+)\)/g)].map((m) => [m[1], Number(m[2])]);
+  const fromHtml = [...html.matchAll(/addToCart\('([^']+)',\s*(\d+),\s*this\)/g)]
+  .map((m) => [m[1], Number(m[2])]);
   const fromCatalog = products.map((p) => [p.name, p.price]);
   assert.deepEqual(fromCatalog, fromHtml);
 });

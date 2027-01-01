@@ -540,6 +540,13 @@ padding:0 2px;
     white-space: nowrap;
     border: 0;
 }
+.card button.added,
+.card button.added:hover {
+    background: #22c55e;
+    color: white;
+    box-shadow: 0 0 20px rgba(34, 197, 94, 0.35);
+    transform: none;
+}
 
 /* Suggested Search chips inside empty search state (#223) */
 .suggested-searches {
