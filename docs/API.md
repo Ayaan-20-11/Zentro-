@@ -40,6 +40,10 @@ npm start
   | `404` | `{ "error": "Product not found" }` | Unknown product id |
   | `405` | `{ "error": "Method Not Allowed" }` | Unsupported method |
 
+- Every HTTP response includes an `X-Request-Id` header. A valid incoming request ID (1–64 characters matching `[A-Za-z0-9._-]`) is reused; otherwise, the server generates a UUID.
+
+- When `createServer({ logger })` is configured, the same request ID is included in the logger entry as `requestId`.
+
 ## Endpoints
 
 ### GET /api/health
