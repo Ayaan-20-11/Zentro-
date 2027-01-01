@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createOrdersStore } from "../server/orders-store.mjs";
+import { createOrdersStore, getStatusHistory } from "../server/orders-store.mjs";
 
 function createTempStore(t, fileName = "orders.json") {
   const tempDir = fs.mkdtempSync(
@@ -133,4 +133,77 @@ test("Status persists and terminal orders stay unchanged (#215)", (t) => {
 
     assert.deepEqual(reopened.getOrderById(status), order);
   }
+});
+
+test("statusHistory records creation and every valid transition on disk (#326)", (t) => {
+  const { store, filePath } = createTempStore(t);
+  const createdAt = "2026-12-01T10:00:00.000Z";
+
+  const created = store.createOrder({ orderId: "ZT1", status: "confirmed", createdAt });
+  assert.deepEqual(created.statusHistory, [{ status: "confirmed", at: createdAt }]);
+
+  for (const status of ["processing", "shipped", "delivered"]) {
+    const updated = store.updateOrderStatus("ZT1", status);
+    assert.deepEqual(updated.statusHistory.at(-1), { status, at: updated.updatedAt });
+  }
+
+  const { statusHistory } = createOrdersStore({ filePath }).getOrderById("ZT1");
+  assert.deepEqual(
+    statusHistory.map((entry) => entry.status),
+    ["confirmed", "processing", "shipped", "delivered"]
+  );
+  const times = statusHistory.map((entry) => Date.parse(entry.at));
+  assert.deepEqual(times, [...times].sort((a, b) => a - b));
+});
+
+test("a rejected transition leaves statusHistory unchanged (#326)", (t) => {
+  const { store } = createTempStore(t);
+  const { statusHistory } = store.createOrder({ orderId: "ZT1", status: "confirmed" });
+  assert.equal(new Date(statusHistory[0].at).toISOString(), statusHistory[0].at);
+
+  assert.throws(() => store.updateOrderStatus("ZT1", "delivered"), {
+    code: "INVALID_STATUS_TRANSITION",
+  });
+  assert.deepEqual(store.getOrderById("ZT1").statusHistory, statusHistory);
+});
+
+test("updating a legacy order keeps its previous status in statusHistory (#326)", (t) => {
+  const { store, filePath } = createTempStore(t);
+  const createdAt = "2026-12-01T10:00:00.000Z";
+  const updatedAt = "2026-12-02T10:00:00.000Z";
+  fs.writeFileSync(
+    filePath,
+    JSON.stringify({
+      orders: [
+        { orderId: "ZT1", status: "confirmed", createdAt },
+        { orderId: "ZT2", status: "processing", createdAt, updatedAt },
+      ],
+    })
+  );
+
+  const first = store.updateOrderStatus("ZT1", "processing");
+  assert.deepEqual(first.statusHistory, [
+    { status: "confirmed", at: createdAt },
+    { status: "processing", at: first.updatedAt },
+  ]);
+
+  const second = store.updateOrderStatus("ZT2", "shipped");
+  assert.deepEqual(second.statusHistory, [
+    { status: "processing", at: updatedAt },
+    { status: "shipped", at: second.updatedAt },
+  ]);
+});
+
+test("getStatusHistory synthesizes an entry for legacy orders (#326)", () => {
+  const status = "processing";
+  const createdAt = "2026-12-01T10:00:00.000Z";
+  const updatedAt = "2026-12-02T10:00:00.000Z";
+
+  assert.deepEqual(getStatusHistory({ status, createdAt, updatedAt }), [{ status, at: updatedAt }]);
+  assert.deepEqual(getStatusHistory({ status, createdAt }), [{ status, at: createdAt }]);
+  assert.deepEqual(getStatusHistory({ status }), [{ status, at: null }]);
+  assert.deepEqual(getStatusHistory({ status, createdAt, statusHistory: "invalid" }), [
+    { status, at: createdAt },
+  ]);
+  assert.deepEqual(getStatusHistory({ orderId: "ZT1" }), []);
 });

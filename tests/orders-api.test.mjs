@@ -500,3 +500,99 @@ test("POST /api/orders recreates order if cached Idempotency-Key order was delet
     assert.notEqual(retryOrder.orderId, firstOrder.orderId);
   });
 });
+
+// Uses its own server: the shared one has nearly spent its order rate limit by now.
+async function startHistoryServer(t, orders = []) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zentro-history-"));
+  const filePath = path.join(dir, "orders.json");
+  fs.writeFileSync(filePath, JSON.stringify({ orders }));
+  const custom = createServer({ ordersFilePath: filePath, orderRateLimit: false });
+  await new Promise((resolve) => custom.listen(0, "127.0.0.1", resolve));
+  t.after(async () => {
+    await new Promise((resolve) => custom.close(resolve));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  return `http://127.0.0.1:${custom.address().port}`;
+}
+
+test("GET /api/orders/:id/history returns the full status timeline (#326)", async (t) => {
+  const customBase = await startHistoryServer(t);
+  const headers = { "Content-Type": "application/json" };
+  const createRes = await fetch(`${customBase}/api/orders`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(validPayload()),
+  });
+  assert.equal(createRes.status, 201);
+  const created = await createRes.json();
+  const orderUrl = `${customBase}/api/orders/${created.orderId}`;
+
+  const initial = await fetch(`${orderUrl}/history`);
+  assert.equal(initial.status, 200);
+  assert.deepEqual(await initial.json(), {
+    orderId: created.orderId,
+    currentStatus: "confirmed",
+    history: [{ status: "confirmed", at: created.createdAt }],
+  });
+
+  const updated = [];
+  for (const status of ["processing", "shipped"]) {
+    const res = await fetch(orderUrl, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ status }),
+    });
+    assert.equal(res.status, 200);
+    updated.push(await res.json());
+  }
+
+  assert.deepEqual(await (await fetch(`${orderUrl}/history`)).json(), {
+    orderId: created.orderId,
+    currentStatus: "shipped",
+    history: [
+      { status: "confirmed", at: created.createdAt },
+      { status: "processing", at: updated[0].updatedAt },
+      { status: "shipped", at: updated[1].updatedAt },
+    ],
+  });
+});
+
+test("GET/HEAD /api/orders/:id/history support legacy orders without statusHistory (#326)", async (t) => {
+  const createdAt = "2026-12-01T10:00:00.000Z";
+  const customBase = await startHistoryServer(t, [
+    { orderId: "ZT1", status: "confirmed", createdAt },
+  ]);
+
+  const get = await fetch(`${customBase}/api/orders/ZT1/history`);
+  assert.equal(get.status, 200);
+  assert.deepEqual(await get.json(), {
+    orderId: "ZT1",
+    currentStatus: "confirmed",
+    history: [{ status: "confirmed", at: createdAt }],
+  });
+
+  const head = await fetch(`${customBase}/api/orders/ZT1/history`, { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
+  assert.equal(head.headers.get("content-type"), get.headers.get("content-type"));
+  assert.equal(head.headers.get("content-length"), get.headers.get("content-length"));
+});
+
+test("/api/orders/:id/history returns 400, 404 and 405 properly (#326)", async (t) => {
+  const customBase = await startHistoryServer(t, [{ orderId: "ZT1", status: "confirmed" }]);
+
+  const malformed = await fetch(`${customBase}/api/orders/%E0%A4%A/history`);
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(await malformed.json(), { error: "Invalid order ID encoding" });
+
+  const missing = await fetch(`${customBase}/api/orders/ZT404/history`);
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), { error: "Order not found" });
+
+  for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+    const res = await fetch(`${customBase}/api/orders/ZT1/history`, { method });
+    assert.equal(res.status, 405, method);
+    assert.equal(res.headers.get("allow"), "GET, HEAD");
+    assert.deepEqual(await res.json(), { error: "Method Not Allowed" });
+  }
+});
