@@ -1586,6 +1586,13 @@ document.querySelectorAll(".product-card").forEach(function (card) {
         applyImageFallback(this);
     };
 
+    // Mouse shortcut only: keyboard users already have the title button.
+    image.addEventListener("click", function () {
+        // Focus the title so closing the popup returns focus to this card.
+        card.querySelector("h3 button")?.focus({ preventScroll: true });
+        showProduct(card);
+    });
+
     // Handle an image that failed before the handler was attached.
     if (image.complete && image.naturalWidth === 0) {
         applyImageFallback(image);

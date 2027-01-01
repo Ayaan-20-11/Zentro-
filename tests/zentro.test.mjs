@@ -1782,6 +1782,23 @@ test("home.html: keyboard Tab and Shift+Tab trap focus inside #product-popup and
   assert.equal(document.activeElement, popupTrigger);
 });
 
+test("home.html: clicking a product image opens its quick view (#283)", () => {
+  const { document, productCards } = loadHtmlApp("home.html");
+
+  for (const card of productCards.slice(0, 2)) {
+    const image = card.querySelector("img");
+    image.dispatchEvent({ type: "click" });
+
+    assert.equal(document.getElementById("product-popup").style.display, "flex");
+    assert.equal(document.getElementById("popup-title").innerText, card.querySelector("h3").innerText);
+    assert.equal(document.getElementById("popup-price").innerText, card.querySelector(".price").innerText);
+    assert.equal(document.getElementById("popup-image").src, image.src);
+  }
+
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.match(css, /\.product-card img\s*\{[^}]*z-index:\s*1;[^}]*cursor:\s*pointer;/);
+});
+
 test("verifying all 4 html pages declare lang='en'", () => {
   const pages = ["home.html", "success.html", "index.html", "checkout.html"];
 

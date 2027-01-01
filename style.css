@@ -508,6 +508,13 @@ padding:0 2px;
 }
 
 
+/* Product photo opens Quick View (#283): sit above the title overlay */
+.product-card img {
+    position: relative;
+    z-index: 1;
+    cursor: pointer;
+}
+
 /* Live "In Cart: N" badge on product cards (issue #57) */
 .product-card {
     position: relative;
