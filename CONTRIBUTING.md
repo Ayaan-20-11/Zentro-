@@ -236,6 +236,8 @@ Follow the conventions derived from Zentro's zero-dependency frontend and Node.j
 
 Zentro uses two lightweight, zero-dependency automated suites in addition to manual browser verification.
 
+See the [architecture guide](docs/ARCHITECTURE.md) for the storefront page flow, storage schema and an example of writing a test using the DOM harness.
+
 ### Automated Checks
 
 | Test Name | Purpose | Prerequisites | Exact Execution Command | Expected Result | What Failure Means |
