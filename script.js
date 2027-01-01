@@ -1,3 +1,4 @@
+
 // storage.js may not have loaded before script.js: prefer safeGetStorage
 // when available, and fall back to a direct (guarded) read otherwise, so
 // a throwing localStorage.getItem never crashes cart/scroll listeners.
@@ -24,6 +25,7 @@ welcomeUser.innerText =
 "Welcome, " + trimmedName + " 👋";
 
 }
+
 let cartTrigger = null;
 
 function openCart(){
@@ -148,6 +150,61 @@ first.focus();
 }
 });
 }
+
+// Keyboard shortcuts for the search bar.
+if(typeof document.addEventListener === "function"){
+document.addEventListener("keydown", function(event){
+
+    // Handle the "/" shortcut.
+    if (event.key === "/") {
+
+        const activeElement = document.activeElement;
+
+        // Do not interrupt typing in editable elements.
+        const isTyping =
+            activeElement &&
+            (
+                activeElement.tagName === "INPUT" ||
+                activeElement.tagName === "TEXTAREA" ||
+                activeElement.tagName === "SELECT" ||
+                activeElement.isContentEditable
+            );
+
+        // Ignore shortcuts with Ctrl, Alt or Meta.
+        if (
+            isTyping ||
+            event.ctrlKey ||
+            event.altKey ||
+            event.metaKey
+        ) {
+            return;
+        }
+
+        // Do not activate search while a modal is open.
+        if (getActiveModalDialog()) {
+            return;
+        }
+
+        const searchInput = document.getElementById("searchInput");
+
+        if (searchInput) {
+            event.preventDefault();
+            searchInput.focus();
+        }
+    }
+
+    // Handle Escape when the search field is focused.
+    if (
+        event.key === "Escape" &&
+        document.activeElement?.id === "searchInput"
+    ) {
+        event.preventDefault();
+        document.activeElement.blur();
+    }
+
+});
+}
+
 window.addEventListener("scroll", function(){
 
 let reveals =
@@ -170,9 +227,11 @@ item.classList.add("active");
 });
 
 });
+
 window.dispatchEvent(
 new Event("scroll")
 );
+
 function reveal(){
 
 let reveals =
