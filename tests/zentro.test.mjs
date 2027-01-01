@@ -451,12 +451,14 @@ test("checkout.html and success.html: selected payment method is saved and shown
   assert.equal(line.hidden, false);
 });
 
-test("checkout.html: payment method defaults to Cash on Delivery when nothing is selected (#69)", () => {
+test("checkout.html: invalid cart does not save payment method or redirect (#340)", () => {
   const checkout = loadHtmlApp("checkout.html", { cart: "[]" });
 
   checkout.context.placeOrder();
 
-  assert.equal(checkout.localStorage.getItem("lastPaymentMethod"), "Cash on Delivery (COD)");
+  assert.equal(checkout.localStorage.getItem("lastPaymentMethod"), null);
+  assert.equal(checkout.window.location.href, "checkout.html");
+  assert.equal(checkout.document.getElementById("checkout-message").hidden, false);
 });
 
 test("checkout.html: renders an accessible demo payment fieldset with a disclaimer (#69)", () => {
@@ -1350,7 +1352,7 @@ test("script.js initializes when localStorage.getItem throws SecurityError (#144
   assert.equal(document.getElementById("cart-count").innerText, 0);
 });
 
-test("checkout.html placeOrder completes when localStorage.getItem throws (#144)", () => {
+test("checkout.html placeOrder handles localStorage errors safely (#340)", () => {
   const throwingStorage = {
     getItem() {
       throw new Error("Simulated SecurityError");
@@ -1362,7 +1364,8 @@ test("checkout.html placeOrder completes when localStorage.getItem throws (#144)
 
   app.document.getElementById("name").value = "Demo Shopper";
   assert.doesNotThrow(() => app.context.placeOrder());
-  assert.equal(app.window.location.href, "success.html");
+  assert.equal(app.window.location.href, "checkout.html");
+  assert.equal(app.document.getElementById("checkout-message").hidden, false);
 });
 
 test("home.html: skip link is the first focusable element and targets a focusable main (#70)", () => {
