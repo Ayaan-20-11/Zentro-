@@ -5,7 +5,9 @@ position:fixed;
 top:0;
 right:-400px;
 
-width:350px;
+width: min(350px, 100%);
+max-width: 100%;
+box-sizing: border-box;
 height:100vh;
 
 background:#111827;
@@ -79,17 +81,21 @@ align-items:center;
 z-index:99999;
 }
 
-#popup-content{
+#popup-content {
 
-background:#111827;
+    background: #111827;
 
-padding:30px;
+    padding: 30px;
 
-border-radius:20px;
+    border-radius: 20px;
 
-width:400px;
+    width: min(400px, 92%);
 
-text-align:center;
+    max-width: 100%;
+
+    box-sizing: border-box;
+
+    text-align: center;
 }
 
 #popup-image{

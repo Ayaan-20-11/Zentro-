@@ -334,20 +334,21 @@ background-position:left;
 }
 
 }
-.stats{
+.stats {
 
-display:flex;
+    display: flex;
 
-justify-content:center;
+    flex-wrap: wrap;
 
-gap:100px;
+    justify-content: center;
 
-padding:60px;
+    gap: 60px;
 
-background:#111827;
+    padding: 60px 30px;
 
-text-align:center;
+    background: #111827;
 
+    text-align: center;
 }
 
 .stats h2{
@@ -403,7 +404,7 @@ transform:translateY(0);
 
 }
 @media(max-width:768px){
-    
+
 
 nav{
 
@@ -429,6 +430,14 @@ font-size:2.5rem;
 
 padding:20px;
 
+}
+.stats {
+    gap: 30px;
+    padding: 40px 20px;
+}
+
+.stats h2 {
+    font-size: 2rem;
 }
 
 }
@@ -1478,6 +1487,7 @@ trigger.focus();
 }
 
 }
+
 function animateCounters(){
 
 const counters =
@@ -1573,6 +1583,17 @@ document.addEventListener("DOMContentLoaded", function(){
 
 loadCart();
 checkApiHealth();
+
+const productPopup = document.getElementById("product-popup");
+
+if (productPopup) {
+    productPopup.addEventListener("click", function(event) {
+        if (event.target === productPopup) {
+            closePopup();
+        }
+    });
+}
+
 
 // Attach fallback handling to every product card image.
 document.querySelectorAll(".product-card").forEach(function (card) {
