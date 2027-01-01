@@ -237,6 +237,30 @@ transition:.3s;
 transform:translateX(5px);
 }
 
+#saved-for-later{
+margin:24px 0;
+}
+
+#saved-for-later-items div{
+background:#1e293b;
+padding:12px;
+margin-top:10px;
+border-radius:12px;
+}
+
+#saved-for-later-items button{
+margin:8px 8px 0 0;
+}
+
+#cart-sidebar .save-later-btn{
+display:block;
+margin-top:8px;
+padding:6px 10px;
+background:transparent;
+border:1px solid #00c2ff;
+color:#00c2ff;
+}
+
 .cart-empty{
 
 display:flex;
