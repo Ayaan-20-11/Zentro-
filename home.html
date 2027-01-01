@@ -10,9 +10,7 @@
 
 <style>
 html{
-
 scroll-behavior:smooth;
-
 }
 *{
 margin:0;
@@ -22,135 +20,104 @@ font-family:'Poppins',sans-serif;
 }
 
 body{
-background:#0f172a;
-color:white;
+background:var(--bg-primary);
+color:var(--text-primary);
 }
 
 /* Navbar */
 
 nav{
-
 display:flex;
 justify-content:space-between;
 align-items:center;
-
 padding:20px 60px;
-
-background:#111827;
-
+background:var(--bg-nav);
+border-bottom:1px solid var(--border-color);
 position:sticky;
 top:0;
-
 z-index:1000;
-
 box-shadow:
 0 5px 25px rgba(0,0,0,.25);
 }
 
 .logo{
-
 font-size:2rem;
 font-weight:700;
-
-color:#00c2ff;
+color:var(--accent);
 }
 
 .search-box{
-
 width:40%;
 }
 
 .search-box input{
-
 width:100%;
-
 padding:12px;
-
-border:none;
-
+border:1px solid var(--border-color);
+background:var(--input-bg);
+color:var(--input-text);
 outline:none;
-
 border-radius:12px;
 }
 
 .icons{
-
 display:flex;
 align-items:center;
 gap:20px;
-
 font-size:1.5rem;
 }
 
 /* Hero */
 
 .hero{
-
 height:75vh;
-
 display:flex;
 justify-content:center;
 align-items:center;
 flex-direction:column;
-
 text-align:center;
-
 background:
 linear-gradient(
 rgba(0,0,0,.45),
 rgba(0,0,0,.45)
 ),
 url("hero-bg.jpg");
-
 background-size:cover;
-
 background-position:center;
+color:#ffffff;
 }
 
 .hero h1{
-
 font-size:4rem;
-
 margin-bottom:20px;
-
 animation:
 glow 3s infinite alternate;
-
 padding:12px 25px;
-
 background:rgba(0,0,0,.15);
-
 backdrop-filter:blur(8px);
-
 border-radius:20px;
+color:#ffffff;
 }
 
 .hero p{
-
 font-size:1.2rem;
-
 opacity:.8;
+color:#ffffff;
 }
 
 /* Products */
 
 .section-title{
-
 padding:40px 60px 20px;
-
 font-size:2rem;
 font-weight:600;
 }
 
 .products{
-
 display:grid;
-
 grid-template-columns:
 repeat(auto-fit,minmax(250px,1fr));
-
 gap:25px;
-
 padding:20px 60px 60px;
 }
 
@@ -172,46 +139,36 @@ padding:20px 60px 60px;
 }
 
 .card{
-
-background:#1e293b;
-
+background:var(--bg-surface);
+border:1px solid var(--border-color);
 border-radius:20px;
-
 overflow:hidden;
-
 transition:all .4s ease;
 }
 
 .card:hover{
-
 transform:
 translateY(-15px)
 scale(1.03);
-
 box-shadow:
 0 20px 40px
 rgba(0,194,255,.3);
 }
 
 @keyframes card-img-shimmer{
-
 0%{
 background-position:-200% 0;
 }
-
 100%{
 background-position:200% 0;
 }
-
 }
 
 .card img{
-
 width:100%;
 height:220px;
 transition:.5s;
 object-fit:cover;
-
 background:
 linear-gradient(
 90deg,
@@ -221,218 +178,140 @@ linear-gradient(
 #1e293b 65%,
 #0f172a 100%
 );
-
 background-size:200% 100%;
-
 animation:
 card-img-shimmer 1.4s
 ease-in-out infinite;
 }
 .card:hover img{
-
 transform:scale(1.08);
-
 }
 /* Fallback styling when a product image cannot load */
 .card img.image-fallback,
 #popup-image.image-fallback {
     object-fit: contain;
-    background: #1e293b;
+    background: var(--bg-surface);
     animation: none;
     transform: none;
     padding: 20px;
 }
 
 .card-content{
-
 padding:20px;
 }
 
 .card h3{
-
 margin-bottom:10px;
 }
 
 .price{
-
-color:#00c2ff;
-
+color:var(--accent);
 font-size:1.2rem;
 font-weight:600;
-
 margin-bottom:15px;
 }
 
 .card button{
-
 width:100%;
-
 padding:12px;
-
 border:none;
-
 border-radius:10px;
-
-background:#00c2ff;
-
+background:var(--accent);
 color:white;
-
 font-weight:600;
-
 cursor:pointer;
-
 transition:.3s;
-
 }
 .card button:hover{
-
 transform:translateY(-3px);
-
 box-shadow:
 0 0 20px rgba(0,194,255,.5);
-
 }
 
 /* Mobile */
 
 @keyframes glow{
-
 from{
-
 text-shadow:
 0 0 10px #00c2ff;
-
 }
-
 to{
-
 text-shadow:
 0 0 40px #00c2ff,
 0 0 80px #00c2ff;
-
 }
-
 }
 @keyframes heroMove{
-
 0%{
-
 background-position:left;
-
 }
-
 50%{
-
 background-position:right;
-
 }
-
 100%{
-
 background-position:left;
-
 }
-
 }
 .stats{
-
 display:flex;
-
 justify-content:center;
-
 gap:100px;
-
 padding:60px;
-
-background:#111827;
-
+background:var(--bg-nav);
+border-top:1px solid var(--border-color);
+border-bottom:1px solid var(--border-color);
 text-align:center;
-
 }
 
 .stats h2{
-
 font-size:3rem;
-
-color:#00c2ff;
-
+color:var(--accent);
 }
 
 .stats p{
-
 opacity:.8;
-
 margin-top:10px;
-
 }
 #toast{
-
 position:fixed;
-
 bottom:30px;
 right:30px;
-
-background:#00c2ff;
-
+background:var(--accent);
 color:white;
-
 padding:15px 25px;
-
 border-radius:12px;
-
 font-weight:600;
-
 box-shadow:
 0 10px 30px rgba(0,194,255,.4);
-
 opacity:0;
-
 transform:translateY(20px);
-
 transition:.4s;
-
 z-index:9999;
-
 }
 
 #toast.show{
-
 opacity:1;
-
 transform:translateY(0);
-
 }
 @media(max-width:768px){
-    
-
 nav{
-
 padding:20px;
 flex-direction:column;
 gap:15px;
-
 }
 
 .search-box{
-
 width:100%;
-
 }
 
 .hero h1{
-
 font-size:2.5rem;
-
 }
 
 .products{
-
 padding:20px;
-
 }
-
 }
-
 
 /* Keyboard accessibility (#14) */
 
@@ -471,7 +350,6 @@ transform:translate(-50%,0);
 }
 
 @media(max-width:768px){
-
 .card .quick-view-badge{
 top:88px;
 padding:6px 12px;
@@ -480,7 +358,6 @@ max-width:calc(100% - 24px);
 overflow:hidden;
 text-overflow:ellipsis;
 }
-
 }
 
 .card h3 button{
@@ -524,12 +401,12 @@ a:focus-visible,
 input:focus-visible,
 .search-box input:focus-visible,
 .checkout-card input:focus-visible{
-outline:2px solid #00c2ff;
+outline:2px solid var(--accent);
 outline-offset:2px;
 }
 
 #reset-cart-btn {
-    background:#00c2ff;
+    background:var(--accent);
     color:#0f172a;
     font-weight:600;
     border:none;
@@ -539,12 +416,17 @@ outline-offset:2px;
     cursor:pointer;
 }
 
-#reset-cart-btn:hover {
-    background:#00b0e6;
+[data-theme="light"] #reset-cart-btn {
+    color:#ffffff;
 }
 
-
+#reset-cart-btn:hover {
+    background:var(--accent-hover);
+}
 </style>
+
+
+
 </head>
 <body>
 
@@ -578,6 +460,7 @@ oninput="searchProducts()">
 <button id="reset-cart-btn" type="button" onclick="clearCart()">
 Reset
 </button>
+<button id="theme-toggle" type="button" aria-label="Switch to light mode">☀️</button>
 
 <span>👤</span>
 
@@ -1636,7 +1519,63 @@ loadCart();
 }
 
 });
+let storedTheme = "";
+if (typeof safeGetStorage === "function") {
+  storedTheme = safeGetStorage("zentroTheme", "") || "";
+} else {
+  try {
+    storedTheme = localStorage.getItem("zentroTheme") || "";
+  } catch {}
+}
+
+let mode = storedTheme === "light" ? "light" : "dark";
+let toggle = document.getElementById("theme-toggle");
+
+function applyTheme(currentMode) {
+  if (document.documentElement && typeof document.documentElement.setAttribute === "function") {
+    document.documentElement.setAttribute("data-theme", currentMode);
+  }
+  if (toggle) {
+    if (currentMode === "light") {
+      toggle.textContent = "🌙";
+      if (typeof toggle.setAttribute === "function") {
+        toggle.setAttribute("aria-label", "Switch to dark mode");
+      }
+    } else {
+      toggle.textContent = "☀️";
+      if (typeof toggle.setAttribute === "function") {
+        toggle.setAttribute("aria-label", "Switch to light mode");
+      }
+    }
+  }
+}
+
+applyTheme(mode);
+
+if (toggle && typeof toggle.addEventListener === "function") {
+  toggle.addEventListener("click", function () {
+    if (mode === "dark") {
+      mode = "light";
+    } else {
+      mode = "dark";
+    }
+
+    applyTheme(mode);
+
+    if (typeof safeSetStorage === "function") {
+      safeSetStorage("zentroTheme", mode);
+    } else {
+      try {
+        localStorage.setItem("zentroTheme", mode);
+      } catch {}
+    }
+  });
+}
+
+
+
 </script>
+
 <script src="script.js"></script>
 <div id="cart-sidebar" role="dialog" aria-modal="true" aria-labelledby="cart-title" aria-hidden="true">
 
