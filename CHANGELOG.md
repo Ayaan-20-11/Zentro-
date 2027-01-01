@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - Added a Node.js backend server and JSON API endpoints for health checks, products, categories, related products, and catalog statistics.
 - Added product search highlighting and improved catalog interactions.
+- Added a clear button to the product search and a visible count of matching products.
 - Added a free-shipping progress indicator and a quick-view quantity selector.
 - Added API documentation and a branded 404 page.
 - Added cross-tab cart synchronization.

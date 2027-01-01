@@ -57,6 +57,7 @@ color:#00c2ff;
 
 .search-box{
 
+position:relative;
 width:40%;
 }
 
@@ -71,6 +72,47 @@ border:none;
 outline:none;
 
 border-radius:12px;
+}
+
+#searchInput{
+padding-right:44px;
+}
+
+/* Chrome and Safari draw their own × in search inputs. */
+#searchInput::-webkit-search-cancel-button{
+-webkit-appearance:none;
+appearance:none;
+}
+
+.search-clear{
+position:absolute;
+top:50%;
+right:6px;
+transform:translateY(-50%);
+width:32px;
+height:32px;
+border:none;
+border-radius:50%;
+background:transparent;
+color:#475569;
+font-size:1.4rem;
+line-height:1;
+cursor:pointer;
+}
+
+.search-clear:hover{
+background:#e2e8f0;
+color:#0f172a;
+}
+
+.search-clear[hidden]{
+display:none;
+}
+
+.search-status{
+grid-column:1 / -1;
+color:#94a3b8;
+font-size:0.95rem;
 }
 
 .icons{
@@ -564,6 +606,7 @@ id="searchInput"
 aria-label="Search products"
 placeholder="Search products..."
 oninput="searchProducts()">
+<button type="button" id="search-clear" class="search-clear" aria-label="Clear search" onclick="clearSearch()" hidden>×</button>
 
 </div>
 <div id="welcome-user"></div>
@@ -628,6 +671,7 @@ Premium Shopping Experience For Everyone
 </h2>
 
 <div class="products reveal">
+<p id="search-status" class="search-status" role="status" aria-live="polite" aria-atomic="true"></p>
 
 <div class="card product-card">
 <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9" alt="iPhone 16">
@@ -835,7 +879,6 @@ Premium Shopping Experience For Everyone
 <button type="button" onclick="addToCart('Luxury Watch',12999)">Add To Cart</button>
 </div>
 </div>
-<p id="search-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 <p id="no-results" role="status"></p>
 <div id="suggested-searches" class="suggested-searches" hidden>
 <span class="suggested-searches-label">Try searching for:</span>
@@ -1249,7 +1292,8 @@ function setTitleTextWithHighlight(target, title, input){
     target.appendChild(document.createTextNode(title.slice(index + input.length)));
 }
 function searchProducts(){
-    const query = document.getElementById("searchInput").value.trim();
+    const value = document.getElementById("searchInput").value;
+    const query = value.trim();
     const input = query.toLowerCase();
     const products = document.querySelectorAll(".product-card");
     let matches = 0;
@@ -1285,10 +1329,21 @@ function searchProducts(){
             : `Showing ${matches} of ${products.length} products`;
     }
 
+    const clearButton = document.getElementById("search-clear");
+    if(clearButton){
+        clearButton.hidden = value === "";
+    }
+
     const suggestedSearches = document.getElementById("suggested-searches");
     if(suggestedSearches){
         suggestedSearches.hidden = matches !== 0;
     }
+}
+function clearSearch(){
+    const input = document.getElementById("searchInput");
+    input.value = "";
+    searchProducts();
+    input.focus();
 }
 function applySuggestedSearch(term){
     const input = document.getElementById("searchInput");
@@ -1572,6 +1627,7 @@ statusEl.classList.add("connected");
 document.addEventListener("DOMContentLoaded", function(){
 
 loadCart();
+searchProducts();
 checkApiHealth();
 
 // Attach fallback handling to every product card image.
