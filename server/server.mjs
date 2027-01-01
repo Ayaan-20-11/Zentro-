@@ -9,6 +9,7 @@
 //   POST /api/orders
 //   GET  /api/orders
 //   GET  /api/orders/:id
+//   GET  /api/orders/:id/history
 //
 // The storefront pages keep working without this server (any static file
 // server will do); the server only adds the API.
@@ -19,7 +20,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { products as defaultProducts } from "./products.mjs";
-import { createOrdersStore } from "./orders-store.mjs";
+import { createOrdersStore, getStatusHistory } from "./orders-store.mjs";
 
 const MAX_ORDER_BODY_BYTES = 64 * 1024;
 const GZIP_MIN_BYTES = 1024;
@@ -538,6 +539,26 @@ if (segments.length === 2 && req.method === "PATCH") {
       return sendJson(res, 404, { error: "Order not found" });
     }
     return sendJson(res, 200, { deleted: true, order: deleted });
+  }
+
+  // GET/HEAD /api/orders/:id/history
+  if (segments.length === 3 && segments[2] === "history") {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return sendJson(res, 405, { error: "Method Not Allowed" }, { Allow: "GET, HEAD" });
+    }
+    const id = decodeSegment(segments[1]);
+    if (id === null) {
+      return sendJson(res, 400, { error: "Invalid order ID encoding" });
+    }
+    const order = ordersStore.getOrderById(id);
+    if (!order) {
+      return sendJson(res, 404, { error: "Order not found" });
+    }
+    return sendJson(res, 200, {
+      orderId: order.orderId,
+      currentStatus: order.status,
+      history: getStatusHistory(order),
+    });
   }
 
   if (segments[0] === "orders") {

@@ -69,7 +69,7 @@ curl -X POST http://localhost:5501/api/orders \
 
 **201 Created**
 
-The response contains the created order. The server generates `orderId` and `createdAt`, and sets the order status to `confirmed`.
+The response contains the created order. The server generates `orderId` and `createdAt`, sets the order status to `confirmed`, and records that status as the first `statusHistory` entry. Every later status change adds another entry.
 
 ```json
 {
@@ -88,7 +88,10 @@ The response contains the created order. The server generates `orderId` and `cre
   "freeDelivery": true,
   "total": 9998,
   "status": "confirmed",
-  "createdAt": "2026-12-16T10:30:00.000Z"
+  "createdAt": "2026-12-16T10:30:00.000Z",
+  "statusHistory": [
+    { "status": "confirmed", "at": "2026-12-16T10:30:00.000Z" }
+  ]
 }
 ```
 
@@ -124,7 +127,10 @@ curl http://localhost:5501/api/orders
       "freeDelivery": true,
       "total": 9998,
       "status": "confirmed",
-      "createdAt": "2026-12-16T10:30:00.000Z"
+      "createdAt": "2026-12-16T10:30:00.000Z",
+      "statusHistory": [
+        { "status": "confirmed", "at": "2026-12-16T10:30:00.000Z" }
+      ]
     }
   ]
 }
@@ -174,7 +180,10 @@ When either `page` or `limit` is supplied, the response includes pagination meta
       "freeDelivery": true,
       "total": 9998,
       "status": "confirmed",
-      "createdAt": "2026-12-16T10:30:00.000Z"
+      "createdAt": "2026-12-16T10:30:00.000Z",
+      "statusHistory": [
+        { "status": "confirmed", "at": "2026-12-16T10:30:00.000Z" }
+      ]
     }
   ]
 }
@@ -193,6 +202,32 @@ curl http://localhost:5501/api/orders/REPLACE_WITH_ORDER_ID
 - `200 OK` — returns the matching order object.
 - `404 Not Found` — returns `{ "error": "Order not found" }` if the order does not exist.
 - `400 Bad Request` — returns `{ "error": "Invalid order ID encoding" }` if the ID contains malformed percent-encoding.
+
+### GET /api/orders/:id/history
+
+Returns every status an order has had, oldest first.
+
+```bash
+curl http://localhost:5501/api/orders/REPLACE_WITH_ORDER_ID/history
+```
+
+**200 OK**
+
+```json
+{
+  "orderId": "ZT1760000000000123456",
+  "currentStatus": "processing",
+  "history": [
+    { "status": "confirmed", "at": "2026-12-16T10:30:00.000Z" },
+    { "status": "processing", "at": "2026-12-16T12:00:00.000Z" }
+  ]
+}
+```
+
+- `404 Not Found` — returns `{ "error": "Order not found" }` if the order does not exist.
+- `400 Bad Request` — returns `{ "error": "Invalid order ID encoding" }` if the ID contains malformed percent-encoding.
+
+Orders saved before status history was recorded return a single entry built from their current status and its latest known timestamp.
 
 ## Error responses
 

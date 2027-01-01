@@ -18,6 +18,16 @@ function emptyStore() {
   return { orders: [] };
 }
 
+// Orders saved before statusHistory existed (#326) only know their latest
+// status, so build a single entry from it instead of failing.
+export function getStatusHistory(order) {
+  if (Array.isArray(order.statusHistory) && order.statusHistory.length > 0) {
+    return order.statusHistory;
+  }
+  if (!order.status) return [];
+  return [{ status: order.status, at: order.updatedAt || order.createdAt || null }];
+}
+
 export function createOrdersStore(options = {}) {
   const filePath = path.resolve(options.filePath || DEFAULT_ORDERS_PATH);
 
@@ -85,6 +95,11 @@ export function createOrdersStore(options = {}) {
 
   function createOrder(order) {
     const store = readOrders();
+    if (order.status) {
+      order.statusHistory = [
+        { status: order.status, at: order.createdAt || new Date().toISOString() },
+      ];
+    }
     store.orders.push(order);
     writeOrders(store);
     return order;
@@ -131,8 +146,13 @@ function updateOrderStatus(orderId, status) {
         throw err;
     }
 
+    // Read the history first: legacy orders derive it from the old status.
+    const history = getStatusHistory(order);
+    const updatedAt = new Date().toISOString();
+
     order.status = status;
-    order.updatedAt = new Date().toISOString();
+    order.updatedAt = updatedAt;
+    order.statusHistory = [...history, { status, at: updatedAt }];
 
     writeOrders(store);
 

@@ -228,6 +228,7 @@ With `npm start` running:
 | `POST /api/orders` | Creates an order after validating the request payload. Returns `201` with the created order and a `Location` header. |
 | `GET/HEAD /api/orders` | Retrieves orders, optionally filtered by phone number or paginated using `page` and `limit`. Returns `200`. |
 | `GET/HEAD /api/orders/:id` | Retrieves a specific order by its ID. Returns `200` if found or `404` if it does not exist. |
+| `GET/HEAD /api/orders/:id/history` | Retrieves an order's status timeline as `{ "orderId": "<id>", "currentStatus": "<status>", "history": [{ "status": "<status>", "at": "<ISO>" }] }`. Returns `200` if found or `404` if it does not exist. |
 
 Example product API requests:
 
