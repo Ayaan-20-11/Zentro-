@@ -595,3 +595,102 @@ padding:0 2px;
     color: #94a3b8;
     font-weight: 400;
 }
+
+/* Grid / List view toggle - Issue #68 */
+
+.catalog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding-right: 60px;
+}
+
+.catalog-header .section-title {
+    padding-right: 0;
+}
+
+.view-toggle {
+    display: flex;
+    gap: 8px;
+}
+
+.view-toggle button {
+    padding: 9px 20px;
+    border: 1px solid #00c2ff;
+    border-radius: 8px;
+    background: transparent;
+    color: #00c2ff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.view-toggle button.active {
+    background: #00c2ff;
+    color: #0f172a;
+}
+
+.view-toggle button:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
+}
+
+/* List layout */
+
+.products.list-view {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.products.list-view .product-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    min-height: 160px;
+}
+
+.products.list-view .product-card img {
+    width: 180px;
+    height: 150px;
+    flex-shrink: 0;
+    object-fit: cover;
+}
+
+.products.list-view .product-card .card-content {
+    flex: 1;
+}
+
+.products.list-view .product-card:hover {
+    transform: translateY(-3px);
+}
+
+/* Mobile layout */
+
+@media (max-width: 600px) {
+    .catalog-header {
+        padding-right: 20px;
+    }
+
+    .catalog-header .section-title {
+        padding: 30px 20px 10px;
+        font-size: 1.5rem;
+    }
+
+    .view-toggle {
+        padding-left: 20px;
+    }
+
+    .products.list-view .product-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .products.list-view .product-card img {
+        width: 100%;
+        height: 180px;
+    }
+}

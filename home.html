@@ -623,9 +623,28 @@ Premium Shopping Experience For Everyone
 </div>
 </section>
 
-<h2 class="section-title reveal">
-🔥 Featured Products
-</h2>
+<div class="catalog-header">
+    <h2 class="section-title reveal">
+        🔥 Featured Products
+    </h2>
+
+    <div class="view-toggle" role="group" aria-label="Product catalog view">
+        <button
+            type="button"
+            id="grid-view-btn"
+            class="active"
+            aria-pressed="true">
+            Grid
+        </button>
+
+        <button
+            type="button"
+            id="list-view-btn"
+            aria-pressed="false">
+            List
+        </button>
+    </div>
+</div>
 
 <div class="products reveal">
 
@@ -1042,12 +1061,26 @@ plus.addEventListener("click", () => increaseQuantity(item.name));
 
 const price = document.createElement("p");
 price.textContent = "₹" + itemPrice.toLocaleString("en-IN");
+// Remove the entire product from the cart
+const removeButton = document.createElement("button");
+removeButton.type = "button";
+removeButton.textContent = "Remove";
+
+removeButton.setAttribute(
+    "aria-label",
+    "Remove " + item.name + " from cart"
+);
+
+removeButton.addEventListener("click", () => {
+    removeFromCart(item.name);
+});
 
 row.appendChild(name);
 row.appendChild(minus);
 row.appendChild(qty);
 row.appendChild(plus);
 row.appendChild(price);
+row.appendChild(removeButton);
 
 fragment.appendChild(row);
 
@@ -1174,30 +1207,53 @@ function proceedToCheckout(){
 }
 function clearCart(){
 
+    // Do nothing if the cart is already empty
+    if(cart.length === 0){
+        showToast("Your cart is already empty!");
+        return;
+    }
+
+    // Ask the user before clearing the cart
+    const confirmReset = window.confirm(
+        "Are you sure you want to clear your cart?"
+    );
+
+    // If the user clicks Cancel, keep the cart unchanged
+    if(!confirmReset){
+        return;
+    }
+
     cartCount = 0;
     totalPrice = 0;
 
     cart = [];
 
-safeRemoveStorage("cart");
-safeRemoveStorage("cartCount");
+    safeRemoveStorage("cart");
+    safeRemoveStorage("cartCount");
 
-    document.getElementById("cart-count")
-    .innerText = 0;
+    document.getElementById("cart-count").innerText = 0;
 
     const cartItems = document.getElementById("cart-items");
     cartItems.innerHTML = "";
     renderEmptyCart(cartItems);
 
-    document.getElementById("cart-total")
-    .innerText = "Total: ₹0";
+    document.getElementById("cart-total").innerText = "Total: ₹0";
 
     updateShippingProgress(0);
     updateCardBadges();
 
-    showToast(
-"Cart Reset 🛍️"
-);
+    showToast("Cart Reset 🛍️");
+}
+function removeFromCart(productName) {
+
+    cart = cart.filter(
+        item => item.name !== productName
+    );
+
+    saveCart();
+    loadCart();
+
+    showToast(productName + " removed from cart");
 }
 function increaseQuantity(productName){
 
@@ -1573,6 +1629,57 @@ document.addEventListener("DOMContentLoaded", function(){
 
 loadCart();
 checkApiHealth();
+
+    // Grid / List view toggle - Issue #68
+
+const productsContainer = document.querySelector(".products");
+const gridButton = document.getElementById("grid-view-btn");
+const listButton = document.getElementById("list-view-btn");
+
+// Run only when all required elements exist
+if (productsContainer && gridButton && listButton) {
+
+    function setCatalogView(mode) {
+
+        if (mode !== "grid" && mode !== "list") {
+            mode = "grid";
+        }
+
+        productsContainer.classList.toggle("list-view", mode === "list");
+
+        gridButton.classList.toggle("active", mode === "grid");
+        listButton.classList.toggle("active", mode === "list");
+
+        gridButton.setAttribute("aria-pressed", String(mode === "grid"));
+        listButton.setAttribute("aria-pressed", String(mode === "list"));
+
+        try {
+            localStorage.setItem("zentroViewMode", mode);
+        } catch (error) {
+            console.warn("Could not save catalog view preference.");
+        }
+    }
+
+    // Restore saved view safely
+    let savedView = "grid";
+
+    try {
+        savedView = localStorage.getItem("zentroViewMode");
+    } catch (error) {
+        console.warn("Could not read catalog view preference.");
+    }
+
+    setCatalogView(savedView === "list" ? "list" : "grid");
+
+    // Button click events
+    gridButton.addEventListener("click", function () {
+        setCatalogView("grid");
+    });
+
+    listButton.addEventListener("click", function () {
+        setCatalogView("list");
+    });
+}
 
 // Attach fallback handling to every product card image.
 document.querySelectorAll(".product-card").forEach(function (card) {

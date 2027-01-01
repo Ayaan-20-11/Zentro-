@@ -1812,3 +1812,144 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+
+test("issue #68: catalog defaults to grid view", () => {
+  const { document, localStorage, productCards } = loadHtmlApp("home.html");
+
+  const products = document.querySelector(".products");
+  const gridButton = document.getElementById("grid-view-btn");
+  const listButton = document.getElementById("list-view-btn");
+
+  assert.equal(products.classList.contains("list-view"), false);
+  assert.equal(gridButton.getAttribute("aria-pressed"), "true");
+  assert.equal(listButton.getAttribute("aria-pressed"), "false");
+  assert.equal(gridButton.classList.contains("active"), true);
+  assert.equal(listButton.classList.contains("active"), false);
+  assert.equal(localStorage.getItem("zentroViewMode"), "grid");
+  assert.equal(productCards.length, 16);
+});
+
+test("issue #68: clicking List activates list view and saves preference", () => {
+  const { document, localStorage } = loadHtmlApp("home.html");
+
+  const products = document.querySelector(".products");
+  const gridButton = document.getElementById("grid-view-btn");
+  const listButton = document.getElementById("list-view-btn");
+
+  listButton.dispatchEvent({ type: "click" });
+
+  assert.equal(products.classList.contains("list-view"), true);
+  assert.equal(gridButton.getAttribute("aria-pressed"), "false");
+  assert.equal(listButton.getAttribute("aria-pressed"), "true");
+  assert.equal(gridButton.classList.contains("active"), false);
+  assert.equal(listButton.classList.contains("active"), true);
+  assert.equal(localStorage.getItem("zentroViewMode"), "list");
+});
+
+test("issue #68: clicking Grid switches back from list view", () => {
+  const { document, localStorage } = loadHtmlApp("home.html", {
+    zentroViewMode: "list",
+  });
+
+  const products = document.querySelector(".products");
+  const gridButton = document.getElementById("grid-view-btn");
+  const listButton = document.getElementById("list-view-btn");
+
+  assert.equal(products.classList.contains("list-view"), true);
+
+  gridButton.dispatchEvent({ type: "click" });
+
+  assert.equal(products.classList.contains("list-view"), false);
+  assert.equal(gridButton.getAttribute("aria-pressed"), "true");
+  assert.equal(listButton.getAttribute("aria-pressed"), "false");
+  assert.equal(localStorage.getItem("zentroViewMode"), "grid");
+});
+
+test("issue #68: saved list preference is restored after reload", () => {
+  const first = loadHtmlApp("home.html");
+  first.document.getElementById("list-view-btn").dispatchEvent({ type: "click" });
+
+  const savedPreference = first.localStorage.getItem("zentroViewMode");
+
+  const reloaded = loadHtmlApp("home.html", {
+    zentroViewMode: savedPreference,
+  });
+
+  assert.equal(
+    reloaded.document.querySelector(".products").classList.contains("list-view"),
+    true
+  );
+  assert.equal(
+    reloaded.document.getElementById("list-view-btn").getAttribute("aria-pressed"),
+    "true"
+  );
+});
+
+test("issue #68: invalid saved preference defaults to grid", () => {
+  const { document, localStorage } = loadHtmlApp("home.html", {
+    zentroViewMode: "invalid",
+  });
+
+  assert.equal(
+    document.querySelector(".products").classList.contains("list-view"),
+    false
+  );
+  assert.equal(
+    document.getElementById("grid-view-btn").getAttribute("aria-pressed"),
+    "true"
+  );
+  assert.equal(localStorage.getItem("zentroViewMode"), "grid");
+});
+test("home.html: Remove button removes the entire product from cart", () => {
+  const app = loadHtmlApp("home.html");
+  const { document, context, localStorage } = app;
+
+  context.addToCart("iPhone 16", 79999);
+  context.addToCart("iPhone 16", 79999);
+  context.addToCart("Smart Watch", 4999);
+
+  const rows = document.getElementById("cart-items")._children;
+  const iphoneRow = rows.find(row =>
+    row.textContent.includes("iPhone 16")
+  );
+
+  const removeButton = iphoneRow._children.find(
+    node => node.textContent === "Remove"
+  );
+
+  removeButton.dispatchEvent({ type: "click" });
+
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.equal(
+    document.getElementById("cart-total").innerText,
+    "Total: ₹4,999"
+  );
+
+  assert.deepEqual(
+    JSON.parse(localStorage.getItem("cart")),
+    [{ name: "Smart Watch", price: 4999, quantity: 1 }]
+  );
+});
+test("home.html: cancelling reset keeps cart unchanged", () => {
+    const app = loadHtmlApp("home.html");
+    const { document, context, localStorage, window } = app;
+
+    context.addToCart("Smart Watch", 4999);
+
+    const savedCart = localStorage.getItem("cart");
+    const savedCount = localStorage.getItem("cartCount");
+
+    // Simulate clicking Cancel
+    window.confirm = () => false;
+
+    context.clearCart();
+
+    assert.equal(localStorage.getItem("cart"), savedCart);
+    assert.equal(localStorage.getItem("cartCount"), savedCount);
+
+    assert.equal(document.getElementById("cart-count").innerText, 1);
+    assert.equal(
+        document.getElementById("cart-total").innerText,
+        "Total: ₹4,999"
+    );
+});
