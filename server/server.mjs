@@ -994,11 +994,17 @@ function parseNonNegativeNumber(raw) {
   return Number.isFinite(num) && num >= 0 ? num : null;
 }
 
-function buildCorsHeaders(corsOrigin) {
+function buildCorsHeaders(corsOrigin, rawPath) {
   if (!corsOrigin) return null;
+  let allowMethods = "GET, HEAD, OPTIONS";
+  if (rawPath === "/api/orders") {
+    allowMethods = "GET, HEAD, POST, OPTIONS";
+  } else if (/^\/api\/orders\/[^/]+$/.test(rawPath)) {
+    allowMethods = "GET, HEAD, PATCH, DELETE, OPTIONS";
+  }
   const headers = {
     "Access-Control-Allow-Origin": corsOrigin,
-    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+    "Access-Control-Allow-Methods": allowMethods,
   };
   if (corsOrigin !== "*") {
     headers.Vary = "Origin";
@@ -1042,7 +1048,7 @@ export function createServer(options = {}) {
       res._isHead = req.method === "HEAD";
       const searchParams = new URL(rawUrl, "http://localhost").searchParams;
       if (rawPath === "/api" || rawPath.startsWith("/api/")) {
-        const corsHeaders = buildCorsHeaders(corsOrigin);
+        const corsHeaders = buildCorsHeaders(corsOrigin, rawPath);
         if (corsHeaders) {
           for (const [key, value] of Object.entries(corsHeaders)) {
             res.setHeader(key, value);
