@@ -1810,5 +1810,5 @@ test("home.html: every card has an accessible rating and quick view follows the 
   context.showProduct(card);
   assert.equal(popupRating.textContent, "");
   assert.equal(popupRating.getAttribute("aria-label"), null);
-  assert.equal(popupRating.hidden, true);
+  assert.equal(popupRating.hidden, true); }); test("checkout.html: active payment method card is highlighted", () => { const html = fs.readFileSync(path.join(process.cwd(), "checkout.html"), "utf8"); assert.match(html, /\.payment-option:has\(input:checked\)/); assert.match(html, /border-color:#22d3ee/); assert.match(html, /box-shadow:0 0 0 1px #22d3ee/); assert.match(html, /\.payment-option:has\(input:checked\)::after/); assert.match(html, /content:"✓ Selected"/); assert.match(html, /\.payment-option:has\(input:focus-visible\)/); assert.match(html, /id="pay-cod"/); assert.match(html, /id="pay-card"/); assert.match(html, /id="pay-upi"/);
 });
