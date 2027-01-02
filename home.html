@@ -1320,6 +1320,18 @@ popupQuantity = Math.min(POPUP_QUANTITY_MAX, Math.max(1, popupQuantity + delta))
 updatePopupQuantity();
 }
 
+const popupQuantityControl = document.querySelector(".popup-quantity");
+if (popupQuantityControl && typeof popupQuantityControl.addEventListener === "function") {
+    popupQuantityControl.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowUp") {
+            event.preventDefault();
+            changePopupQuantity(1);
+        } else if (event.key === "ArrowDown") {
+            event.preventDefault();
+            changePopupQuantity(-1);
+        }
+    });
+}
 const FALLBACK_IMAGE =
     "data:image/svg+xml;charset=UTF-8," +
     encodeURIComponent(`
@@ -1678,7 +1690,7 @@ onclick="closePopup()" aria-label="Close">✖</button>
 <p id="popup-rating" role="img" hidden></p>
 <div class="popup-quantity">
 <button type="button" id="popup-qty-minus" onclick="changePopupQuantity(-1)" aria-label="Decrease quantity">−</button>
-<span id="popup-qty-value">1</span>
+<span id="popup-qty-value" aria-live="polite" aria-atomic="true" aria-label="Quantity">1</span>
 <button type="button" id="popup-qty-plus" onclick="changePopupQuantity(1)" aria-label="Increase quantity">+</button>
 </div>
 <button type="button" id="popup-cart-btn">
