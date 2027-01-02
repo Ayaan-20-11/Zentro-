@@ -5,6 +5,18 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 import { loadHtmlApp } from "./helpers/dom-harness.mjs";
 
+test("home.html: product images show a reduced-motion-safe shimmer until loaded", () => {
+  const home = fs.readFileSync(path.join(process.cwd(), "home.html"), "utf8");
+  const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
+  assert.ok(home.includes('<img class="img-loading"'));
+  assert.ok(home.includes('img.addEventListener("load", clearShimmer'));
+  assert.ok(home.includes('img.addEventListener("error", clearShimmer'));
+  assert.ok(home.includes('img.classList.remove("img-loading")'));
+  assert.ok(css.includes(".card img.img-loading"));
+  assert.ok(css.includes("@keyframes img-shimmer"));
+  assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"));
+});
+
 test("index.html: enterWorld validates empty name, empty phone, and phone length inline without alert()", () => {
   const app = loadHtmlApp("index.html");
   const { document, window, localStorage, alerts, context } = app;
