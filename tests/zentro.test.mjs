@@ -1810,5 +1810,5 @@ test("home.html: every card has an accessible rating and quick view follows the 
   context.showProduct(card);
   assert.equal(popupRating.textContent, "");
   assert.equal(popupRating.getAttribute("aria-label"), null);
-  assert.equal(popupRating.hidden, true);
+  assert.equal(popupRating.hidden, true); }); test("style.css: branded custom scrollbar styling", () => { const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8"); assert.match(css, /scrollbar-width:thin/); assert.match(css, /scrollbar-color:rgba\(0,194,255,\.6\)/); assert.match(css, /::-webkit-scrollbar/); assert.match(css, /::-webkit-scrollbar-thumb/); assert.match(css, /#cart-sidebar::-webkit-scrollbar/); assert.match(css, /#product-popup::-webkit-scrollbar/); assert.match(css, /border-radius:999px/);
 });

@@ -1,4 +1,4 @@
-#cart-sidebar{
+:root, #cart-sidebar, #product-popup, .popup{scrollbar-width:thin; scrollbar-color:rgba(0,194,255,.6) rgba(255,255,255,.06);} ::-webkit-scrollbar, #cart-sidebar::-webkit-scrollbar, #product-popup::-webkit-scrollbar, .popup::-webkit-scrollbar{width:8px; height:8px;} ::-webkit-scrollbar-track, #cart-sidebar::-webkit-scrollbar-track, #product-popup::-webkit-scrollbar-track, .popup::-webkit-scrollbar-track{background:rgba(255,255,255,.06);} ::-webkit-scrollbar-thumb, #cart-sidebar::-webkit-scrollbar-thumb, #product-popup::-webkit-scrollbar-thumb, .popup::-webkit-scrollbar-thumb{background:rgba(0,194,255,.6); border-radius:999px;} ::-webkit-scrollbar-thumb:hover, #cart-sidebar::-webkit-scrollbar-thumb:hover, #product-popup::-webkit-scrollbar-thumb:hover, .popup::-webkit-scrollbar-thumb:hover{background:#00c2ff;} #cart-sidebar{
 
 position:fixed;
 
