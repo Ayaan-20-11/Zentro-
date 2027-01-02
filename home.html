@@ -967,6 +967,93 @@ function updateCardBadges() {
     }
   });
 }
+
+// Plain-text cart: one "Name x Qty — ₹line total" row per item, then the total.
+// Entries the sidebar would not show are skipped.
+function formatCartSummary(items, total){
+
+const toNumber = value =>
+typeof value === "number" || (typeof value === "string" && value.trim() !== "")
+? Number(value)
+: NaN;
+
+const lines = [];
+
+(Array.isArray(items) ? items : []).forEach(item => {
+
+if(!item || typeof item.name !== "string" || item.name.trim() === "") return;
+
+const price = toNumber(item.price);
+const quantity = toNumber(item.quantity);
+if(!Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 1) return;
+
+lines.push(item.name + " x " + quantity + " — ₹" + (price * quantity).toLocaleString("en-IN"));
+
+});
+
+lines.push("Total: ₹" + (Number(total) || 0).toLocaleString("en-IN"));
+
+return lines.join("\n");
+
+}
+
+// Used when the Clipboard API is missing (e.g. plain http) or rejects.
+function copyWithTextarea(text){
+
+const container = document.getElementById("cart-sidebar");
+const previousFocus = document.activeElement;
+let field = null;
+
+try{
+field = document.createElement("textarea");
+field.value = text;
+field.setAttribute("readonly", "");
+field.style.position = "fixed";
+field.style.opacity = "0";
+container.appendChild(field);
+field.select();
+return document.execCommand("copy") === true;
+}catch{
+return false;
+}finally{
+if(field) field.remove();
+previousFocus?.focus?.();
+}
+
+}
+
+let copyFeedbackTimeout;
+
+async function copyCartSummary(){
+
+// totalPrice is kept current by loadCart()
+if(document.getElementById("copy-cart-btn").disabled) return;
+
+const text = formatCartSummary(cart, totalPrice);
+let copied = false;
+
+try{
+await navigator.clipboard.writeText(text);
+copied = true;
+}catch{
+copied = copyWithTextarea(text);
+}
+
+if(!copied){
+showToast("Couldn't copy the cart. Please try again.");
+return;
+}
+
+const button = document.getElementById("copy-cart-btn");
+button.textContent = "Copied ✓";
+clearTimeout(copyFeedbackTimeout);
+copyFeedbackTimeout = setTimeout(function(){
+button.textContent = "Copy Cart";
+}, 2000);
+showToast("Cart copied 📋");
+
+}
+
 function loadCart(){
 
 const cartItems = document.getElementById("cart-items");
@@ -1075,6 +1162,7 @@ totalPrice.toLocaleString("en-IN");
 
 updateShippingProgress(totalPrice);
 updateCardBadges();
+document.getElementById("copy-cart-btn").disabled = cartCount === 0;
 
 }
 
@@ -1194,6 +1282,7 @@ safeRemoveStorage("cartCount");
 
     updateShippingProgress(0);
     updateCardBadges();
+    document.getElementById("copy-cart-btn").disabled = true;
 
     showToast(
 "Cart Reset 🛍️"
@@ -1655,6 +1744,7 @@ loadCart();
 <div id="cart-total">
 Total: ₹0
 </div>
+<button type="button" id="copy-cart-btn" onclick="copyCartSummary()" disabled>Copy Cart</button>
 <button type="button" onclick="proceedToCheckout()">
 Proceed To Checkout 💳
 </button>

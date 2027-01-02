@@ -1812,3 +1812,58 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+
+const twoItemCart = JSON.stringify([
+  { name: "iPhone 16", price: 79999, quantity: 2 },
+  { name: "T-Shirt", price: 799, quantity: 1 },
+]);
+const twoItemSummary = "iPhone 16 x 2 — ₹1,59,998\nT-Shirt x 1 — ₹799\nTotal: ₹1,60,797";
+
+test("home.html: formatCartSummary formats items in en-IN and skips malformed entries (#331)", () => {
+  const { context } = loadHtmlApp("home.html");
+  const items = [...JSON.parse(twoItemCart), null, { name: "Bad", price: "", quantity: 1 }];
+  assert.equal(context.formatCartSummary(items, 160797), twoItemSummary);
+});
+
+test("home.html: Copy Cart is disabled for an empty cart and after reset (#331)", () => {
+  const empty = loadHtmlApp("home.html");
+  assert.equal(empty.document.getElementById("copy-cart-btn").disabled, true);
+
+  const { context, document } = loadHtmlApp("home.html", { cart: twoItemCart });
+  assert.equal(document.getElementById("copy-cart-btn").disabled, false);
+  context.clearCart();
+  assert.equal(document.getElementById("copy-cart-btn").disabled, true);
+});
+
+test("home.html: copyCartSummary writes to the clipboard and shows feedback (#331)", async () => {
+  const { context, document, timers } = loadHtmlApp("home.html", { cart: twoItemCart });
+  const written = [];
+  context.navigator = { clipboard: { writeText: async (text) => written.push(text) } };
+
+  await context.copyCartSummary();
+  const button = document.getElementById("copy-cart-btn");
+  assert.deepEqual(written, [twoItemSummary]);
+  assert.equal(button.textContent, "Copied ✓");
+  timers.forEach((timer) => timer.fn());
+  assert.equal(button.textContent, "Copy Cart");
+});
+
+test("home.html: copyCartSummary handles a missing or rejecting clipboard (#331)", async () => {
+  const rejecting = { clipboard: { writeText: () => Promise.reject(new Error("denied")) } };
+  for (const navigator of [undefined, {}, rejecting]) {
+    for (const fallbackWorks of [true, false]) {
+      const { context, document } = loadHtmlApp("home.html", { cart: twoItemCart });
+      context.navigator = navigator;
+      const createElement = document.createElement.bind(document);
+      document.createElement = (tag) => Object.assign(createElement(tag), { select() {} });
+      document.execCommand = () => fallbackWorks;
+
+      await context.copyCartSummary();
+      assert.equal(
+        document.getElementById("toast").innerText,
+        fallbackWorks ? "Cart copied 📋" : "Couldn't copy the cart. Please try again.",
+      );
+      assert.equal(document.getElementById("cart-sidebar").innerHTML, "");
+    }
+  }
+});
