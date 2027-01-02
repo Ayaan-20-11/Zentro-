@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Added side-by-side comparison of up to 3 products, with a sticky compare bar and modal (#43).
 - Added a Node.js backend server and JSON API endpoints for health checks, products, categories, related products, and catalog statistics.
 - Added product search highlighting and improved catalog interactions.
 - Added a free-shipping progress indicator and a quick-view quantity selector.

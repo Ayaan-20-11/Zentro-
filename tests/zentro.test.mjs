@@ -1812,3 +1812,49 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+
+test("home.html: compare selection is capped at 3, toggles off, and Clear hides the bar (#43)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  let stopped = 0;
+  const click = (index) => context.toggleCompare({ stopPropagation: () => { stopped++; } }, productCards[index]);
+  const bar = () => document.body._children.find((node) => node.id === "compare-bar");
+
+  assert.equal(bar(), undefined);
+  [0, 1, 2, 3].forEach(click);
+  assert.equal(stopped, 4);
+  assert.match(bar().textContent, /3 of 3 selected/);
+  assert.doesNotMatch(bar().textContent, /Sneakers/);
+  assert.match(document.getElementById("toast").innerText, /up to 3 products/);
+
+  click(0);
+  assert.match(bar().textContent, /2 of 3 selected/);
+  assert.equal(document.body.classList.contains("has-compare-bar"), true);
+
+  context.clearCompare();
+  assert.equal(bar().hidden, true);
+  assert.equal(document.body.classList.contains("has-compare-bar"), false);
+});
+
+test("home.html: compare modal shows products, adds to cart, and removes to close (#43)", () => {
+  const { document, context, productCards } = loadHtmlApp("home.html");
+  context.toggleCompare(null, productCards[1]);
+  context.toggleCompare(null, productCards[4]);
+  context.openCompareModal();
+
+  const modal = document.body._children.find((node) => node.id === "compare-modal");
+  const grid = () => modal.querySelector(".compare-grid");
+  assert.equal(modal.style.display, "flex");
+  assert.equal(document.body.classList.contains("modal-open"), true);
+  assert.equal(grid()._children.length, 2);
+  assert.match(grid().textContent, /Smart Watch.*₹4,999.*Apple Watch.*₹34,999/);
+
+  grid().querySelector(".compare-add").dispatchEvent({ type: "click" });
+  assert.equal(document.getElementById("cart-count").innerText, 1);
+  assert.equal(document.getElementById("cart-total").innerText, "Total: ₹4,999");
+
+  grid().querySelector(".compare-remove").dispatchEvent({ type: "click" });
+  assert.equal(grid()._children.length, 1);
+  grid().querySelector(".compare-remove").dispatchEvent({ type: "click" });
+  assert.equal(modal.style.display, "none");
+  assert.equal(document.body.classList.contains("modal-open"), false);
+});

@@ -107,6 +107,10 @@ const cartSidebar = document.getElementById("cart-sidebar");
 if(cartSidebar && cartSidebar.classList && typeof cartSidebar.classList.contains === "function" && cartSidebar.classList.contains("active")){
 return cartSidebar;
 }
+const compare = document.querySelector("#compare-modal");
+if(compare && compare.style && compare.style.display === "flex"){
+return compare;
+}
 return null;
 }
 

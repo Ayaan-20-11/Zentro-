@@ -92,6 +92,7 @@ Zentro distinguishes clearly between **implemented client-side UI features** and
 - **Product Catalog:** 16 hardcoded product cards in `home.html` with product imagery, titles, and INR (`₹`) pricing.
 - **Live Product Search:** Real-time, case-insensitive title filtering via `searchProducts()` in `home.html`.
 - **Product Quick-View Modal:** Clicking any product card opens `#product-popup` with its title, image, price, and an **Add To Cart** button.
+- **Product Comparison:** Each card has a **Compare** toggle; up to 3 products appear in a sticky bar and open side by side in a modal with **Add To Cart** and **Remove** buttons.
 - **Shopping Cart with `localStorage` Persistence:** Slide-out `#cart-sidebar` that persists items across page reloads via `localStorage.getItem("cart")`.
 - **Quantity Management:** Increment (`+`), decrement (`-`, removing items at `0`), clear cart (`Reset`), live navbar item count badge, and formatted total calculation (`₹`).
 - **Free Delivery Progress Bar:** Cart sidebar shows how much more is needed to reach `₹5,000` for free delivery, with an animated progress bar that turns green once unlocked.
