@@ -118,13 +118,16 @@ outline-offset:3px;
 border-radius:12px;
 }
 
+.skip-link{position:absolute;top:-40px;left:0;background:#111827;color:#fff;padding:8px 16px;z-index:100;transition:top .3s ease;}
+.skip-link:focus{top:0;}
 </style>
 
 </head>
 
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
-<main class="notfound-card">
+<main id="main-content" tabindex="-1" class="notfound-card">
 
 <div class="error-code">
 404
