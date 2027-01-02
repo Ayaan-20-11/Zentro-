@@ -1812,3 +1812,43 @@ test("home.html: every card has an accessible rating and quick view follows the 
   assert.equal(popupRating.getAttribute("aria-label"), null);
   assert.equal(popupRating.hidden, true);
 });
+
+test("issue #310: mobile navbar preserves unique existing IDs", async () => {
+    const { readFileSync } = await import("node:fs");
+    const html = readFileSync("home.html", "utf8");
+
+    for (const id of [
+        "searchInput",
+        "welcome-user",
+        "cart-count",
+        "reset-cart-btn"
+    ]) {
+        assert.equal(
+            html.split(`id="${id}"`).length - 1,
+            1
+        );
+    }
+
+    assert.match(html, /for="searchInput"/);
+});
+
+test("issue #310: mobile menu declares accessible controls", async () => {
+    const { readFileSync } = await import("node:fs");
+    const html = readFileSync("home.html", "utf8");
+
+    assert.match(html, /id="mobile-menu-toggle"/);
+    assert.match(html, /aria-expanded="false"/);
+    assert.match(html, /aria-controls="mobile-nav-panel"/);
+    assert.match(html, /id="mobile-nav-panel"/);
+    assert.match(html, /event\.key === "Escape"/);
+    assert.match(html, /closeMobileMenu\(true\)/);
+});
+
+test("issue #310: mobile navbar uses a compact two-row grid", async () => {
+    const { readFileSync } = await import("node:fs");
+    const html = readFileSync("home.html", "utf8");
+
+    assert.match(html, /grid-template-rows:\s*auto auto/);
+    assert.match(html, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s*auto/);
+    assert.match(html, /grid-column:\s*1\s*\/\s*-1/);
+});
