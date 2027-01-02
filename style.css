@@ -584,6 +584,39 @@ padding:0 2px;
     transform: translateY(-2px);
 }
 
+
+/* Accessible footer quick navigation */
+.footer-nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    margin-bottom: 24px;
+}
+
+.footer-nav a {
+    color: #00c2ff;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.footer-nav a:hover {
+    text-decoration: underline;
+}
+
+.footer-nav a:focus-visible {
+    outline: 2px solid #00c2ff;
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+@media (max-width: 600px) {
+    .footer-nav {
+        gap: 12px 18px;
+    }
+}
+
 .product-rating,
 #popup-rating {
     color: #fbbf24;

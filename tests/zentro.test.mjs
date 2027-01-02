@@ -1787,8 +1787,36 @@ test("verifying all 4 html pages declare lang='en'", () => {
 
   for (const file of pages) {
     const html = fs.readFileSync(path.join(process.cwd(), file), "utf8");
-    assert.match(html, /<html lang="en">/, `${file} does not declare lang='en'`);
+    assert.match(html, /<html\b[^>]*\slang="en"[^>]*>/i, `${file} does not declare lang='en'`);
   }
+});
+
+
+test("home.html: navbar and footer provide accessible navigation (#66)", () => {
+  const html = fs.readFileSync("home.html", "utf8");
+  const css = fs.readFileSync("style.css", "utf8");
+
+  assert.match(html, /<html lang="en" id="top">/);
+  assert.match(html, /<section id="stats" class="stats reveal">/);
+  assert.match(html, /<h2 id="products" class="section-title reveal">/);
+  assert.match(html, /<a href="#top" class="logo">🛒 Zentro<\/a>/);
+
+  assert.match(html, /<nav class="footer-nav" aria-label="Footer navigation">/);
+
+  for (const [href, label] of [
+    ["#top", "Home"],
+    ["#products", "Products"],
+    ["checkout.html", "Checkout"],
+    ["index.html", "Sign In"],
+  ]) {
+    assert.ok(
+      html.includes(`<a href="${href}">${label}</a>`),
+      `Missing footer link: ${label}`
+    );
+  }
+
+  assert.match(css, /\.footer-nav a:focus-visible\s*\{/);
+  assert.match(html, /\.logo:focus-visible\s*\{/);
 });
 
 test("home.html: every card has an accessible rating and quick view follows the selected card", () => {

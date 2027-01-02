@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" id="top">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -28,7 +28,7 @@ color:white;
 
 /* Navbar */
 
-nav{
+body > nav{
 
 display:flex;
 justify-content:space-between;
@@ -53,6 +53,12 @@ font-size:2rem;
 font-weight:700;
 
 color:#00c2ff;
+text-decoration:none;
+}
+.logo:focus-visible{
+outline:2px solid #00c2ff;
+outline-offset:4px;
+border-radius:4px;
 }
 
 .search-box{
@@ -405,7 +411,7 @@ transform:translateY(0);
 @media(max-width:768px){
     
 
-nav{
+body > nav{
 
 padding:20px;
 flex-direction:column;
@@ -552,9 +558,7 @@ outline-offset:2px;
 
 <nav>
 
-<div class="logo">
-🛒 Zentro
-</div>
+<a href="#top" class="logo">🛒 Zentro</a>
 
 <div class="search-box"><label class="sr-only" for="searchInput">Search products</label>
 
@@ -596,7 +600,7 @@ Premium Shopping Experience For Everyone
 </p>
 </section>
 
-<section class="stats reveal">
+<section id="stats" class="stats reveal">
 
 <div>
 
@@ -623,7 +627,7 @@ Premium Shopping Experience For Everyone
 </div>
 </section>
 
-<h2 class="section-title reveal">
+<h2 id="products" class="section-title reveal">
 🔥 Featured Products
 </h2>
 
@@ -1689,6 +1693,12 @@ Add To Cart 🛒
 </div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <footer class="reveal">
+<nav class="footer-nav" aria-label="Footer navigation">
+  <a href="#top">Home</a>
+  <a href="#products">Products</a>
+  <a href="checkout.html">Checkout</a>
+  <a href="index.html">Sign In</a>
+</nav>
 
 <h2>Zentro</h2>
 
